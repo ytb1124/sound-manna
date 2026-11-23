@@ -111,8 +111,8 @@ export default function Start() {
 
       <p className="small muted" style={{ margin: 0 }}>
         {tx(
-          "지금은 시험판이라 악기 소리 대신 '쉬—' 하는 잡음이 나요.",
-          'This is a test version, so you will hear a "shhh" noise instead of instrument sounds.',
+          '만나 합주실에서 첫 곡 「생일 축하합니다」를 들을 수 있어요. 두 번째 곡은 준비 중이에요.',
+          'You can listen to the first song, “Happy Birthday to You,” in the Manna Ensemble Room. We’re preparing a second song.',
         )}
       </p>
 

@@ -129,7 +129,7 @@ function VocoderTry() {
             <Chip pressed={v.carrier === 'sine'} onClick={() => engine.setVocoder({ carrier: 'sine' })}>{tx('순음', 'Tones')}</Chip>
           </div>
           <p className="small muted" style={{ margin: 0 }}>
-            {tx('띠가 적을수록 음높이가 더 흐려져요. 지금 소리는 녹음 전 자리표시라서 차이가 잘 들리지 않을 수 있어요.', 'Fewer bands make pitch blurrier. The current sound is a placeholder before recording, so the difference may be hard to hear.')}
+            {tx('띠 개수를 바꾸며 소리가 어떻게 달라지는지 들어 보세요.', 'Change the number of bands and listen for differences in the sound.')}
           </p>
         </>
       )}

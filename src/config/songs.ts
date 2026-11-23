@@ -18,10 +18,8 @@ export interface StemSource {
 
 export interface SongConfig {
   id: SongId;
-  /** 화면 제목. 곡 2는 미정이므로 제목을 정하지 않는다 */
+  /** 화면 제목. 준비 중인 곡은 상태를 함께 표시한다. */
   title: string;
-  /** 정해지지 않은 곡이면 true. 화면에 "미정" 꼬리표를 붙인다 */
-  undecided: boolean;
   meter: 3 | 4;
   bpm: number;
   /** 첫 박(카혼 예비박 시작)이 파일의 몇 초에 있는지 */
@@ -43,7 +41,6 @@ export const SONGS: Record<SongId, SongConfig> = {
     get title() {
       return tx('생일 축하합니다', 'Happy Birthday to You');
     },
-    undecided: false,
     meter: 3,
     // 2026-11 녹음(HBD_Stem): 100 BPM, 카혼이 0.6초에 첫 마디 첫 박으로 들어온다.
     // 피아노는 0초부터 전주, 4마디(12박) 뒤 7.2초에 멜로디 못갖춘마디("생일")가 나온다.
@@ -78,9 +75,8 @@ export const SONGS: Record<SongId, SongConfig> = {
   song2: {
     id: 'song2',
     get title() {
-      return tx('곡 2 (미정)', 'Song 2 (TBD)');
+      return tx('곡 2 (준비 중)', 'Song 2 (in preparation)');
     },
-    undecided: true,
     meter: 4,
     bpm: 100, // 임시값
     startOffsetSec: 0,

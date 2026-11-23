@@ -223,7 +223,7 @@ export default function Settings() {
           <span className="set-label">
             {tx('임시 소리 모양', 'Placeholder sound type')}
             <span className="small muted" style={{ display: 'block', fontWeight: 400 }}>
-              {tx('실제 악기 녹음이 들어오면 이 설정은 사라져요.', 'This setting will go away once the real instrument recordings are in.')}
+              {tx('두 번째 곡의 합주실에서 쓸 임시 소리를 골라요.', 'Choose the placeholder sound for the second song’s ensemble room.')}
             </span>
           </span>
           <Segmented<PlaceholderShape>

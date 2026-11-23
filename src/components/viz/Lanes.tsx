@@ -258,7 +258,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
         <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
-      {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 선은 실제 악기 녹음이 들어오면 보여요', 'Pitch lines will show once real instrument recordings are added')}</p>}
+      {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}
     </div>
   );
 }

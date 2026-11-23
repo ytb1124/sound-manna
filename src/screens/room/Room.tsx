@@ -291,7 +291,6 @@ function RoomInner({ song }: { song: SongId }) {
             {(['hbd', 'song2'] as SongId[]).map((id) => (
               <button key={id} type="button" className="btn" aria-pressed={id === song} onClick={() => changeSong(id)}>
                 <span>{SONGS[id].title}</span>
-                {SONGS[id].undecided && <span className="tag">{tx('미정', 'TBD')}</span>}
               </button>
             ))}
           </div>

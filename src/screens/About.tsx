@@ -11,18 +11,11 @@ export default function About() {
       <h1>{tx('이 앱은 무엇인가요?', 'What is this app?')}</h1>
 
       <div className="card card-tone peach stack" role="note">
-        <h2>{tx('지금은 시험판이에요', 'This is a test version')}</h2>
+        <h2>{tx('첫 곡을 들어 보세요', 'Listen to the first song')}</h2>
         <p>
-          {en ? (
-            <>
-              The instrument recordings are not in yet. So <strong>you will hear a "shhh" noise (pink noise) instead of instrument sounds</strong>. The
-              rhythm and loudness follow the song, but there is no pitch. Right now we are trying out the screens and the order of steps first.
-            </>
-          ) : (
-            <>
-              아직 악기 녹음이 들어오지 않았어요. 그래서 <strong>악기 소리 대신 '쉬—' 하는 잡음(핑크노이즈)</strong>이 나요. 박자와 크기는 곡을
-              따르지만 음높이는 없어요. 지금은 화면과 진행 순서를 먼저 써 보는 단계예요.
-            </>
+          {tx(
+            '첫 곡 「생일 축하합니다」는 피아노, 카혼, 트럼펫, 베이스로 연주했어요. 합주실에서 악기 하나를 골라 듣거나 네 악기를 함께 들어 보세요.',
+            'The first song, “Happy Birthday to You,” features recorded piano, cajon, trumpet, and bass. Choose one instrument in the ensemble room or listen to all four together.',
           )}
         </p>
       </div>
@@ -75,12 +68,11 @@ export default function About() {
       </section>
 
       <section className="card stack" aria-labelledby="ab-rec">
-        <h2 id="ab-rec" className="about-h">{tx('소리는 이렇게 만들 예정이에요', 'How we plan to make the sounds')}</h2>
+        <h2 id="ab-rec" className="about-h">{tx('첫 곡은 이렇게 녹음했어요', 'How we recorded the first song')}</h2>
         <ul className="about-list">
           <li>{tx('피아노, 카혼, 트럼펫, 베이스(줄을 손가락으로 튕기는 콘트라베이스) 4인조예요.', 'A 4-piece band: piano, cajon, trumpet, and bass (a double bass played by plucking the strings).')}</li>
           <li>{tx('악기마다 따로 녹음해서 하나씩 들을 수 있게 해요.', 'Each instrument is recorded separately, so you can hear them one at a time.')}</li>
-          <li>{tx('울림이 거의 없는 방에서 녹음하고, 소리가 시작되는 순간을 깎지 않아요. 소리 크기를 눌러 주는 처리(압축)도 하지 않아요.', 'We record in a room with almost no echo, and we do not cut the moment each note starts. We also do not squeeze the loudness (no compression).')}</li>
-          <li>{tx('악기마다 크기를 똑같이 맞춰서, 큰 소리가 더 잘 들리는 일이 없게 해요.', 'All instruments are set to the same loudness, so no instrument stands out just because it is louder.')}</li>
+          <li>{tx('네 악기의 원래 크기 차이를 살려서 합주를 만들었어요. 합주실에서 악기마다 크기를 바꿀 수 있어요.', 'The mix keeps the balance between the four recorded parts. You can adjust each instrument’s level in the ensemble room.')}</li>
         </ul>
       </section>
 
@@ -88,7 +80,7 @@ export default function About() {
         <h2 id="ab-songs" className="about-h">{tx('곡', 'Songs')}</h2>
         <ul className="about-list">
           <li>{en ? <>Song 1: “{SONGS.hbd.title}”</> : <>곡 1: 「{SONGS.hbd.title}」</>}</li>
-          <li>{tx('곡 2: 아직 정해지지 않았어요.', 'Song 2: Not decided yet.')}</li>
+          <li>{tx('두 번째 곡은 준비 중이에요. 지금은 이 곡과 잠깐 질문에서 임시 소리(핑크노이즈)를 써요.', 'We’re preparing the second song. Its room and the Quick questions currently use pink noise.')}</li>
         </ul>
       </section>
 

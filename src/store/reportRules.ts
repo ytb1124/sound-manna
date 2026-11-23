@@ -423,7 +423,7 @@ function buildNext(cues: CueSummary[]): NextStep {
         : `합주실에서 "${differ.label}"${withParticle(differ.label)} 관련된 안내 카드 열기`;
     return { kind: 'differ', cue: differ.id, text, href: '/room/hbd' };
   }
-  return { kind: 'set2', text: tx('곡 2로 같은 질문 해 보기(세트 2)', 'Try the same questions with Song 2 (Set 2)'), href: '/probe/set2' };
+  return { kind: 'set2', text: tx('다른 순서로 다시 비교해 보기(세트 2)', 'Compare the sounds in a different order (Set 2)'), href: '/probe/set2' };
 }
 
 // ───────── 공개 표 ─────────
