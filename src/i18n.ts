@@ -9,6 +9,9 @@ export type Lang = 'ko' | 'en';
 const LANG_KEY = 'cihall.lang.v1';
 
 function initialLang(): Lang {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lang') === 'en') {
+    return 'en';
+  }
   const saved = readJSON<Lang | null>(LANG_KEY, null);
   // 주 사용자가 한국어 사용자라 처음에는 한국어로 연다
   return saved === 'en' ? 'en' : 'ko';
