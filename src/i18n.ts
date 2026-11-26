@@ -8,9 +8,22 @@ export type Lang = 'ko' | 'en';
 
 const LANG_KEY = 'cihall.lang.v1';
 
+/** 주소의 ?lang=en|ko (soundmanna.site/en/ 이 이렇게 보낸다). 읽은 뒤 주소에서 지운다 */
+function langFromUrl(): Lang | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  const v = url.searchParams.get('lang');
+  if (v !== 'en' && v !== 'ko') return null;
+  url.searchParams.delete('lang');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  return v;
+}
+
 function initialLang(): Lang {
-  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lang') === 'en') {
-    return 'en';
+  const fromUrl = langFromUrl();
+  if (fromUrl) {
+    writeJSON(LANG_KEY, fromUrl);
+    return fromUrl;
   }
   const saved = readJSON<Lang | null>(LANG_KEY, null);
   // 주 사용자가 한국어 사용자라 처음에는 한국어로 연다
