@@ -1,171 +1,57 @@
-# 소리와 만나 (Sound Manna)
+# Sound Manna (소리와 만나)
 
-기준 문서는 팀의 `소리와 만나 구성안.md`(화면과 동작)와 `DESIGN.md`(0절 Project Overrides가 원본보다 우선)예요. 두 문서는 이 저장소에 들어 있지 않아요.
-구성안의 각 요구사항을 어디까지 구현했는지는 [`CHECKLIST.md`](CHECKLIST.md)에 정리했어요.
+Live site: [soundmanna.site](https://soundmanna.site) · [한국어 README](README.ko.md)
 
-[만나 합주실에서 첫 곡 「생일 축하합니다」 듣기](https://soundmanna.site/#/room/hbd) · **소리 켜기**를 누른 뒤 재생해 보세요. 피아노·카혼·트럼펫·베이스의 실제 녹음을 따로 듣거나 함께 섞을 수 있어요.
+Sound Manna is a web app for people who listen to music through cochlear implants. I wanted to know how these listeners can find out what helps them take part in music, so the app lets them take a song apart instrument by instrument and notice which cues they can follow.
 
-두 번째 곡은 준비 중이에요. 지금은 두 번째 곡의 합주실과 단서 질문의 비교 클립에서 핑크노이즈를 사용해요.
+I planned the project, designed the listening questions, and built the app. It is a team project with Hyunmin Lee, Kihwa Song, and Hanseol Lee.
 
-## 실행 방법
+## What's in it
 
-필요한 것: Node.js 20 이상(개발 시 v24.10에서 확인).
+- Setup: listeners first set a comfortable volume and left-right balance, then go through a few short calibration steps.
+- Manna Ensemble Room: the first song, "Happy Birthday to You," was recorded as separate piano, cajón, trumpet, and bass tracks. Listeners can loop a phrase, solo one instrument, mute others, or bring instruments in one at a time while the phrase repeats.
+- Cue questions: listeners hear two versions of a sound and describe the difference in their own words. There are no right answers.
+- My Listening Cues: their answers are collected into a personal report they can come back to.
+
+The site works in Korean and English. Listeners don't sign up, and their settings and answers stay in their own browser (localStorage). The only server piece is a Supabase table the team uses to edit the Korean on-screen text.
+
+## Status
+
+This is a working prototype.
+
+- The first song uses real recordings. The bass octave helper track is temporary: it is the bass recording shifted up an octave, since there is no separate take.
+- The second song is still being prepared, so its ensemble room plays pink noise for now. The comparison clips in the cue questions also use pink noise.
+- Testing with cochlear implant users has not happened yet. Latency on real phones, Bluetooth, and direct streaming to implant processors has not been measured.
+
+## Run it
+
+You need Node.js 20 or later.
 
 ```bash
-cd sound-manna
 npm install
 npm run dev
 ```
 
-브라우저에서 <http://localhost:5173> 을 열어요. 첫 화면의 **[소리 켜기]**를 눌러야 소리가 나요(브라우저 정책).
+Open <http://localhost:5173> and press **Turn on sound** on the first screen. Browsers block audio until the user does something on the page.
 
-| 명령 | 하는 일 |
+| Command | What it does |
 |---|---|
-| `npm run dev` | 개발 서버 |
-| `npm run build` | 타입 검사(`tsc -b`) + 배포용 빌드(`dist/`) |
-| `npm run preview` | 빌드 결과 미리 보기 |
-| `npx tsc -b` | 타입 검사만 |
+| `npm run dev` | Development server |
+| `npm run build` | Type check (`tsc -b`) and production build in `dist/` |
+| `npm run preview` | Preview the production build |
+| `npx tsc -b` | Type check only |
 
-### 배포 (GitHub Pages)
+Pushing to `main` builds and deploys the site to GitHub Pages through [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The build uses relative paths and a hash router (`#/room/hbd`), so it works under any sub-path without server configuration.
 
-`main` 브랜치에 푸시하면 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)이 빌드해서 GitHub Pages에 올려요. 저장소 Settings → Pages의 Source는 **GitHub Actions**여야 해요. 빌드는 상대 경로(`base: './'`)와 해시 라우터(`#/room/hbd`)를 써서 하위 경로에서도 서버 설정 없이 동작해요. 외부 계정·API 키·서버는 쓰지 않아요.
-
-## 화면
-
-| 경로 | 화면 | 구성안 |
-|---|---|---|
-| `#/` | 시작 / 소리 켜기 / 재방문 선택 | S0, 3.2, 4.4 |
-| `#/calibrate`, `#/calibrate/:step` | 보정 ①–⑥ + 요약 (`?only=1&next=…`로 한 단계만) | 4절 |
-| `#/room/hbd`, `#/room/song2` | 합주실 | S1, 5절, 7절 |
-| `#/probe/set1`, `#/probe/set2` | 단서 질문(정답 없음) | S2, 6.1–6.3 |
-| `#/report` | 나의 청취 단서 | S3, 6.4 |
-| `#/settings` | 설정 / 데이터 | S4, 7.3 |
-| `#/about` | 이 프로그램에 대해 | 3.1 |
-| `#/admin` | 관리자 문구 수정(한국어만) | — |
-
-## 구조
+## Where things are
 
 ```
 src/
-  audio/
-    engine.ts        오디오 엔진(구성안 7.5 스케치 구현): 스템 그래프, 솔로·켜고 끄기, 구간 반복, 지연 보정, 클립
-    placeholder.ts   핑크노이즈 자리표시 스템(편곡안의 박 패턴으로 크기만 끊음)
-    timeline.ts      RMS·온셋 타임라인(애니메이션·레인용)
-    probeAudio.ts    단서 질문 편집본(원본·어택·밝기·높낮이·리듬·강조 5종) 자리표시 + 공개 표 설명
-    useEngine.ts     React 훅
-  config/
-    songs.ts         곡 설정 ← 실제 음원 경로를 여기에 넣는다
-    probes.ts        단서 질문 세트 구성·칩·단서 대응표
-  store/             localStorage 저장(프로필·로그·응답·리포트), 요약 규칙, 내보내기
-  components/        공용 UI, 악기 일러스트·카드, 시각화(레인·탐색·화면-소리 맞추기)
-  screens/           화면
+  audio/       Audio engine, placeholder pink noise, RMS and onset timeline, cue clips
+  config/      Song settings (stem paths, tempo, sections) and cue question sets
+  store/       localStorage data, report rules, export
+  components/  Shared UI, instrument illustrations, visualizations
+  screens/     One folder per screen
 ```
 
-### 오디오 그래프
-
-```
-스템(피아노·카혼·트럼펫·베이스·베이스 옥타브 보조)
-  소스 → 뮤트 게인(솔로/끄기, 20 ms 램프) → 사용자 게인(악기 크기 + 솔로 크기 맞춤)
-       → 저음 쉘프(저음 도움) → (넓게 펼침일 때만 패너, +3.01 dB 보상) → 분석기
-  → EQ 저음(500 Hz 쉘프) → EQ 또렷함(1.7 kHz 또는 3 kHz 피킹) → 좌우 밸런스 → 마스터 크기 → 출력
-단서 질문·보정 클립 → (EQ 뒤로 들어감) 밸런스 → 마스터   ← 4.4: 마스터·라우팅만 적용
-```
-
-모든 시각화와 연주자 애니메이션은 `engine.songTime()` 하나로 "지금 스피커에서 나는 곡 위치"를 구해요(`getOutputTimestamp` 우선, 없으면 `baseLatency + outputLatency`, 그리고 사용자 오프셋).
-
-## 관리자 문구 수정 (`#/admin`)
-
-관리자가 사이트의 **한국어 문구**를 하나씩 고칠 수 있어요. 영어 문구는 다루지 않아요.
-
-- 목록: 빌드할 때 소스의 모든 `tx('한국어', 'English')`를 읽어 만들어요([`scripts/ko-catalog.ts`](scripts/ko-catalog.ts)). 화면별로 묶어서 보여 줘요.
-- 저장: Supabase `text_overrides` 표(키 = 코드에 적힌 원래 문구, 값 = 바꾼 문구). 방문자는 로그인 없이 읽고, `admins`에 등록된 계정만 써요. 방문자 기기에도 마지막 값을 남겨서 서버가 끊겨도 그 문구로 보여요.
-- 변수가 들어간 문구는 코드에서 `` tx(ko`안내 ${i} / ${n}`, …) ``처럼 `ko` 태그를 붙이고, 관리자 화면에서는 `{0}`, `{1}` 자리로 보여요. 새 문구를 추가할 때도 이 규칙을 따라야 목록에 들어가요.
-- 코드에서 원래 문구를 바꾸면 그 문구의 수정 기록은 더는 쓰이지 않아요. 관리자 화면 아래 "더는 쓰이지 않는 수정"에서 지울 수 있어요.
-
-- 로그인: 관리자 이름(유태빈·이현민·송기화·이한설)을 고르고 공용 비밀번호를 넣어요. 이름마다 로그인용 이메일 계정이 있어요([`adminApi.ts`](src/screens/admin/adminApi.ts)의 `ADMINS`).
-- 화면 미리보기: 문구를 고르면 오른쪽(좁은 화면은 [화면 보기])에 그 문구가 나오는 실제 화면을 열고 분홍 테두리로 표시해요. 저장하지 않은 수정도 바로 보여요. 화면 이름과 주소는 [`screens.ts`](src/screens/admin/screens.ts)에서 소스 위치로 정해요. 화면 낭독기용(aria-label 등)이나 버튼을 눌러야 나오는 문구는 그렇다고 알려 줘요.
-- 수정 기록: 저장하거나 되돌릴 때마다 서버 트리거가 `text_override_history`에 누가·언제·무엇에서 무엇으로 바꿨는지 남겨요. 관리자 화면 위쪽 "수정 기록"에서 전체를, 각 문구 아래 "수정 기록 N건"에서 그 문구 기록을 펼쳐 봐요. 기록은 관리자도 고치거나 지울 수 없어요.
-
-처음 한 번 준비:
-1. Supabase SQL Editor에서 [`supabase/schema.sql`](supabase/schema.sql)을 실행해요(다시 실행해도 안전).
-2. 이어서 저장소 밖에 있는 `관리자_계정_만들기.sql`을 실행해요. 관리자 4명 계정을 만들고 등록해요. 비밀번호가 들어 있어서 공개 저장소에는 넣지 않았어요.
-3. 배포 빌드는 저장소 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`를 써요(설정해 둠).
-
-## 핑크노이즈를 실제 음원으로 바꾸는 방법
-
-> **곡 1(생일 축하합니다)은 2026-11에 실제 녹음으로 바꿨어요.** 원본 `HBD_Stem`(48 kHz WAV 4개)을 모노 16비트 FLAC로 바꾸고, 네 스템에 같은 −3 dB를 줘서 합주 −23 LUFS·피크 −4 dBFS로 맞췄어요(악기 사이 크기는 원본 그대로). 피아노만 스테레오라 모노로 섞고 +2.7 dB로 원래 크기를 맞췄어요. `hbd_stem_bass_oct.flac`은 따로 녹음한 테이크가 없어서 베이스를 한 옥타브 올린 **임시 파일**이에요. 곡 2는 아직 핑크노이즈예요.
-
-1. 파일을 `public/audio/`에 넣어요. 파일명은 구성안 8.2절 규칙을 따라요.
-   - 스템: `hbd_stem_piano.flac`, `hbd_stem_cajon.flac`, `hbd_stem_bass.flac`, `hbd_stem_trumpet.flac`, `hbd_stem_bass_oct.flac` (곡 2도 같은 형식)
-   - 모든 스템은 **길이와 시작 샘플이 같아야** 해요(8.3절). 모노 권장(스테레오면 앱이 모노로 섞어요).
-   - FLAC가 안 되는 브라우저가 있으면 AAC(.m4a)도 돼요(`decodeAudioData`가 읽는 형식이면 무엇이든).
-2. [`src/config/songs.ts`](src/config/songs.ts)에서 해당 스템의 `url`을 채워요.
-   ```ts
-   stems: {
-     piano:   { url: 'audio/hbd_stem_piano.flac' },
-     cajon:   { url: 'audio/hbd_stem_cajon.flac' },
-     bass:    { url: 'audio/hbd_stem_bass.flac' },
-     trumpet: { url: 'audio/hbd_stem_trumpet.flac' },
-     bassOct: { url: 'audio/hbd_stem_bass_oct.flac' },
-   },
-   ```
-   `url`이 `null`인 스템만 핑크노이즈로 남아요. 스템 일부만 먼저 바꿔도 돼요.
-   경로 앞에 `/`를 붙이지 마세요. 사이트가 `/sound-manna/` 아래에 있어서 `/audio/...`는 배포 사이트에서 파일을 못 찾아요.
-3. 같은 파일에서 `bpm`, `startOffsetSec`(카혼 예비박 첫 박이 파일의 몇 초인지), `lines`(1–4줄 구간, 박 단위), `calibLoopBeats`, `bassLoopBeats`를 녹음에 맞춰요. 클릭 트랙에 맞춰 녹음했다면 bpm과 시작 위치만 맞추면 돼요. `placeholderDurationSec`은 자리표시 전용이라 실제 파일이 있으면 무시돼요.
-4. (선택) 오프라인 분석 타임라인(8.1 F, `tl_hbd_trumpet.json` 등)이 있으면 `timelineUrl`에 넣어요. 형식: `{ "hop": 0.01, "rms": [...], "onsets": [{ "t": 1.23, "strength": 0.8, "kind": "slap" }], "pitch": [...] }`. 없으면 앱이 불러올 때 RMS와 온셋을 직접 계산해요(음높이 선은 JSON이 있어야 보여요).
-5. 단서 질문 편집본(8.1 D)은 [`src/audio/probeAudio.ts`](src/audio/probeAudio.ts)의 `PROBE_FILES`에 경로를 넣어요(`p_hbd_orig.wav` 등). `PROBE_MANIFEST`의 설명(공개 표·내보내기에 쓰임)도 실제 처리 내용으로 고쳐요.
-6. 실제 파일이 모두 들어가면 설정의 "자리표시 소리 모양"은 의미가 없어지니 지워도 돼요.
-
-자리표시 스템은 피크를 −15 dBFS로 맞췄어요. 실제 스템은 구성안 8.2절대로 기본 믹스 −18 LUFS에 맞춘 같은 이득으로 내보내면 앱이 따로 손대지 않아요.
-
-## 가정 (구성안에서 정하지 않았거나 프로토타입이라 정한 것)
-
-소리
-- **자리표시 소리 모양.** 기본은 "박자에 맞춰 끊기는 핑크노이즈"예요. 구성안 5.3의 편곡 시작점에서 **리듬만** 가져와 크기를 끊었고, 음높이는 없어요. 레인·연주자 애니메이션이 실제로 소리와 같이 움직이게 하려는 선택이에요(설계 원칙 5). 설정에서 "계속 나는 잡음"으로 바꿀 수 있어요.
-- 첫 곡의 구간 반복은 100 BPM 녹음에 맞췄어요. 두 번째 곡의 임시 소리는 100 BPM으로 42초 동안 재생돼요.
-- 곡 2는 4/4로만 가정했어요(구성안의 곡 2 카혼·베이스 패턴). 트럼펫 자리는 줄마다 고른 4분음표예요. 곡이 정해지면 `src/config/songs.ts`와 `src/audio/placeholder.ts`의 `score44`를 고쳐요.
-- 자리표시 스템은 피크 −15 dBFS로 맞췄고, 단서 질문 편집본은 RMS −28 dBFS로 맞췄어요(로빙 없음). 컴프레서·리미터는 쓰지 않았어요(5.4).
-- "저음 도움 – 저음 키우기"는 베이스 스템에 300 Hz 저역 쉘프 +6 dB예요(구성안은 주파수를 정하지 않음).
-- 단서 질문의 **높낮이 편집본은 진짜가 아니에요.** 핑크노이즈엔 음높이가 없어서 트럼펫 소리의 대역만 낮춘 대용이고, 리포트 공개 표에 그렇게 적었어요.
-
-화면·동작
-- 합주실의 화면-소리 맞추기 카드는 처음 시각화를 켤 때 **먼저 "맞춰 볼까요?"로 물어요.** 맞추는 동안 클릭음만 나야 해서 음악이 멈추기 때문이에요.
-- 눈 가리고 듣기 중에는 시각화도 숨겨요(레인에 악기 이름이 보이면 의미가 없어서).
-- 프리셋("멜로디 또렷하게" 등)은 그 악기만 +6 dB로 바꾸고 나머지는 지금 값을 유지해요. [이 곡에 저장]을 눌러야 저장돼요.
-- 듣기 우선 흐름은 "이번 세션에 이 곡을 처음 열 때"만 나와요(새로고침하면 다시 나옴).
-- 단서 질문 슬라이더 시작 위치는 10–90 사이 무작위예요.
-- 안내 카드는 곡 1에 5개, 곡 2에는 제목과 상관없는 일반 카드 3개를 썼어요.
-- 리포트의 "그 질문만 다시 들어 보기"는 리포트 안의 해당 단서 카드에서 다시 듣는 것으로 대신했어요.
-
-기술
-- 해시 라우터(`#/room/hbd`)를 써요. 정적 호스팅에서 서버 설정이 필요 없어요.
-- 웹폰트(Pretendard, Gmarket Sans)는 jsDelivr CDN에서 불러와요. 오프라인이면 시스템 폰트로 보여요.
-- `#/dev/instruments`는 악기 UI의 모든 상태를 보는 개발용 화면이에요(배포 빌드에서는 빠져요).
-
-## 남은 결정 사항
-
-1. **두 번째 곡 준비.** 음원이 준비되면 `src/config/songs.ts`에 곡 제목과 스템 경로를 넣고 박자·BPM·구간을 녹음에 맞춰요. 그 곡의 안내 카드 문구도 필요해요(`src/screens/room/GuideCards.tsx`).
-2. **남은 음원 작업.** 두 번째 곡의 악기별 녹음과 단서 질문용 비교 클립 10개를 준비해요. 첫 곡의 옥타브 보조는 현재 베이스 녹음을 한 옥타브 올린 파일이에요.
-3. **또렷함 기본 대역(1.7 kHz vs 3 kHz)**은 파일럿 비교로 정해요(4.2). 보정 ④에 비교 옵션이 있어요.
-4. **안내 카드·성찰 칩 문구**는 고령 사용자 파일럿에서 다듬을 필요가 있어요.
-5. **지연 실측**(실기기·블루투스·CI 스트리밍)은 1주차 기술 시험으로 해야 해요(10.3). 설정 화면과 내보내기 파일에 기기의 `baseLatency`/`outputLatency`가 남아요.
-6. 시각화 기본값(곡 처음엔 끔 → 레인), 어두운 배경, 카혼 박 표시 켬/끔은 파일럿 비교 항목이에요(7.3, 5.2).
-7. 연주자 일러스트는 지금 SVG예요. 팀 일러스트(Clay 톤 3D)로 바꾸려면 `src/components/instruments/figures.tsx`의 포즈 구조(대기 / 치기·튕기기 / 연주 / 내림)를 그대로 유지하면 돼요.
-
-## 재생 확인 (2026-11-23)
-
-데스크톱 Chrome에서 [소리 켜기]를 누르고 만나 합주실에 들어가 첫 곡을 재생했어요. 네 악기와 베이스 옥타브 보조 FLAC가 모두 디코딩됐고(각 56.4초), 재생 중 합주 출력에서 오디오 신호를 확인했어요. 두 번째 곡으로 전환해 임시 소리 재생도 확인했어요.
-
-## 초기 핑크노이즈 시험판 검증 기록 (2026-10-23)
-
-- `npm run build`(타입 검사 `tsc -b` 포함) 통과. `npx oxlint src`는 오류 0개, React 스타일 경고 28개(동작에는 영향 없음).
-- 내장 브라우저에서 시작 → 보정 ①–⑥·요약 → 합주실(곡 1, 곡 2) → 단서 질문 세트 1(연습 + 8문항 + 성찰) → 리포트 → 설정 → 정보를 직접 눌러 봤어요. 새로고침 후 모든 화면을 돌았을 때 콘솔 오류 0개.
-- 핑크노이즈 출력 실측(마스터 출력 RMS):
-  - 계속 나는 잡음 기준 전체 −26.5 dB → 마스터 −6 dB 시 −32.6 dB
-  - 트럼펫 솔로 −31.3 dB(솔로 크기 맞춤 끔) / −25.9 dB(켬)
-  - 다른 두 악기 −12 dB 시 −31.0 dB
-  - 저음 EQ +6 dB 시 −22.1 dB, [원래 소리]를 켜면 −26.5 dB로 복귀
-  - 일시정지 시 무음(−120 dB)
-- 솔로·끄기: 꺼진 스템의 분석기 값 −120 dB(무음) 확인. 번갈아 듣기 2마디(4초) 간격 확인. 3줄 구간 반복 확인.
-- 375×812 모바일, 1280×900 데스크톱, 다크 모드 스크린샷 확인. 자동 접근성 검사(대비 4.5:1, 글자 14px 이상, 터치 44px 이상, 가로 스크롤 없음)를 전 화면에서 통과.
-- 확인하지 못한 것: 실제 iPhone/Android 기기, 블루투스·CI 프로세서 직결, 화면 낭독기(VoiceOver/TalkBack) 실제 사용, 실제 녹음 파일 디코딩.
+The full developer notes, including the audio graph, the admin text editor, how to swap placeholder stems for real recordings, design assumptions, and open decisions, are in [README.ko.md](README.ko.md) (Korean). [CHECKLIST.md](CHECKLIST.md) tracks which parts of the team's spec are implemented.
