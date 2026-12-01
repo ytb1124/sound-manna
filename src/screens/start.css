@@ -1,0 +1,55 @@
+/* ───────── 첫 화면 ───────── */
+.start-page { max-width: 1080px; display: flex; flex-direction: column; gap: 48px; }
+
+/* 위: 왼쪽 글·주 버튼 | 오른쪽 무대 그림 (좁은 화면은 무대가 위) */
+.start-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; padding-top: 8px; }
+.start-stage { order: -1; }
+@media (min-width: 880px) {
+  .start-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-top: 24px; }
+  .start-stage { order: 0; }
+}
+
+.start-title { font-size: 44px; line-height: 1.2; margin: 0; }
+@media (max-width: 520px) { .start-title { font-size: 34px; } }
+.start-song { margin: 0; font-size: 17px; color: var(--body-strong); }
+
+/* 지금 할 일: 상자 대신 위쪽 굵은 선 하나로 묶는다 */
+.start-action { padding-top: 20px; border-top: 3px solid var(--ink); }
+.start-action h2 { margin: 0; font-size: 26px; }
+.start-skip { align-self: flex-start; padding-left: 0; padding-right: 0; text-decoration: underline; text-underline-offset: 4px; }
+.start-again-main { flex-direction: column; min-height: 72px; width: 100%; }
+.start-again-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.start-again-more .btn { flex-direction: column; min-height: 64px; height: auto; padding: 8px 10px; white-space: normal; }
+@media (min-width: 640px) { .start-again-main { width: auto; align-self: flex-start; min-width: 280px; } .start-again-more { max-width: 440px; } }
+
+/* 무대 그림(합주실과 같은 소극장). 그림이라 라이트·다크 모두 같은 색 */
+.start-stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  border-radius: var(--r-sm); background: #2a2421;
+  aspect-ratio: 16 / 10; min-height: 200px;
+  background-image: repeating-linear-gradient(90deg, #2f2825 0 6%, #2a2421 6% 12%);
+}
+.start-stage-floor { position: absolute; left: 0; right: 0; top: 46%; bottom: 0; z-index: -1; background: repeating-linear-gradient(90deg, #a47248 0 11%, #8d5f3a 11% 11.4%); }
+.start-stage-curtain { position: absolute; top: 0; bottom: 9%; width: 7%; z-index: 0; background: repeating-linear-gradient(90deg, #5a1815 0, #8b2a23 14px, #6a1d19 28px); }
+.start-stage-curtain.is-l { left: 0; border-right: 3px solid #3d0f0d; }
+.start-stage-curtain.is-r { right: 0; border-left: 3px solid #3d0f0d; }
+.start-stage-valance {
+  position: absolute; left: 0; right: 0; top: 0; height: 9%; z-index: 1;
+  background: radial-gradient(circle at 50% 0, #7a221d 0 62%, transparent 63%) 0 0 / 40px 180% repeat-x, #5d1916;
+}
+.start-stage-lip { position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: #4a3020; border-top: 3px solid #2c1c12; }
+.start-stage-band {
+  position: absolute; left: 8%; right: 8%; bottom: 10%; z-index: 1;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: end;
+}
+.start-stage-player .inst-fig { width: 100%; height: auto; }
+
+/* 진행 순서: 지금 단계는 굵은 선 + 굵은 글자, 지난 단계는 체크 */
+.start-flow h2, .start-research h2 { margin: 0; font-size: 22px; }
+.start-steps li { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
+.start-steps li:first-child { border-top-color: var(--hairline-strong); }
+.start-steps li.is-done { color: var(--body-strong); border-top-color: var(--ink); }
+.start-steps li.is-now { color: var(--ink); font-weight: 800; border-top: 4px solid var(--ink); padding-top: 8px; }
+
+/* 연구 참여: 보조 자리(상자·색 없이 가는 선 아래) */
+.start-research { padding-top: 24px; border-top: 1px solid var(--hairline-strong); max-width: 680px; }

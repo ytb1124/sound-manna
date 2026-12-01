@@ -334,7 +334,9 @@ class AudioEngine {
         const decoded = await ctx.decodeAudioData(await res.arrayBuffer());
         const mono = toMono(ctx, decoded);
         buffers[sid] = mono;
-        let tl = analyzeBuffer(mono.getChannelData(0), ctx.sampleRate);
+        // 카혼은 크기 변화만으로 정확하다. 음높이 있는 악기는 이어지는 음도 찾도록 스펙트럼 변화를 더한다
+        // 시각 계산은 버퍼 자신의 표본 빈도로 한다(장치 빈도와 다르게 풀리는 브라우저가 있어도 시간이 밀리지 않게)
+        let tl = analyzeBuffer(mono.getChannelData(0), mono.sampleRate, undefined, { melodic: sid !== 'cajon', percussion: sid === 'cajon' });
         if (src.timelineUrl) {
           const ext = await fetchTimeline(src.timelineUrl);
           if (ext) tl = { ...tl, ...Object.fromEntries(Object.entries(ext).filter(([, v]) => v != null)) } as Timeline;
@@ -496,8 +498,12 @@ class AudioEngine {
     if (!ctx) return 0;
     const userOffsetSec = withUserOffset ? profileStore.get().sync.userOffsetMs / 1000 : 0; // + = 그림을 더 늦춤
     const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
-    if (ts && ts.contextTime && ts.contextTime > 0 && ts.performanceTime)
-      return ts.contextTime + (performance.now() - ts.performanceTime) / 1000 - userOffsetSec;
+    if (ts && ts.contextTime && ts.contextTime > 0 && ts.performanceTime) {
+      const viaTs = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+      // 사파리(18.6에서 확인)는 getOutputTimestamp가 지금 시각을 그대로 돌려줘 출력 지연이 빠진다.
+      // 이렇게 지금 시각과 거의 같으면 믿지 않고, 아래의 지연 값(baseLatency + outputLatency)으로 보정한다.
+      if (ctx.currentTime - viaTs > 0.001) return viaTs - userOffsetSec;
+    }
     const out = typeof ctx.outputLatency === 'number' ? ctx.outputLatency : 0;
     return ctx.currentTime - (ctx.baseLatency || 0) - out - userOffsetSec;
   }

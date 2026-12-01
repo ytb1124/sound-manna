@@ -37,8 +37,14 @@ export function useFitCanvas(heightFor: (w: number) => number) {
   const size = useRef({ w: 300, h: 180, dpr: 1 });
   const hf = useRef(heightFor);
   hf.current = heightFor;
+  // 캔버스가 나중에 생기는 경우(펼쳐야 보이는 박자 띠 등)에도 맞추도록, 그릴 때마다 지금 캔버스를 확인한다.
+  // (예전에는 처음 한 번만 확인해서, 나중에 생긴 캔버스는 기본 크기 300×150이 늘어나 흐릿하고 크게 보였다)
+  const watched = useRef<{ el: HTMLCanvasElement | null; ro: ResizeObserver | null }>({ el: null, ro: null });
   useEffect(() => {
     const c = ref.current;
+    if (c === watched.current.el) return;
+    watched.current.ro?.disconnect();
+    watched.current = { el: c, ro: null };
     if (!c) return;
     const fit = () => {
       const w = Math.max(100, Math.floor(c.getBoundingClientRect().width));
@@ -52,7 +58,12 @@ export function useFitCanvas(heightFor: (w: number) => number) {
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(c);
-    return () => ro.disconnect();
+    watched.current.ro = ro;
+  });
+  useEffect(() => () => {
+    // 떼어질 때 감시를 끊고 기억도 비운다(다시 붙으면 처음부터 다시 맞춘다)
+    watched.current.ro?.disconnect();
+    watched.current = { el: null, ro: null };
   }, []);
   return { ref, size };
 }
@@ -82,7 +93,7 @@ function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: numb
 }
 
 export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolean; bassEmphasis: boolean; motion: MotionLevel }) {
-  const { ref, size } = useFitCanvas((w) => (w < 520 ? 220 : 260));
+  const { ref, size } = useFitCanvas((w) => (w < 520 ? 196 : 184));
   const colors = useRef<VizColors | null>(null);
   const frameNo = useRef(0);
   const st = useEngineState();

@@ -39,7 +39,7 @@ export function volumeWord(db: number): string {
   return `${n} · ${loudnessWord(n)}`;
 }
 
-function VolumeStrip({ name, v }: { name: string; v: VolumeProps }) {
+export function VolumeStrip({ name, v }: { name: string; v: VolumeProps }) {
   const n = dbToLevel(v.value);
   const lo = dbToLevel(v.min);
   const hi = dbToLevel(v.max);
@@ -221,10 +221,13 @@ export function InstrumentCard(p: InstrumentCardProps) {
           <InstrumentFigure id={id} on={on} />
         )}
       </span>
-      <span className="inst-name" aria-hidden="true">{name}</span>
-      <span className={'inst-state' + (on ? '' : ' is-off')} aria-hidden="true">
-        <Icon name={on ? 'on' : 'off'} size={18} />
-        {onTxt}
+      {/* 이름표: 보통 카드에서는 display: contents라 모양이 그대로고, 합주실 무대에서만 한 장의 이름표가 된다 */}
+      <span className="inst-plate">
+        <span className="inst-name" aria-hidden="true">{name}</span>
+        <span className={'inst-state' + (on ? '' : ' is-off')} aria-hidden="true">
+          <Icon name={on ? 'on' : 'off'} size={18} />
+          {onTxt}
+        </span>
       </span>
       <span className="inst-tags" aria-hidden="true">
         {selected && <span className="inst-tag">{tx('혼자 듣는 중', 'Solo')}</span>}

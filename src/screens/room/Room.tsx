@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
-import { InstrumentCard, volumeWord } from '../../components/instruments/InstrumentCard';
+import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
 import { Lanes } from '../../components/viz/Lanes';
 import { Explore } from '../../components/viz/Explore';
 import { SyncCard } from '../../components/viz/SyncCard';
@@ -39,24 +39,10 @@ const calibSteps = () => [
 ];
 
 const MOTIONS: { v: MotionLevel; label: string }[] = [
-  { v: 'off', get label() { return tx('없음', 'None'); } },
-  { v: 'calm', get label() { return tx('적게', 'Low'); } },
+  { v: 'vivid', get label() { return tx('크게', 'Large'); } },
   { v: 'normal', get label() { return tx('보통', 'Medium'); } },
-  { v: 'vivid', get label() { return tx('많이', 'High'); } },
+  { v: 'calm', get label() { return tx('작게', 'Small'); } },
 ];
-
-/** 두 칸 배치(room.css의 1024px)인지. 넓은 화면에서는 악기별 그림 아래 빈 곳에 자세히 보기를 함께 둔다 */
-const WIDE_MQ = '(min-width: 1024px)';
-function useWide() {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE_MQ).matches);
-  useEffect(() => {
-    const m = window.matchMedia(WIDE_MQ);
-    const on = () => setWide(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
 
 export default function Room() {
   const params = useParams();
@@ -84,7 +70,6 @@ function RoomInner({ song }: { song: SongId }) {
   const [revealed, setRevealed] = useState(false);
   const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(INSTRUMENTS.map((id, i) => [id, i + 1])) as Record<InstrumentId, number>);
   const [live, setLive] = useState('');
-  const wide = useWide();
 
   // 마운트: 곡 불러오기, 듣기 우선 흐름, 곡 바꾼 뒤 카드
   useEffect(() => {
@@ -209,10 +194,9 @@ function RoomInner({ song }: { song: SongId }) {
     }
   };
 
-  // ───────── 구간·보기 컨트롤 ─────────
-  const controls = (
-    <>
-      <div className="room-pills" role="group" aria-label={tx('구간', 'Section')}>
+  // ───────── 구간(재생 막대) · 보기(레인 위) 컨트롤 ─────────
+  const sectionControls = (
+    <div className="room-pills" role="group" aria-label={tx('구간', 'Section')}>
         <span className="small" style={{ fontWeight: 600 }}>{tx('구간', 'Section')}</span>
         {sections.map((s) => (
           <button
@@ -246,20 +230,23 @@ function RoomInner({ song }: { song: SongId }) {
           <Icon name="repeat" size={18} />
           {tx('반복', 'Loop')}
         </button>
-      </div>
+    </div>
+  );
+  const viewControls = (
+    <div className="room-viewbar">
       <Segmented<ViewMode>
-        label={tx('보기', 'View')}
+        label={tx('눈으로 보기', 'Watch')}
         value={view}
         onChange={(v) => setView(v)}
         options={[{ value: 'off', label: tx('끔', 'Off') }, { value: 'lanes', label: tx('악기별', 'By instrument') }, { value: 'explore', label: tx('자세히', 'Detailed') }]}
       />
-      <label className="row" style={{ gap: 8 }}>
-        <span className="small" style={{ fontWeight: 600 }}>{tx('움직임', 'Motion')}</span>
-        <select className="room-select" value={profile.viz.motion} onChange={(e) => setMotion(e.target.value as MotionLevel)}>
-          {MOTIONS.map((m) => <option key={m.v} value={m.v}>{m.label}</option>)}
-        </select>
-      </label>
-    </>
+      <Segmented<MotionLevel>
+        label={tx('움직임 크기', 'Motion size')}
+        value={profile.viz.motion}
+        onChange={setMotion}
+        options={MOTIONS.map((m) => ({ value: m.v, label: m.label }))}
+      />
+    </div>
   );
   const line3Note = SONGS[song].lines.find((l) => l.id === 'line3')?.note;
 
@@ -281,6 +268,22 @@ function RoomInner({ song }: { song: SongId }) {
             <Icon name="chevronLeft" size={18} />{tx('곡 바꾸기', 'Change song')}
           </button>
           <h1>{SONGS[song].title}</h1>
+          {/* 듣는 방식(어떻게 누를지)과 모두 함께 듣기: 넓은 화면은 제목과 한 줄 */}
+          <div className="room-mode-row">
+            <Segmented<RoomMode>
+              label={tx('듣는 방식', 'Listening mode')}
+              value={mode}
+              onChange={changeMode}
+              options={[
+                { value: 'solo', label: tx('골라 듣기', 'Solo'), icon: <Icon name="headphones" size={20} /> },
+                { value: 'toggle', label: tx('빼고 듣기', 'Mute'), icon: <Icon name="speakerOff" size={20} /> },
+              ]}
+            />
+            <button type="button" className="btn btn-primary room-all" onClick={allTogether}>
+              <Icon name="music" size={20} />
+              {tx('모두 함께 듣기', 'All together')}
+            </button>
+          </div>
           <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
             <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
           </button>
@@ -323,46 +326,7 @@ function RoomInner({ song }: { song: SongId }) {
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
         <div className="room-stage">
         <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
-        <div className="room-mode-row">
-          <Segmented<RoomMode>
-            label={tx('듣는 방식', 'Listening mode')}
-            value={mode}
-            onChange={changeMode}
-            options={[{ value: 'solo', label: tx('골라 듣기', 'Solo') }, { value: 'toggle', label: tx('빼고 듣기', 'Mute') }]}
-          />
-          <button type="button" className="btn btn-primary" onClick={allTogether}>
-            {tx('모두 함께 듣기', 'All together')}
-          </button>
-        </div>
-
-        <div className="room-cards">
-          {INSTRUMENTS.map((id) => (
-            <InstrumentCard
-              key={id}
-              id={id}
-              on={st.on[id]}
-              selected={st.solo === id}
-              mode={mode}
-              motion={profile.viz.motion}
-              animate={profile.viz.motion !== 'off'}
-              blindNumber={blind ? blindNums[id] : undefined}
-              revealed={revealed}
-              onPress={() => press(id, mode === 'toggle')}
-              onLongPress={() => press(id, mode === 'solo')}
-              volume={{ value: gains[id], min: range.min, max: range.max, step: range.step, onChange: (v) => setGain(id, v) }}
-            />
-          ))}
-        </div>
-        <p className="room-live" role="status" aria-live="polite">{live}</p>
-
-        {blind && !revealed && (
-          <div className="card card-soft row" role="note" style={{ justifyContent: 'space-between' }}>
-            <p>{tx('악기 그림과 이름을 잠시 가렸어요. 어떤 악기인지 들어 보고 [이름 보기]를 눌러 확인해 보세요.', 'The instrument pictures and names are hidden for now. Listen, guess each instrument, then press [Show names] to check.')}</p>
-            <button type="button" className="btn btn-primary" onClick={() => { setRevealed(true); logEvent({ type: 'blind', value: 'reveal' }); }}>{tx('이름 보기', 'Show names')}</button>
-          </div>
-        )}
-        </section>
-        <section className="room-see stack" aria-label={tx('보기', 'View')}>
+        {/* 듣기 순서 안내: 화면을 가리지 않게 무대 바로 위에 둔다 */}
         {listenFirst && (
           <ListenFirst
             onView={(v) => setView(v)}
@@ -372,14 +336,67 @@ function RoomInner({ song }: { song: SongId }) {
             }}
           />
         )}
+        {/* 소극장 무대: 연주자를 누르면 듣는다 */}
+        <div className="room-theater">
+          <div className="room-th-back" aria-hidden="true" />
+          <div className="room-th-floor" aria-hidden="true" />
+          <div className="room-th-curtain is-l" aria-hidden="true" />
+          <div className="room-th-curtain is-r" aria-hidden="true" />
+          <div className="room-th-valance" aria-hidden="true" />
+          <p className="room-live" role="status" aria-live="polite">
+            {live ||
+              (mode === 'solo'
+                ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
+                : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}
+          </p>
+          <div className="room-cards">
+            {INSTRUMENTS.map((id) => (
+              <InstrumentCard
+                key={id}
+                id={id}
+                on={st.on[id]}
+                selected={st.solo === id}
+                mode={mode}
+                motion={profile.viz.motion}
+                animate={profile.viz.motion !== 'off'}
+                blindNumber={blind ? blindNums[id] : undefined}
+                revealed={revealed}
+                onPress={() => press(id, mode === 'toggle')}
+                onLongPress={() => press(id, mode === 'solo')}
+              />
+            ))}
+          </div>
+          <div className="room-th-lip" aria-hidden="true" />
+          <div className="room-th-seats" aria-hidden="true" />
+        </div>
+
+        {/* 무대 앞: 연주자마다 크기 조절(바로 위 연주자와 같은 순서) */}
+        <div className="room-vols">
+          {INSTRUMENTS.map((id) => {
+            const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id];
+            return (
+              <div key={id} className="room-vol">
+                <span className="room-vol-name" aria-hidden="true">{name}</span>
+                <VolumeStrip name={name} v={{ value: gains[id], min: range.min, max: range.max, step: range.step, onChange: (v) => setGain(id, v) }} />
+              </div>
+            );
+          })}
+        </div>
+
+        {blind && !revealed && (
+          <div className="card card-soft row" role="note" style={{ justifyContent: 'space-between' }}>
+            <p>{tx('악기 그림과 이름을 잠시 가렸어요. 어떤 악기인지 들어 보고 [이름 보기]를 눌러 확인해 보세요.', 'The instrument pictures and names are hidden for now. Listen, guess each instrument, then press [Show names] to check.')}</p>
+            <button type="button" className="btn btn-primary" onClick={() => { setRevealed(true); logEvent({ type: 'blind', value: 'reveal' }); }}>{tx('이름 보기', 'Show names')}</button>
+          </div>
+        )}
+        </section>
+        <section className="room-see stack" aria-label={tx('보기', 'View')}>
+        {viewControls}
 
         {view !== 'off' && !(blind && !revealed) ? (
           <div className="room-viz">
             {view === 'lanes' ? (
-              <>
-                <Lanes on={st.on} pitchLines={profile.viz.pitchLines} bassEmphasis={profile.bassVizEmphasis} motion={profile.viz.motion} />
-                {wide && <div className="room-viz-more"><Explore on={st.on} /></div>}
-              </>
+              <Lanes on={st.on} pitchLines={profile.viz.pitchLines} bassEmphasis={profile.bassVizEmphasis} motion={profile.viz.motion} />
             ) : (
               <Explore on={st.on} />
             )}
@@ -419,7 +436,7 @@ function RoomInner({ song }: { song: SongId }) {
           )
         )}
 
-        <div className="room-body-controls">{controls}</div>
+        <div className="room-body-controls">{sectionControls}</div>
         {st.section?.id === 'line3' && line3Note && <p className="small muted" style={{ margin: 0 }}>{tx('3줄:', 'Line 3:')} {line3Note}</p>}
 
         <AdvancedPanel song={song} blind={blind} onBlind={toggleBlind} onReveal={() => { setRevealed(true); logEvent({ type: 'blind', value: 'reveal' }); }} revealed={revealed} />
@@ -440,7 +457,7 @@ function RoomInner({ song }: { song: SongId }) {
         </div>
         </div>
       </div>
-      <TransportBar song={song} extra={controls} />
+      <TransportBar song={song} extra={sectionControls} />
     </main>
   );
 }

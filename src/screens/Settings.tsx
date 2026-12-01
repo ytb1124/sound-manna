@@ -117,16 +117,16 @@ export default function Settings() {
         </div>
         <Switch label={tx('음높이 선', 'Pitch lines')} checked={p.viz.pitchLines} onChange={(v) => setViz({ pitchLines: v })} />
         <div className="set-row">
-          <span className="set-label">{tx('움직임 강도', 'Motion')}</span>
+          <span className="set-label">{tx('움직임 크기', 'Motion size')}</span>
           <Segmented<MotionLevel>
-            label={tx('움직임 강도', 'Motion')}
+            label={tx('움직임 크기', 'Motion size')}
             hideLabel
             value={p.viz.motion}
             options={[
-              { value: 'off', label: tx('없음', 'None') },
-              { value: 'calm', label: tx('적게', 'Low') },
+              { value: 'vivid', label: tx('크게', 'Large') },
               { value: 'normal', label: tx('보통', 'Medium') },
-              { value: 'vivid', label: tx('많이', 'High') },
+              { value: 'calm', label: tx('작게', 'Small') },
+              { value: 'off', label: tx('없음', 'None') },
             ]}
             onChange={(v) => {
               setViz({ motion: v });

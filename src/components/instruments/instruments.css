@@ -84,6 +84,8 @@
 .is-compact .inst-blind-num { max-width: 56px; font-size: 30px; }
 .inst-blind-num.is-off { color: var(--muted); }
 
+.inst-plate { display: contents; }
+
 .inst-name {
   max-width: 100%;
   font-size: 16px; font-weight: 700; line-height: 1.25;

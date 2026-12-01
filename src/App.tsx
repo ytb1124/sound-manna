@@ -12,6 +12,7 @@ import Room from './screens/room/Room';
 import Settings from './screens/Settings';
 import Start from './screens/Start';
 import Join from './screens/Join';
+import SyncDebug from './screens/dev/SyncDebug';
 import { initResearch } from './store/research';
 import { IS_PREVIEW, loadOverrides, useOverrides } from './store/textOverrides';
 import { initPreview } from './preview';
@@ -144,6 +145,7 @@ export default function App() {
           <Route path="/admin" element={<Suspense fallback={<p className="page muted">불러오는 중…</p>}><Admin /></Suspense>} />
           {/* 개발용: 악기 UI 모든 상태 보기 */}
           {import.meta.env.DEV && <Route path="/dev/instruments" element={<InstrumentGallery />} />}
+          {import.meta.env.DEV && <Route path="/dev/sync" element={<SyncDebug />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
