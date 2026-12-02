@@ -325,9 +325,9 @@ function RoomInner({ song }: { song: SongId }) {
 
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
         <div className="room-stage">
-        <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
-        {/* 듣기 순서 안내: 화면을 가리지 않게 무대 바로 위에 둔다 */}
+        {/* 듣기 순서 안내: 넓은 화면은 오른쪽(보기) 칸 맨 위, 좁은 화면은 무대 위. 무대를 밀어내지 않는다 */}
         {listenFirst && (
+          <div className="room-guide">
           <ListenFirst
             onView={(v) => setView(v)}
             onDone={() => {
@@ -335,7 +335,9 @@ function RoomInner({ song }: { song: SongId }) {
               setView(profile.viz.defaultView, false);
             }}
           />
+          </div>
         )}
+        <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
         {/* 소극장 무대: 연주자를 누르면 듣는다 */}
         <div className="room-theater">
           <div className="room-th-back" aria-hidden="true" />

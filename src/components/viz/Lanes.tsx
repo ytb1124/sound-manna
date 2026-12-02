@@ -93,7 +93,8 @@ function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: numb
 }
 
 export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolean; bassEmphasis: boolean; motion: MotionLevel }) {
-  const { ref, size } = useFitCanvas((w) => (w < 520 ? 196 : 184));
+  // 넓은 화면(무대 | 보기 나란히)에서는 오른쪽 칸이 세로로 넉넉해 레인을 키운다
+  const { ref, size } = useFitCanvas((w) => (window.matchMedia('(min-width: 1024px)').matches ? Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) : w < 520 ? 196 : 184));
   const colors = useRef<VizColors | null>(null);
   const frameNo = useRef(0);
   const st = useEngineState();

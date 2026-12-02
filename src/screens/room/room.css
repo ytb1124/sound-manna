@@ -19,8 +19,7 @@
   .room-head > .room-mode-row { justify-self: end; }
 }
 .room-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.room-mode-row .seg button { min-height: 48px; font-size: 16px; gap: 6px; }
-.room-all { min-height: 48px; gap: 8px; }
+.room-all { gap: 8px; }
 .room-songlist { display: flex; flex-direction: column; gap: 8px; }
 .room-songlist .btn { justify-content: space-between; }
 .room-viz { min-width: 0; overflow: hidden; }
@@ -62,7 +61,7 @@
 @media (min-width: 760px) { .room-tp-extra { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; } }
 .room-body-controls { display: flex; flex-direction: column; gap: 12px; }
 .room-viewbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
-.room-viewbar .seg button { min-height: 44px; }
+
 @media (min-width: 760px) { .room-body-controls { display: none; } }
 .room-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .room-pill {
@@ -78,7 +77,26 @@
 .room-page { max-width: 1100px; padding-top: var(--s-md); }
 .room-page > .stack-lg, .room-listen.stack-lg, .room-stage { gap: 12px; }
 .room-stage { display: flex; flex-direction: column; gap: var(--s-lg); }
+/* 넓은 화면: 왼쪽 듣기(2×2 무대 + 크기 조절) | 오른쪽 보기(눈으로 보기 · 움직임 크기 · 레인). 아래 카드들은 두 칸에 걸쳐 */
+@media (min-width: 1024px) {
+  .room-stage { display: grid; grid-template-columns: minmax(400px, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; grid-template-areas: 'listen guide' 'listen see' 'more more'; column-gap: 24px; row-gap: 16px; align-items: start; }
+  .room-stage:not(:has(> .room-guide:not(:empty))) { grid-template-rows: auto auto; grid-template-areas: 'listen see' 'more more'; }
+  .room-guide { grid-area: guide; }
+  .room-listen { grid-area: listen; }
+  .room-see { grid-area: see; }
+  .room-more { grid-area: more; }
+  /* 2×2 무대: 그림은 화면 높이에 맞추고, 위아래 여백을 줄여 크기 조절까지 한 화면에 */
+  .room-stage .room-theater { padding-top: 60px; padding-bottom: 46px; }
+  .room-stage .room-theater .room-live { top: 18px; }
+  .room-stage .room-theater .room-cards { row-gap: 6px; }
+  .room-stage .room-theater .inst-art .inst-fig { max-width: clamp(88px, 12.5vh, 170px); }
+  .room-stage .room-theater .inst-card { gap: 4px; }
+  .room-stage .room-vols { margin-top: 6px; gap: 6px 8px; }
+}
 .room-listen, .room-see, .room-more { min-width: 0; }
+/* 듣기 순서 안내 칸: 팝업 단계(처음 안내·고르기)에서는 비어 있으므로 자리를 차지하지 않는다 */
+.room-guide { min-width: 0; }
+.room-guide:empty { display: none; }
 @media (min-width: 1024px) {
   .room-more.stack-lg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-lg); align-items: start; }
   .room-more > * { min-width: 0; }
@@ -173,7 +191,8 @@
   .room-vol .inst-vol { flex: 1 1 auto; min-width: 0; background: transparent; padding: 2px 4px; }
 }
 
-@media (max-width: 759px) {
+/* 2×2 무대: 좁은 화면, 그리고 넓은 화면의 왼쪽 칸(무대 | 보기 나란히) */
+@media (max-width: 759px), (min-width: 1024px) {
   .room-theater { --th-pad-x: 5%; padding-top: 72px; padding-bottom: 58px; }
   .room-theater .room-live { top: 24px; font-size: 16px; }
   .room-theater .inst-art .inst-fig { max-width: 150px; }
@@ -232,3 +251,57 @@
 .lf-float-text p { margin: 0; }
 .lf-float-title { font-weight: 700; font-size: 18px; color: var(--body-strong); }
 .lf-float-text p[role='status'] { font-size: 16px; color: var(--body); }
+
+/* ───────── 합주실 조작 버튼 크기 통일 ─────────
+   머리 줄·눈으로 보기 줄·재생 막대의 버튼과 세그먼트를 모두 같은 높이(46px)·글자(15px)·테두리로 맞춘다.
+   세그먼트는 바깥 여백 없이 칸을 같은 폭으로 나눠 옆 버튼과 높이가 같게 한다. 재생 버튼만 크게 둔다. */
+.room-page, .room-transport { --ctl-h: 46px; }
+.room-page .btn-sm,
+.room-page .room-all,
+.room-transport .btn-round,
+.room-transport .room-pill {
+  min-height: var(--ctl-h); height: var(--ctl-h); padding: 0 14px;
+  font-size: 15px; font-weight: 700; line-height: 1; box-shadow: none; border-radius: var(--r-xs);
+}
+.room-page .btn-sm:active, .room-page .room-all:active { transform: none; }
+.room-transport .btn-round { width: var(--ctl-h); padding: 0; border-radius: 9999px; }
+.room-transport .room-pill { min-width: var(--ctl-h); justify-content: center; border-width: 1px; }
+.room-page .seg, .room-transport .seg {
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  gap: 0; padding: 0; height: var(--ctl-h); overflow: hidden; border-radius: var(--r-xs);
+}
+.room-page .seg button, .room-transport .seg button {
+  min-height: 0; height: 100%; padding: 0 14px; border-radius: 0;
+  font-size: 15px; font-weight: 700; line-height: 1; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.room-page .seg button + button, .room-transport .seg button + button { border-left: 1px solid var(--hairline-strong); }
+.room-page .seg button[aria-checked='true'] + button, .room-page .seg button + button[aria-checked='true'] { border-left-color: var(--primary); }
+/* 세그먼트 앞 이름표(듣는 방식 · 눈으로 보기 · 움직임 크기)도 같은 크기 */
+.room-page .row > .small, .room-page .room-pills > .small { font-size: 15px; font-weight: 700; color: var(--body-strong); }
+.room-transport .room-pills > .small { font-size: 15px; font-weight: 700; color: var(--tp-soft); }
+.room-transport .room-play { width: 56px; height: 56px; min-height: 56px; }
+
+/* ───────── 듣기 순서 안내(떠 있는 상자) 작게 ─────────
+   단계 표시는 작게, 설명과 [그만하기]·[다음]은 한 줄에. 글자는 본문 16px·보조 14px을 지킨다. */
+.lf-float {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'steps steps' 'body actions';
+  align-items: center; gap: 8px 12px; padding: 10px 14px;
+}
+.lf-float > .lf-stepper { grid-area: steps; }
+.lf-float > .lf-float-body { grid-area: body; gap: 10px; }
+.lf-float > .lf-actions { grid-area: actions; flex-wrap: nowrap; gap: 6px; }
+.lf-float .lf-actions .btn-ghost { margin-right: 0; }
+.lf-float .lf-actions .btn { min-height: 44px; height: 44px; padding: 0 14px; font-size: 15px; box-shadow: none; }
+.lf-float .lf-stepper li + li::before { top: 12px; }
+.lf-float .lf-dot { width: 26px; height: 26px; font-size: 14px; border-width: 2px; }
+.lf-float .lf-stepper .is-now .lf-dot { box-shadow: none; }
+.lf-float .lf-dot-label { font-size: 14px; }
+.lf-float .lf-ov-icon { width: 36px; height: 36px; }
+.lf-float .lf-float-title { font-size: 16px; }
+.lf-float .lf-float-text p[role='status'] { font-size: 16px; line-height: 1.4; }
+/* 좁은 화면: 버튼은 설명 아래 줄로 */
+@media (max-width: 559px) {
+  .lf-float { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'steps' 'body' 'actions'; }
+  .lf-float > .lf-actions { justify-content: space-between; }
+}
