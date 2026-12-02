@@ -269,7 +269,7 @@ function Editor({ name, onSignOut }: { name: string; onSignOut: () => void }) {
           <h1>문구 관리</h1>
           <p className="muted small">{name}(으)로 로그인 · 한국어 문구 {catalog.length}개 중 {editedCount}개 수정됨</p>
         </div>
-        <a className="btn btn-sm" href="./#/" target="_blank" rel="noreferrer">사이트 열기</a>
+        <a className="btn btn-sm" href="/" target="_blank" rel="noreferrer">사이트 열기</a>
         <button type="button" className="btn btn-sm btn-ghost" onClick={onSignOut}>로그아웃</button>
       </div>
 
@@ -536,7 +536,11 @@ function Preview({ entry, map, open, onClose }: { entry: Entry | null; map: Over
   useEffect(() => {
     if (!ready) return;
     const win = frame.current?.contentWindow;
-    if (screen && win && win.location.hash.replace(/^#/, '') !== screen.route) win.location.hash = screen.route;
+    // 미리보기 창의 주소만 바꾸고 popstate를 알려 화면을 옮긴다(새로 불러오지 않아 저장 안 한 수정도 그대로)
+    if (screen && win && win.location.pathname + win.location.search !== screen.route) {
+      win.history.pushState(null, '', screen.route);
+      win.dispatchEvent(new PopStateEvent('popstate'));
+    }
     setFound(null);
     post({ highlight: text ? { text } : null });
   }, [ready, entry?.key, screen?.route, text]);
@@ -577,7 +581,7 @@ function Preview({ entry, map, open, onClose }: { entry: Entry | null; map: Over
           ref={frame}
           name="cihall-preview"
           title="사이트 미리보기"
-          src="./#/"
+          src="/"
           style={{ width: wide ? '100%' : 390 }}
         />
       </div>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>소리와 만나</title>
+<!--
+  GitHub Pages는 없는 경로에 이 파일을 보여 준다. 사이트는 # 없는 주소(/room/hbd)를 쓰지만 파일은 /index.html 하나라서,
+  여기서 /?p=경로 로 넘기면 src/main.tsx가 주소를 원래대로(/room/hbd) 되돌리고 그 화면을 연다.
+  soundmanna.site/admin       → /?p=/admin            → /admin
+  soundmanna.site/en/settings → /?lang=en&p=/settings → /settings (영어. 언어는 src/i18n.ts가 ?lang= 에서 읽는다)
+  예전 해시 주소(#/…)가 붙어 있으면 그대로 넘기고 main.tsx가 바꾼다.
+-->
+<script>
+(function () {
+  var path = location.pathname.replace(/\/+$/, '');
+  var params = new URLSearchParams(location.search);
+  var m = path.match(/^\/(en|ko)(\/.*)?$/);
+  if (m) {
+    params.set('lang', m[1]);
+    path = m[2] || '';
+  }
+  var hasHashRoute = location.hash.indexOf('#/') === 0;
+  if (path && !hasHashRoute) params.set('p', path);
+  var qs = params.toString();
+  location.replace('/' + (qs ? '?' + qs : '') + (hasHashRoute ? location.hash : ''));
+})();
+</script>
+</head>
+<body>
+<p>여는 중… <a href="/">소리와 만나 처음으로 / Sound Manna home</a></p>
+</body>
+</html>

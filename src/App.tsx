@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ResumeBanner, SoundGate } from './components/SoundGate';
 import { useProfile } from './store/profile';
 import { storageAvailable } from './store/storage';
@@ -19,7 +19,7 @@ import { initPreview } from './preview';
 import { Icon } from './components/ui/Icon';
 import { setLang, tx, useLang } from './i18n';
 
-// 사이트맵(구성안 3.1절). 정적 호스팅에서도 동작하도록 해시 라우터를 쓴다.
+// 사이트맵(구성안 3.1절). 주소는 # 없는 방식(/room/hbd). 정적 호스팅의 새로고침·직접 입력은 public/404.html과 main.tsx가 처리한다.
 
 // 관리자 문구 수정 화면은 문구 목록이 커서 열 때만 불러온다
 const Admin = lazy(() => import('./screens/admin/Admin'));
@@ -115,7 +115,7 @@ export default function App() {
   useLang(); // 언어가 바뀌면 전체를 다시 그린다(문구는 tx()가 그릴 때 읽는다)
   useOverrides(); // 관리자가 고친 문구를 받아 오면 다시 그린다
   return (
-    <HashRouter>
+    <BrowserRouter>
       <LangSync />
       <ThemeSync />
       <ScrollTop />
@@ -149,6 +149,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
-    </HashRouter>
+    </BrowserRouter>
   );
 }

@@ -5,7 +5,7 @@
 인공와우(CI) 사용자가 악기별로 소리를 켜고 끄며 "나에게 잘 들리는 소리"를 찾는 웹 프로토타입. 주 사용자는 한국어를 쓰는 CI 사용자(고령 포함).
 자세한 화면·구조·가정은 [README.md](README.md), 요구사항 진행 상황은 [CHECKLIST.md](CHECKLIST.md)에 있다. 이 파일은 작업할 때 꼭 지킬 것만 적는다.
 
-- 사이트: https://soundmanna.site/ (관리자: `#/admin`, 영어: `/en/`, 한국어: `/ko/`). 도메인은 가비아에서 샀고 DNS도 가비아에 있다(A 4개 → GitHub Pages, www → CNAME). 옛 주소 taebin.link/sound-manna/는 새 주소로 넘어간다.
+- 사이트: https://soundmanna.site/ (관리자: `/admin`, 영어: `/en/`, 한국어: `/ko/`). 도메인은 가비아에서 샀고 DNS도 가비아에 있다(A 4개 → GitHub Pages, www → CNAME). 옛 주소 taebin.link/sound-manna/는 새 주소로 넘어간다.
 - 저장소: https://github.com/ytb1124/sound-manna — **공개 저장소**
 - 팀(관리자): 유태빈, 이현민, 송기화, 이한설
 - 기준 문서는 저장소 밖(상위 폴더)에 있다: `../DESIGN.md`(0절 Project Overrides가 원본보다 우선), `../reports/소리와 만나 구성안.md`(화면과 동작)
@@ -14,13 +14,14 @@
 
 - `npm run dev`(개발 서버, `.claude/launch.json`의 `cihall-prototype`), `npm run build`(= `tsc -b` + 빌드), `npx oxlint src`
 - `npx oxlint`의 React 스타일 경고는 원래 여럿 있다(동작 영향 없음). 오류만 0개로 유지한다.
-- `main`에 푸시하면 GitHub Actions가 GitHub Pages로 배포한다. 해시 라우터(`#/room/hbd`)와 `base: './'`라서 서버 설정이 필요 없다.
+- `main`에 푸시하면 GitHub Actions가 GitHub Pages로 배포한다.
+- 주소는 `#` 없는 방식(`/room/hbd`, BrowserRouter, `base: '/'`)이다. GitHub Pages에는 `index.html` 하나뿐이라, 없는 경로는 `public/404.html`이 `/?p=경로`로 넘기고 `src/main.tsx`가 주소를 되돌린다. 예전 해시 주소(`#/room/hbd`)도 `main.tsx`가 새 주소로 바꾼다. 그래서 `public/`의 파일(음원 등)은 `/audio/...`처럼 `/`로 시작하는 경로로 가리킨다.
 - 배포 빌드의 Supabase 주소·공개 키는 저장소 **변수**(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`)에서 온다. 로컬은 `.env.local`(커밋 안 함).
 - 커밋 메시지는 한국어로, 첫 줄에 무엇을 했는지 쓴다.
 
 ## 화면 문구 규칙 (관리자 문구 수정과 연결됨)
 
-모든 화면 문구는 관리자가 `#/admin`에서 한국어를 고칠 수 있다. 목록은 빌드할 때 소스의 `tx()` 호출에서 자동으로 뽑는다(`scripts/ko-catalog.ts`). 그래서:
+모든 화면 문구는 관리자가 `/admin`에서 한국어를 고칠 수 있다. 목록은 빌드할 때 소스의 `tx()` 호출에서 자동으로 뽑는다(`scripts/ko-catalog.ts`). 그래서:
 
 1. **화면에 보이는 문구는 반드시 `tx('한국어', 'English')`로 쓴다.** JSX에 한국어를 바로 쓰면 관리자 목록에서 빠진다(예외: `src/screens/admin/`은 한국어 전용이라 `tx`를 쓰지 않는다).
 2. **변수가 들어간 문구는 `ko` 태그를 붙인다:** `` tx(ko`안내 ${i} / ${n}`, `Guide ${i} of ${n}`) ``. 관리자 화면에서는 `{0}`, `{1}` 자리로 보인다. 첫 인자가 글자 그대로도 아니고 `ko` 태그도 없으면 빌드 때 경고가 뜬다.

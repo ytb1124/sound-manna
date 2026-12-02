@@ -7,7 +7,7 @@ import { koCatalog } from './scripts/ko-catalog.ts'
 export default defineConfig({
   // koCatalog: 관리자 문구 수정 화면(#/admin)에 보여 줄 한국어 문구 목록을 소스에서 뽑는다
   plugins: [react(), koCatalog(fileURLToPath(new URL('./src', import.meta.url)))],
-  // 상대 경로로 빌드해 GitHub Pages(https://<아이디>.github.io/sound-manna/) 같은 하위 경로에서도 동작하게 한다.
-  // 라우팅은 해시 라우터라 서버 설정이 필요 없다.
-  base: './',
+  // 사이트는 soundmanna.site 맨 위에 있고, 주소는 # 없는 방식(/room/hbd)을 쓴다. 그래서 파일 경로는 / 기준.
+  // GitHub Pages에 없는 경로로 들어오면 public/404.html이 /?p=경로 로 넘기고, src/main.tsx가 주소를 되돌린다.
+  base: '/',
 })

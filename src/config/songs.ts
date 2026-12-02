@@ -2,8 +2,8 @@
 //
 // - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts).
 // - url을 넣으면 그 파일을 decodeAudioData로 읽는다. 파일은 public/audio/ 에 두고
-//   'audio/hbd_stem_trumpet.flac' 처럼 앞에 /를 붙이지 않고 적는다(사이트가 /sound-manna/ 아래에 있어서
-//   /로 시작하면 파일을 못 찾는다). 파일명 규칙은 구성안 8.2절.
+//   '/audio/hbd_stem_trumpet.flac' 처럼 /로 시작해 적는다(주소가 /room/hbd처럼 깊어도 같은 파일을 찾도록).
+//   파일명 규칙은 구성안 8.2절.
 // - 모든 스템은 길이와 시작 샘플이 같아야 한다(구성안 8.3절).
 // - timelineUrl(선택): 오프라인 분석 JSON(구성안 7.4절). 없으면 불러올 때 버퍼에서 직접 계산한다.
 // - 구간(줄)은 박 단위로 적는다. 녹음을 클릭 트랙에 맞추면(8.2절) bpm과 startOffsetSec만 맞추면 그대로 쓸 수 있다.
@@ -49,12 +49,12 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
     stems: {
-      piano: { url: 'audio/hbd_stem_piano.flac' },
-      cajon: { url: 'audio/hbd_stem_cajon.flac' },
-      bass: { url: 'audio/hbd_stem_bass.flac' },
-      trumpet: { url: 'audio/hbd_stem_trumpet.flac' },
+      piano: { url: '/audio/hbd_stem_piano.flac' },
+      cajon: { url: '/audio/hbd_stem_cajon.flac' },
+      bass: { url: '/audio/hbd_stem_bass.flac' },
+      trumpet: { url: '/audio/hbd_stem_trumpet.flac' },
       // 따로 녹음한 옥타브 테이크가 아직 없어서, 베이스 녹음을 한 옥타브 올린 임시 파일이다.
-      bassOct: { url: 'audio/hbd_stem_bass_oct.flac' },
+      bassOct: { url: '/audio/hbd_stem_bass_oct.flac' },
     },
     // 줄 = 못갖춘마디 시작(여린박)부터 다음 줄 여린박 전까지. 1절 선율 기준(박 11 = 7.2초).
     lines: [
