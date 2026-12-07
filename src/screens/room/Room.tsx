@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
@@ -55,7 +55,7 @@ function RoomInner({ song }: { song: SongId }) {
   const st = useEngineState();
   const probe = useProbeState();
   const nav = useNavigate();
-  const sections = useMemo(() => engine.sections(song), [song]);
+  const sections = engine.sections(song);
 
   const [mode, setMode] = useState<RoomMode>('solo');
   const [view, setViewState] = useState<ViewMode>(profile.viz.defaultView);
@@ -69,7 +69,8 @@ function RoomInner({ song }: { song: SongId }) {
   const [blind, setBlind] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(INSTRUMENTS.map((id, i) => [id, i + 1])) as Record<InstrumentId, number>);
-  const [live, setLive] = useState('');
+  const [announcement, setAnnouncement] = useState<{ text: () => string } | null>(null);
+  const announce = (text: () => string) => setAnnouncement({ text });
 
   // 마운트: 곡 불러오기, 듣기 우선 흐름, 곡 바꾼 뒤 카드
   useEffect(() => {
@@ -144,27 +145,27 @@ function RoomInner({ song }: { song: SongId }) {
       const on = !st.on[id];
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
-      setLive(`${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
+      announce(() => `${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
     } else if (st.solo === id) {
       engine.allOn();
       logEvent({ type: 'unsolo', instrument: id, mode: 'solo', songPos: pos, song });
-      setLive(tx('모두 함께 들려요', 'All together'));
+      announce(() => tx('모두 함께 들려요', 'All together'));
     } else {
       engine.solo(id);
       logEvent({ type: 'solo', instrument: id, mode: 'solo', songPos: pos, song });
-      setLive(tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+      announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
     }
   };
   const allTogether = () => {
     engine.allOn();
     if (st.solo) logEvent({ type: 'unsolo', instrument: st.solo, mode, songPos: engine.position(), song });
-    setLive(tx('모두 함께 들려요', 'All together'));
+    announce(() => tx('모두 함께 들려요', 'All together'));
   };
   const soloFromCard = (id: InstrumentId) => {
     engine.stopAlternate();
     engine.solo(id);
     logEvent({ type: 'solo', instrument: id, mode, songPos: engine.position(), song });
-    setLive(tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+    announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
     if (!engine.state.playing) engine.play();
   };
 
@@ -177,12 +178,12 @@ function RoomInner({ song }: { song: SongId }) {
     if (st.bypass) engine.setBypass(false); // 보정 없이 듣는 중이면 바꾼 크기가 안 들리므로 끈다
     updateProfile((p) => ({ songOverrides: { ...p.songOverrides, [song]: { instGainDb: { ...effectiveInstGain(p, song), [id]: v } } } }));
     logEvent({ type: 'gain', instrument: id, fromDb: from, toDb: v, song });
-    setLive(`${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id]} ${volumeWord(v)}`);
+    announce(() => `${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id]} ${volumeWord(v)}`);
   };
 
   const changeMode = (m: RoomMode) => {
     setMode(m);
-    setLive(m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'));
+    announce(() => m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'));
   };
 
   const toggleBlind = (v: boolean) => {
@@ -235,13 +236,13 @@ function RoomInner({ song }: { song: SongId }) {
   const viewControls = (
     <div className="room-viewbar">
       <Segmented<ViewMode>
-        label={tx('눈으로 보기', 'Watch')}
+        label={tx('눈으로 보기', 'View')}
         value={view}
         onChange={(v) => setView(v)}
-        options={[{ value: 'off', label: tx('끔', 'Off') }, { value: 'lanes', label: tx('악기별', 'By instrument') }, { value: 'explore', label: tx('자세히', 'Detailed') }]}
+        options={[{ value: 'off', label: tx('끔', 'Off') }, { value: 'lanes', label: tx('악기별', 'Instruments') }, { value: 'explore', label: tx('자세히', 'Details') }]}
       />
       <Segmented<MotionLevel>
-        label={tx('움직임 크기', 'Motion size')}
+        label={tx('움직임 크기', 'Motion')}
         value={profile.viz.motion}
         onChange={setMotion}
         options={MOTIONS.map((m) => ({ value: m.v, label: m.label }))}
@@ -271,7 +272,7 @@ function RoomInner({ song }: { song: SongId }) {
           {/* 듣는 방식(어떻게 누를지)과 모두 함께 듣기: 넓은 화면은 제목과 한 줄 */}
           <div className="room-mode-row">
             <Segmented<RoomMode>
-              label={tx('듣는 방식', 'Listening mode')}
+              label={tx('듣는 방식', 'Listen')}
               value={mode}
               onChange={changeMode}
               options={[
@@ -346,7 +347,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-th-curtain is-r" aria-hidden="true" />
           <div className="room-th-valance" aria-hidden="true" />
           <p className="room-live" role="status" aria-live="polite">
-            {live ||
+            {announcement?.text() ||
               (mode === 'solo'
                 ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
                 : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}

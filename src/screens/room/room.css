@@ -305,3 +305,29 @@
   .lf-float { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'steps' 'body' 'actions'; }
   .lf-float > .lf-actions { justify-content: space-between; }
 }
+
+/* 영문은 항목마다 길이가 달라 가장 긴 단어에 모든 버튼 폭을 맞추면 줄이 밀린다. */
+.room-page:lang(en) :is(.room-mode-row, .room-viewbar) .seg {
+  grid-auto-columns: auto;
+}
+.room-page:lang(en) :is(.room-mode-row, .room-viewbar) .seg button {
+  padding-inline: 8px;
+}
+.room-page:lang(en) .room-head .btn { padding-inline: 10px; }
+@media (min-width: 1024px) {
+  .room-page:lang(en) .room-head { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; }
+}
+
+/* 음량 설명은 카드 폭을 다 쓰고, 양쪽 버튼은 숫자와 같은 줄에 둔다. */
+@media (min-width: 1024px) {
+  .room-page:lang(en) .room-vol-name { max-width: 36%; overflow-wrap: anywhere; }
+}
+.room-page:lang(en) .inst-vol {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: start; padding: 2px 6px 8px;
+}
+.room-page:lang(en) .inst-vol-mid { grid-area: 1 / 1 / 2 / -1; }
+.room-page:lang(en) .inst-vol-num { margin-block: 9px; }
+.room-page:lang(en) .inst-vol-btn { grid-row: 1; z-index: 1; }
+.room-page:lang(en) .inst-vol-btn:first-child { grid-column: 1; }
+.room-page:lang(en) .inst-vol-btn:last-child { grid-column: 3; }
