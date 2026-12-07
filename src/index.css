@@ -350,11 +350,14 @@ a { color: var(--ink); }
 .lang-switch:hover { background: var(--surface-soft); }
 .topbar .brand { white-space: nowrap; }
 .topbar nav a { white-space: nowrap; }
-/* 좁은 화면: 첫 줄에 이름·언어, 둘째 줄에 메뉴 */
-@media (max-width: 640px) {
+/* 좁은 화면: 첫 줄에 이름·언어, 둘째 줄에 메뉴 세 항목을 나란히 */
+@media (max-width: 759px) {
   .topbar { flex-wrap: wrap; row-gap: 0; }
-  .topbar nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s-xs)); }
-  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav { order: 3; flex: 0 0 100%; flex-wrap: nowrap; gap: 2px; }
+  .topbar nav a {
+    flex: 1 1 auto; justify-content: center; padding: 4px 3px;
+    text-align: center; line-height: 1.2; white-space: normal; text-wrap: balance;
+  }
 }
 
 .resume-banner {
@@ -363,7 +366,7 @@ a { color: var(--ink); }
   background: var(--brand-teal); color: #fff; padding: 10px 12px 10px 18px; border-radius: var(--r-md);
   box-shadow: var(--shadow-card); max-width: calc(100vw - 32px);
 }
-@media (max-width: 640px) {
+@media (max-width: 759px) {
   .resume-banner { top: 120px; } /* 메뉴가 둘째 줄로 내려가 상단 바가 높아짐 */
 }
 
