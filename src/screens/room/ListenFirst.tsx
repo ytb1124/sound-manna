@@ -6,9 +6,7 @@ import { engine } from '../../audio/useEngine';
 import { logEvent } from '../../store/log';
 import { ko, tx } from '../../i18n';
 
-// 처음 합주실에 들어오면 뜨는 "듣기 순서" 안내.
-// 10/28 피드백: 카드 한 줄로는 무엇인지 알기 어려워서, 처음엔 팝업으로 왜·어떻게를 설명하고
-// 듣는 동안에는 아래쪽에 떠 있는 안내로 지금 몇 번째인지 보여 준다.
+// 처음에는 안내를 따라 들을지 고르고, 듣는 동안에는 현재 단계를 보여 준다.
 const STEPS: { icon: IconName; title: string; short: string; text: string; view: 'off' | 'lanes' | null }[] = [
   {
     icon: 'headphones',
@@ -49,9 +47,12 @@ const chipLabel = (c: string) =>
     '잘 모르겠어요': tx('잘 모르겠어요', 'Not sure'),
   } as Record<string, string>)[c] ?? c;
 
-function Stepper({ step }: { step: number }) {
+function Stepper({ step = -1 }: { step?: number }) {
+  const label = step < 0
+    ? tx('듣기 순서', 'Listening steps')
+    : tx(ko`듣기 순서 ${step + 1} / 4`, `Listening step ${step + 1} of 4`);
   return (
-    <ol className="lf-stepper" aria-label={tx(ko`듣기 순서 ${step + 1} / 4`, `Listening step ${step + 1} of 4`)}>
+    <ol className="lf-stepper" aria-label={label}>
       {STEPS.map((s, i) => (
         <li key={i} className={i < step ? 'is-done' : i === step ? 'is-now' : ''} aria-current={i === step ? 'step' : undefined}>
           <span className="lf-dot" aria-hidden="true">{i < step ? <Icon name="check" size={16} /> : i + 1}</span>
@@ -101,25 +102,17 @@ export function ListenFirst({ onView, onDone }: { onView: (v: 'off' | 'lanes') =
     return createPortal(
       <div className="lf-backdrop">
         <div className="lf-modal card" role="dialog" aria-modal="true" aria-labelledby="lf-title" aria-describedby="lf-desc">
-          <p className="lf-kicker">{tx('처음 오셨네요', 'Welcome')}</p>
-          <h2 id="lf-title">{tx('이렇게 4단계로 들어 볼까요?', 'Shall we listen in 4 steps?')}</h2>
+          <h2 id="lf-title">{tx('안내를 따라 들어볼까요?', 'Would you like a guided listen?')}</h2>
           <p id="lf-desc" className="lf-desc">
             {tx('소리만 듣고 → 그림과 함께 듣고 → 다시 소리만 들으면, 그림에서 본 것이 귀로도 더 잘 잡혀요. 1–2분이면 끝나요.', 'Sound only → with the picture → sound only again. Going back and forth helps you hear what you saw. It takes 1–2 minutes.')}
           </p>
-          <ol className="lf-overview">
-            {STEPS.map((s, i) => (
-              <li key={i}>
-                <span className="lf-ov-icon" aria-hidden="true"><Icon name={s.icon} size={24} /></span>
-                <span className="lf-ov-title">{s.title}</span>
-                <span className="lf-ov-text">{s.text}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="small muted" style={{ margin: 0 }}>{tx('정답은 없어요. 언제든 그만둘 수 있어요.', 'There is no right answer. You can stop at any time.')}</p>
-          <div className="lf-actions">
-            <button type="button" className="btn btn-ghost" onClick={skip}>{tx('건너뛰기', 'Skip')}</button>
+          <Stepper />
+          <div className="lf-intro-actions">
+            <button type="button" className="btn btn-lg" onClick={skip}>
+              {tx('바로 합주실로', 'Go straight to the room')}
+            </button>
             <button type="button" className="btn btn-primary btn-lg" autoFocus onClick={begin}>
-              <Icon name="play" />{tx('시작하기', 'Start')}
+              <Icon name="play" />{tx('따라 듣기 시작', 'Start guided listening')}
             </button>
           </div>
         </div>

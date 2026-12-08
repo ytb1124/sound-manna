@@ -22,7 +22,7 @@ export const DEFAULT_PROFILE: Profile = {
   bassVizEmphasis: false,
   soloLoudnessMatch: true,
   songOverrides: {},
-  viz: { defaultView: 'lanes', pitchLines: true, motion: 'calm', listenFirst: true, theme: 'system' },
+  viz: { defaultView: 'lanes', pitchLines: true, motion: 'normal', listenFirst: true, theme: 'system' },
   sync: { userOffsetMs: 0, method: 'auto', calibratedAt: null },
   history: [],
   audioUnlocked: false,
@@ -32,12 +32,20 @@ export const DEFAULT_PROFILE: Profile = {
 };
 
 function load(): Profile {
-  const saved = readJSON<Partial<Profile>>(KEYS.profile, {});
+  type StoredProfile = Partial<Omit<Profile, 'viz'>> & {
+    viz?: Partial<Omit<Profile['viz'], 'defaultView'>> & { defaultView?: Profile['viz']['defaultView'] | 'explore' };
+  };
+  const saved = readJSON<StoredProfile>(KEYS.profile, {});
+  const savedView = saved.viz?.defaultView;
   return {
     ...DEFAULT_PROFILE,
     ...saved,
     instGainDb: { ...DEFAULT_PROFILE.instGainDb, ...(saved.instGainDb ?? {}) },
-    viz: { ...DEFAULT_PROFILE.viz, ...(saved.viz ?? {}) },
+    viz: {
+      ...DEFAULT_PROFILE.viz,
+      ...saved.viz,
+      defaultView: savedView === 'explore' ? 'wave' : savedView ?? DEFAULT_PROFILE.viz.defaultView,
+    },
     sync: { ...DEFAULT_PROFILE.sync, ...(saved.sync ?? {}) },
     // audioUnlocked는 페이지를 새로 열면 항상 다시 잠긴다
     audioUnlocked: false,

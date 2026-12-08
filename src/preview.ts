@@ -24,7 +24,8 @@ function highlight() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
-      if (el && n.nodeValue?.includes(needle) && !found.includes(el)) found.push(el);
+      // 화면의 줄바꿈 제어 문자는 관리자 문구 검색에서 뺀다.
+      if (el && n.nodeValue?.replaceAll('\u2060', '').includes(needle) && !found.includes(el)) found.push(el);
     }
     // 화면 낭독기용·마우스 올림 문구는 그 속성을 가진 요소를 표시한다
     document.querySelectorAll(ATTRS.map((a) => `[${a}]`).join(',')).forEach((el) => {

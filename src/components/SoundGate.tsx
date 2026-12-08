@@ -5,11 +5,13 @@ import { engine, useEngineState } from '../audio/useEngine';
 import { Icon } from './ui/Icon';
 import { tx } from '../i18n';
 
-export function SoundOnButton({ onDone, label = tx('소리 켜기', 'Turn on sound'), align = 'center' }: { onDone?: () => void; label?: string; align?: 'center' | 'start' }) {
+export function SoundOnButton({
+  onDone, label = tx('소리 켜기', 'Turn on sound'), showHint = true, endIcon,
+}: { onDone?: () => void; label?: string; showHint?: boolean; endIcon?: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
-    <div className="stack" style={{ alignItems: align === 'start' ? 'flex-start' : 'center' }}>
+    <div className="stack" style={{ alignItems: 'center' }}>
       <button
         type="button"
         className="btn btn-primary btn-lg"
@@ -23,12 +25,15 @@ export function SoundOnButton({ onDone, label = tx('소리 켜기', 'Turn on sou
           if (ok) onDone?.();
         }}
       >
-        <Icon name="speaker" size={22} />
+        {!endIcon && <Icon name="speaker" size={22} />}
         {busy ? tx('켜는 중…', 'Turning on…') : label}
+        {endIcon}
       </button>
-      <p className="small muted" style={{ textAlign: align === 'start' ? 'left' : 'center' }}>
-        {tx('아이폰이라면 무음 모드를 꺼 주세요.', 'On an iPhone, please turn off silent mode.')}
-      </p>
+      {showHint && (
+        <p className="small muted" style={{ textAlign: 'center' }}>
+          {tx('아이폰이라면 무음 모드를 꺼 주세요.', 'On an iPhone, please turn off silent mode.')}
+        </p>
+      )}
       {failed && (
         <p role="alert" style={{ color: 'var(--error)', fontWeight: 600 }}>
           {tx('소리를 켜지 못했어요. 한 번 더 눌러 주세요.', 'Could not turn on the sound. Please press again.')}

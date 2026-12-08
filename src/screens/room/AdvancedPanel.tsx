@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { Chip } from '../../components/ui/controls';
+import { SyncCard } from '../../components/viz/SyncCard';
 import { Icon } from '../../components/ui/Icon';
 import { updateProfile, useProfile } from '../../store/profile';
 import { logEvent } from '../../store/log';
@@ -15,6 +16,7 @@ export function AdvancedPanel({
   const profile = useProfile();
   const st = useEngineState();
   const [open, setOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const saved = !!profile.songOverrides[song];
   const revert = () => {
     updateProfile((p) => {
@@ -35,6 +37,7 @@ export function AdvancedPanel({
         type="button"
         className="btn btn-ghost"
         aria-expanded={open}
+        disabled={syncOpen}
         aria-controls="room-adv"
         onClick={() => setOpen(!open)}
         style={{ justifyContent: 'space-between' }}
@@ -46,7 +49,7 @@ export function AdvancedPanel({
         <div id="room-adv" className="stack-lg">
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }} role="status">
-              {tx('악기 크기는 카드 아래 [−][+]로 바꿔요. 바꾼 크기는 이 곡에 바로 저장돼요.', 'Change instrument volume with [−][+] under each card. Changes are saved for this song right away.')}
+              {tx('무대 아래 [악기별 음량 조절]을 열면 악기마다 크기를 바꿀 수 있어요. 바꾼 크기는 이 곡에 바로 저장돼요.', 'Open Instrument volume below the stage to adjust each instrument. Changes are saved for this song right away.')}
             </p>
             {saved && (
               <div className="row">
@@ -57,9 +60,22 @@ export function AdvancedPanel({
             )}
           </div>
 
+          {syncOpen ? (
+            <SyncCard onClose={() => setSyncOpen(false)} />
+          ) : (
+            <div className="stack">
+              <button type="button" className="btn" onClick={() => setSyncOpen(true)} style={{ alignSelf: 'flex-start' }}>
+                {tx('화면과 소리 싱크 맞추기', 'Sync picture and sound')}
+              </button>
+              <p className="small muted" style={{ margin: 0 }}>
+                {tx('그림이 소리보다 늦거나 빠르게 움직이면 맞출 수 있어요. 맞추는 동안 음악은 잠시 멈춰요.', 'If the picture moves later or earlier than the sound, you can fix it. The music pauses while you do this.')}
+              </p>
+            </div>
+          )}
+
           <div className="stack">
-            <h3 style={{ margin: 0 }}>{tx('저음 도움', 'Bass help')}</h3>
-            <div className="row" role="group" aria-label={tx('저음 도움', 'Bass help')}>
+            <h3 style={{ margin: 0 }}>{tx('저음 추가', 'Add bass')}</h3>
+            <div className="row" role="group" aria-label={tx('저음 추가', 'Add bass')}>
               {assists.map((a) => (
                 <Chip key={a.v} pressed={profile.bassAssist === a.v} onClick={() => updateProfile({ bassAssist: a.v })}>
                   {a.label}

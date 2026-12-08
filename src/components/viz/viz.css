@@ -7,7 +7,6 @@
 .viz-explore { display: grid; gap: 12px; min-width: 0; }
 .viz-note { font-size: 14px; color: var(--muted); margin: 0; }
 .viz-help { padding: 12px 16px; }
-.viz-help h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: 0; }
 .viz-help p { margin: 0; font-size: 16px; }
 .viz-axis { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
 .viz-toggle { display: inline-flex; gap: 8px; flex-wrap: wrap; }

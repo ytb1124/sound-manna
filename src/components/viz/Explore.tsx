@@ -4,42 +4,35 @@ import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { effectiveInstGain, profileStore } from '../../store/profile';
 import { rmsAt } from '../../audio/timeline';
 import { Segmented } from '../ui/controls';
-import type { InstrumentId } from '../../types';
+import type { ExploreView, InstrumentId, ViewMode } from '../../types';
 import { INSTRUMENTS, INSTRUMENT_SHORT } from '../../types';
 import { readColors, useFitCanvas, withAlpha, type VizColors } from './Lanes';
 import { tx } from '../../i18n';
 import './viz.css';
 
-type View = 'wave' | 'spec' | 'sgram';
-const HELP: Record<View, { title: string; text: string }> = {
-  wave: { get title() { return tx('파형', 'Waveform'); }, get text() { return tx('악기마다 한 줄씩 보여요. 띠가 두꺼울수록 큰 소리예요. 세로선이 지금 들리는 순간이에요.', 'Each instrument has its own row. The thicker the band, the louder the sound. The vertical line is what you hear now.'); } },
-  spec: { get title() { return tx('스펙트럼', 'Spectrum'); }, get text() { return tx('왼쪽은 낮은 소리, 오른쪽은 높은 소리예요. 산이 높을수록 그 높이의 소리가 커요. 악기마다 어디가 솟는지 비교해 보세요.', 'Low sounds are on the left, high sounds on the right. A taller peak means that pitch is louder. Compare where each instrument peaks.'); } },
-  sgram: { get title() { return tx('스펙트로그램', 'Spectrogram'); }, get text() { return tx('위로 갈수록 높은 소리, 밝을수록 큰 소리예요. 시간이 지나면 오른쪽으로 쌓여요.', 'Higher up means a higher sound, and brighter means louder. Over time, it fills in toward the right.'); } },
+export const viewOptions = () => [
+  { value: 'off', label: tx('소리만 듣기', 'Listen only') },
+  { value: 'lanes', label: tx('박자 보기', 'Beat view') },
+  { value: 'wave', label: tx('크기 보기', 'Loudness view') },
+  { value: 'spec', label: tx('높낮이 보기', 'Pitch view') },
+  { value: 'sgram', label: tx('모두 보기', 'Full view') },
+] satisfies { value: ViewMode; label: string }[];
+
+const HELP: Record<ExploreView, string> = {
+  get wave() { return tx('악기마다 한 줄씩 보여요. 띠가 두꺼울수록 큰 소리예요. 세로선이 지금 들리는 순간이에요.', 'Each instrument has its own row. The thicker the band, the louder the sound. The vertical line is what you hear now.'); },
+  get spec() { return tx('왼쪽은 낮은 소리, 오른쪽은 높은 소리예요. 산이 높을수록 그 높이의 소리가 커요. 악기마다 어디가 솟는지 비교해 보세요.', 'Low sounds are on the left, high sounds on the right. A taller peak means that pitch is louder. Compare where each instrument peaks.'); },
+  get sgram() { return tx('위로 갈수록 높은 소리, 밝을수록 큰 소리예요. 시간이 지나면 오른쪽으로 쌓여요.', 'Higher up means a higher sound, and brighter means louder. Over time, it fills in toward the right.'); },
 };
 const FONT = "system-ui, -apple-system, 'Noto Sans KR', sans-serif";
 
-export function Explore(p: { on: Record<InstrumentId, boolean> }) {
-  const [view, setView] = useState<View>('wave');
+export function Explore({ on, view }: { on: Record<InstrumentId, boolean>; view: ExploreView }) {
   return (
     <div className="viz-explore">
-      <p className="viz-note">{tx('처음에는 낯설 수 있어요. 소리를 들으면서 여러 번 보면 익숙해져요.', 'This may feel unfamiliar at first. It gets easier if you watch it a few times while listening.')}</p>
-      <Segmented
-        label={tx('자세히 보기 종류', 'Detailed view type')}
-        hideLabel
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'wave', label: tx('파형', 'Waveform') },
-          { value: 'spec', label: tx('스펙트럼', 'Spectrum') },
-          { value: 'sgram', label: tx('스펙트로그램', 'Spectrogram') },
-        ]}
-      />
       <div className="card card-soft viz-help" aria-live="polite">
-        <h3>{HELP[view].title}</h3>
-        <p>{HELP[view].text}</p>
+        <p>{HELP[view]}</p>
       </div>
-      {view === 'wave' && <WaveView on={p.on} />}
-      {view === 'spec' && <SpectrumView on={p.on} />}
+      {view === 'wave' && <WaveView on={on} />}
+      {view === 'spec' && <SpectrumView on={on} />}
       {view === 'sgram' && <SgramView />}
       <Legend />
     </div>

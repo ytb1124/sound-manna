@@ -19,7 +19,7 @@ const titles = () => [
   tx('좌우', 'Left/right'),
   tx('소리 색', 'Tone'),
   tx('악기 섞기', 'Instrument mix'),
-  tx('저음 도움 (선택)', 'Bass help (optional)'),
+  tx('저음 추가하기 (선택)', 'Add bass (optional)'),
 ];
 const SUMMARY = 7;
 

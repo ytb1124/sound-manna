@@ -1,26 +1,28 @@
 /* ───────── 첫 화면 ───────── */
 .start-page { max-width: 1080px; display: flex; flex-direction: column; gap: 48px; }
 
-/* 위: 왼쪽 글·주 버튼 | 오른쪽 무대 그림 (좁은 화면은 무대가 위) */
-.start-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; padding-top: 8px; }
-.start-stage { order: -1; }
+/* 소개 옆에 무대를 놓고, 좁은 화면에서는 세로로 읽는다. */
+.start-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; padding-top: 8px; }
 @media (min-width: 880px) {
   .start-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-top: 24px; }
-  .start-stage { order: 0; }
 }
-
 .start-title { font-size: 44px; line-height: 1.2; margin: 0; }
 @media (max-width: 520px) { .start-title { font-size: 34px; } }
-.start-song { margin: 0; font-size: 17px; color: var(--body-strong); }
+.start-intro p {
+  margin: 0; word-break: keep-all; overflow-wrap: anywhere;
+  white-space: pre-line; text-wrap: balance;
+}
+.start-song { font-size: 17px; color: var(--body-strong); }
 
-/* 지금 할 일: 상자 대신 위쪽 굵은 선 하나로 묶는다 */
-.start-action { padding-top: 20px; border-top: 3px solid var(--ink); }
-.start-action h2 { margin: 0; font-size: 26px; }
-.start-skip { align-self: flex-start; padding-left: 0; padding-right: 0; text-decoration: underline; text-underline-offset: 4px; }
-.start-again-main { flex-direction: column; min-height: 72px; width: 100%; }
-.start-again-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.start-again-more .btn { flex-direction: column; min-height: 64px; height: auto; padding: 8px 10px; white-space: normal; }
-@media (min-width: 640px) { .start-again-main { width: auto; align-self: flex-start; min-width: 280px; } .start-again-more { max-width: 440px; } }
+.start-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.start-cta { width: 100%; }
+.start-cta .btn { width: 100%; min-height: 60px; gap: 10px; font-size: 20px; font-weight: 700; }
+.start-cta .btn svg { flex: none; }
+.start-about { padding-left: 0; text-decoration: underline; }
+@media (min-width: 640px) {
+  .start-actions { flex-direction: row-reverse; justify-content: space-between; align-items: center; }
+  .start-cta { width: 240px; }
+}
 
 /* 무대 그림(합주실과 같은 소극장). 그림이라 라이트·다크 모두 같은 색 */
 .start-stage {
@@ -45,11 +47,8 @@
 .start-stage-player .inst-fig { width: 100%; height: auto; }
 
 /* 진행 순서: 지금 단계는 굵은 선 + 굵은 글자, 지난 단계는 체크 */
-.start-flow h2, .start-research h2 { margin: 0; font-size: 22px; }
+.start-flow h2 { margin: 0; font-size: 22px; }
 .start-steps li { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
 .start-steps li:first-child { border-top-color: var(--hairline-strong); }
 .start-steps li.is-done { color: var(--body-strong); border-top-color: var(--ink); }
 .start-steps li.is-now { color: var(--ink); font-weight: 800; border-top: 4px solid var(--ink); padding-top: 8px; }
-
-/* 연구 참여: 보조 자리(상자·색 없이 가는 선 아래) */
-.start-research { padding-top: 24px; border-top: 1px solid var(--hairline-strong); max-width: 680px; }

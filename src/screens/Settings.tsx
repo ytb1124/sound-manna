@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom';
 import { SoundOnButton } from '../components/SoundGate';
 import { Icon } from '../components/ui/Icon';
 import { Segmented } from '../components/ui/controls';
+import { viewOptions } from '../components/viz/Explore';
 import { OffsetStepper, SyncCard } from '../components/viz/SyncCard';
 import { engine, useEngineState } from '../audio/useEngine';
 import { logEvent } from '../store/log';
 import { updateProfile, useProfile } from '../store/profile';
 import { profileLines } from '../store/reportRules';
 import { storageAvailable } from '../store/storage';
-import type { MotionLevel, PlaceholderShape, Profile, Theme, ViewMode } from '../types';
+import type { PlaceholderShape, Profile, Theme, ViewMode } from '../types';
 import { getLang, ko, tx } from '../i18n';
 import { DeleteAll } from './report/DeleteAll';
 import { ResearchSection } from './ResearchSection';
@@ -104,11 +105,7 @@ export default function Settings() {
             label={tx('기본 보기', 'Default view')}
             hideLabel
             value={p.viz.defaultView}
-            options={[
-              { value: 'off', label: tx('끔', 'Off') },
-              { value: 'lanes', label: tx('악기별', 'By instrument') },
-              { value: 'explore', label: tx('자세히', 'Detailed') },
-            ]}
+            options={viewOptions()}
             onChange={(v) => {
               setViz({ defaultView: v });
               logEvent({ type: 'view', value: v });
@@ -116,24 +113,15 @@ export default function Settings() {
           />
         </div>
         <Switch label={tx('음높이 선', 'Pitch lines')} checked={p.viz.pitchLines} onChange={(v) => setViz({ pitchLines: v })} />
-        <div className="set-row">
-          <span className="set-label">{tx('움직임 크기', 'Motion size')}</span>
-          <Segmented<MotionLevel>
-            label={tx('움직임 크기', 'Motion size')}
-            hideLabel
-            value={p.viz.motion}
-            options={[
-              { value: 'vivid', label: tx('크게', 'Large') },
-              { value: 'normal', label: tx('보통', 'Medium') },
-              { value: 'calm', label: tx('작게', 'Small') },
-              { value: 'off', label: tx('없음', 'None') },
-            ]}
-            onChange={(v) => {
-              setViz({ motion: v });
-              logEvent({ type: 'motion', value: v });
-            }}
-          />
-        </div>
+        <Switch
+          label={tx('그림 움직임 줄이기', 'Reduce visual motion')}
+          checked={p.viz.motion === 'off'}
+          onChange={(reduce) => {
+            const motion = reduce ? 'off' : 'normal';
+            setViz({ motion });
+            logEvent({ type: 'motion', value: motion });
+          }}
+        />
         <Switch
           label={tx('곡을 처음 열면 소리만 먼저 듣기', 'Listen first when a song opens')}
           checked={p.viz.listenFirst}
