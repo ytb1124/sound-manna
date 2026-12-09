@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
@@ -104,23 +104,6 @@ function RoomInner({ song }: { song: SongId }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ready]);
-
-  // 두 칸(무대 | 보기)은 화면이 아니라 본문 칸의 실제 너비로 정한다. 화면은 넓어도 본문 칸이 좁으면(창 분할·확대 등)
-  // 보기 칸이 80px 안팎으로 눌리므로, 그럴 땐 한 칸으로 쌓는다(data-wide="0").
-  const pageRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = pageRef.current;
-    if (!el) return;
-    const apply = () => {
-      const cs = getComputedStyle(el);
-      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      el.dataset.wide = w >= 800 ? '1' : '0';
-    };
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // 스페이스 = 재생/일시정지
   useEffect(() => {
@@ -269,7 +252,7 @@ function RoomInner({ song }: { song: SongId }) {
   const probeTarget = !sets.includes(1) ? '/probe/set1' : !sets.includes(2) ? '/probe/set2' : '/report';
 
   return (
-    <main className="page room-page" ref={pageRef}>
+    <main className="page room-page">
       <div className="stack-lg">
         <header className="room-head">
           <button type="button" className="btn btn-sm" aria-expanded={showSwitch} onClick={() => setShowSwitch(!showSwitch)}>

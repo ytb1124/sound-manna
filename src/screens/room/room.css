@@ -99,9 +99,13 @@
   .room-stage .room-theater .inst-card { gap: 4px; }
   .room-stage .room-vols { gap: 8px; }
 }
-/* 본문 칸이 좁으면(Room.tsx가 data-wide="0"으로 표시) 화면 너비와 상관없이 한 칸으로 쌓는다 */
-.room-page[data-wide='0'] .room-stage { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
-.room-page[data-wide='0'] .room-more.stack-lg { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-lg); }
+/* 본문 칸이 800px보다 좁으면 화면 너비와 상관없이 한 칸으로 쌓는다. 자바스크립트로 재지 않고 컨테이너 쿼리로 정해서,
+   첫 그림부터 최종 배치가 나온다(예전에는 처음 그린 뒤에 측정해 두 칸 → 한 칸으로 튀었다). */
+.room-page > .stack-lg { container-type: inline-size; container-name: roompage; }
+@container roompage (max-width: 799px) {
+  .room-page .room-stage { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+  .room-page .room-more.stack-lg { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-lg); }
+}
 .room-listen, .room-see, .room-more { min-width: 0; }
 /* 듣기 순서 안내 칸: 팝업 단계(처음 안내·고르기)에서는 비어 있으므로 자리를 차지하지 않는다 */
 .room-guide { min-width: 0; }
