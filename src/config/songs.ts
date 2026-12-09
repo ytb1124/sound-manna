@@ -1,7 +1,7 @@
 // 곡 설정. 실제 녹음은 이 파일의 `url`로 가리킨다(README "실제 음원을 넣는 방법").
 //
 // - 곡마다 쓰는 악기(instruments)와 스템(stems)이 다르다. 곡 1은 piano·cajon·trumpet·bass(+ bassOct),
-//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 leadVocal·backVocal·drums·bass·keyboard.
+//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 vocal(메인 보컬과 코러스를 한 트랙으로 합침)·keyboard·bass·drums.
 // - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts). 지금은 모든 곡이 실제 녹음이다.
 // - url을 넣으면 그 파일을 decodeAudioData로 읽는다. 파일은 public/audio/ 에 두고
 //   '/audio/hbd_stem_trumpet.flac' 처럼 /로 시작해 적는다(주소가 /room/hbd처럼 깊어도 같은 파일을 찾도록).
@@ -137,12 +137,11 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 128,
     startOffsetSec: -0.0225,
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
-    instruments: ['leadVocal', 'backVocal', 'keyboard', 'bass', 'drums'],
+    instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
-    spreadPan: { leadVocal: 0, backVocal: 0.4, keyboard: -0.5, bass: 0, drums: 0.3 },
+    spreadPan: { vocal: 0, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
-      leadVocal: { url: '/audio/morning_stem_leadVocal.flac' },
-      backVocal: { url: '/audio/morning_stem_backVocal.flac' },
+      vocal: { url: '/audio/morning_stem_vocal.flac' }, // 메인 보컬 + 코러스를 한 파일로 합친 스템
       drums: { url: '/audio/morning_stem_drums.flac' },
       bass: { url: '/audio/morning_stem_bass.flac' },
       keyboard: { url: '/audio/morning_stem_keyboard.flac' },
@@ -155,7 +154,7 @@ export const SONGS: Record<SongId, SongConfig> = {
       { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 26, endBeat: 34.5 },
       { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 34.5, endBeat: 38.5 },
     ],
-    // 박 96–112(4마디)는 다섯 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
+    // 박 96–112(4마디)는 네 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
     calibLoopBeats: [96, 112],
     bassLoopBeats: [96, 104],
   },
