@@ -11,10 +11,6 @@
 /* 눈금: 막대 아래로 내려오는 자. 색과 상관없이 검은 선이라 채워진 정도와 위치를 읽을 수 있다 */
 .song-gauge-tick { position: absolute; top: 100%; width: 1.5px; height: 6px; margin: 1px 0 0 -0.75px; background: var(--ink); }
 .song-gauge-tick.is-major { height: 11px; width: 2px; margin-left: -1px; }
-/* 풀기 단계: 막대는 가득 찬 채 줄무늬로 "처리 중"을 알린다 */
-.song-gauge.is-decoding .song-gauge-fill {
-  background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--on-primary) 35%, transparent) 6px 10px);
-}
 .song-gauge.is-error .song-gauge-track { border-style: dashed; }
 .song-gauge-scale { position: relative; height: 22px; margin-top: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .song-gauge-scale span { position: absolute; top: 0; transform: translateX(-50%); }

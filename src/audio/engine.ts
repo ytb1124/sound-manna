@@ -21,15 +21,18 @@ const RAMP = 0.02; // 솔로/뮤트 램프 20 ms (5.1절)
 // 자리표시 스템은 피크를 같은 값으로 맞춘다. 네 스템 피크가 겹쳐도 약 −4 dBFS라 마스터 +6 dB에서도 클리핑 여유가 거의 있다.
 // 컴프레서·리미터는 쓰지 않는다(구성안 5.4절 설계 선택).
 const PLACEHOLDER_PEAK_DB = -16;
-/** 곡을 불러오는 진행(내려받기 → 풀기). 단서 질문 같은 다른 화면은 쓰지 않는다 */
+/** 곡을 불러오는 진행(내려받기 → 풀기·분석). 단서 질문 같은 다른 화면은 쓰지 않는다 */
 export interface LoadProgress {
   phase: 'download' | 'decode';
-  /** 내려받기 0–100(Content-Length 합계 기준, 없으면 끝난 스템 수 기준) */
+  /** 전체 진행 0–100. 내려받기가 0–90(Content-Length 합계 기준, 없으면 끝난 스템 수 기준), 풀기·분석이 나머지 10(스템 하나가 끝날 때마다 오른다). 소리를 들을 수 있게 되면 팝업이 닫힌다 */
   pct: number;
   /** 끝낸 스템 수 / 전체 스템 수(풀기 단계에서 센다) */
   done: number;
   total: number;
 }
+/** 전체 진행 막대에서 내려받기가 차지하는 몫(%). 나머지는 풀기·분석 */
+const DOWNLOAD_SHARE = 90;
+const decodePct = (done: number, total: number) => Math.min(100, DOWNLOAD_SHARE + Math.floor(((100 - DOWNLOAD_SHARE) * done) / Math.max(1, total)));
 /** 메모리를 아끼려고 풀어 둔 곡은 최근 두 곡만 들고 있는다 */
 const CACHE_SONGS = 2;
 
@@ -415,7 +418,7 @@ class AudioEngine {
         // Content-Length를 모르면 끝난 스템 수로 센다
         pct = (all.filter((g) => g.done).length / files.length) * 100;
       }
-      onProgress({ phase: 'download', pct: Math.min(100, Math.floor(pct)), done: 0, total: ids.length });
+      onProgress({ phase: 'download', pct: Math.min(DOWNLOAD_SHARE, Math.floor((pct * DOWNLOAD_SHARE) / 100)), done: 0, total: ids.length });
     };
     report();
     await Promise.all(
@@ -435,7 +438,7 @@ class AudioEngine {
 
     // 2) 풀기: 두 곡을 동시에 디코딩하지 않는다(9절). 스템은 하나씩 처리한다.
     let done = 0;
-    onProgress({ phase: 'decode', pct: 100, done, total: ids.length });
+    onProgress({ phase: 'decode', pct: decodePct(done, ids.length), done, total: ids.length });
     for (const sid of ids) {
       if (signal.aborted) throw new DOMException('aborted', 'AbortError');
       const src = song.stems[sid];
@@ -465,7 +468,7 @@ class AudioEngine {
         sources[sid] = 'placeholder';
       }
       done++;
-      onProgress({ phase: 'decode', pct: 100, done, total: ids.length });
+      onProgress({ phase: 'decode', pct: decodePct(done, ids.length), done, total: ids.length });
       await new Promise((r) => setTimeout(r, 0)); // 화면이 멈추지 않게 양보
     }
     const out = { songId: song.id, buffers, timelines, sources };

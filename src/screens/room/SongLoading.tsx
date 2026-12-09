@@ -18,25 +18,21 @@ export interface SongLoadingInfo {
 
 /** 팝업 안에 들어가는 내용(곡 이름 · 진행 글자 · 눈금 막대 · 다시 시도) */
 export function SongLoadingBody({ title, progress, error, onRetry }: SongLoadingInfo) {
-  const decoding = progress?.phase === 'decode';
+  // 내려받기와 풀기·분석을 합친 퍼센트 하나로만 보여 준다(engine.ts가 내려받기 0–90, 나머지를 풀기·분석에 나눈다)
   const pct = progress?.pct ?? 0;
-  const status = error
-    ? error
-    : decoding
-      ? tx(ko`소리를 준비하는 중 (${progress!.done} / ${progress!.total})`, `Getting the sound ready (${progress!.done} of ${progress!.total})`)
-      : tx(ko`불러오는 중 ${pct}%`, `Loading ${pct}%`);
+  const status = error ? error : tx(ko`불러오는 중 ${pct}%`, `Loading ${pct}%`);
   return (
     <div className="song-loading stack" aria-busy={!error}>
       <h2 id="lf-title" className="song-loading-title">{title}</h2>
       <p className="song-loading-status" role={error ? 'alert' : 'status'} aria-live="polite">{status}</p>
       <div
-        className={'song-gauge' + (decoding ? ' is-decoding' : '') + (error ? ' is-error' : '')}
+        className={'song-gauge' + (error ? ' is-error' : '')}
         role="progressbar"
         aria-label={tx('곡 불러오기 진행', 'Song loading progress')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-valuetext={decoding ? tx('소리를 준비하는 중', 'Getting the sound ready') : tx(ko`${pct}퍼센트`, `${pct} percent`)}
+        aria-valuetext={tx(ko`${pct}퍼센트`, `${pct} percent`)}
       >
         <div className="song-gauge-track">
           <div className="song-gauge-fill" style={{ width: `${pct}%` }} />
