@@ -10,6 +10,35 @@ export interface Onset {
   kind?: OnsetKind | 'kick' | 'snare';
   /** 음 길이(초, 알 때만) */
   dur?: number;
+  /** 여음 길이(초): 소리가 시작한 뒤 울리는 시간. 오프라인 분석 JSON의 `d`. 타악기에는 없다 */
+  d?: number;
+}
+
+/** 여음 길이를 모를 때 쓰는 짧은 기본값(초) */
+export const DEFAULT_RING = 0.45;
+const RING_DB = 22;
+const RING_MAX = 4;
+
+/**
+ * d가 없는 온셋(음높이 있는 악기)에 RMS 엔벨로프로 여음 길이를 채운다.
+ * 시작 뒤 80 ms의 최대보다 22 dB 아래로 내려가는 곳, 또는 다음 온셋 중 먼저 오는 곳까지(최대 4초).
+ * JSON에 d가 있으면 건드리지 않는다.
+ */
+export function fillRing(tl: Timeline): void {
+  const n = tl.rmsDb.length;
+  tl.onsets.forEach((o, i) => {
+    if (o.d != null) return;
+    const f0 = Math.max(0, Math.round(o.t / tl.hop));
+    if (f0 >= n) { o.d = DEFAULT_RING; return; }
+    let pk = -200;
+    for (let f = f0; f < Math.min(n, f0 + Math.round(0.08 / tl.hop)); f++) pk = Math.max(pk, tl.rmsDb[f]);
+    const lim = Math.min(o.t + RING_MAX, i + 1 < tl.onsets.length ? tl.onsets[i + 1].t : Infinity);
+    let end = lim;
+    for (let f = f0; f < n && f * tl.hop < lim; f++) {
+      if (tl.rmsDb[f] < pk - RING_DB) { end = f * tl.hop; break; }
+    }
+    o.d = Math.max(0.08, Math.min(end, lim) - o.t);
+  });
 }
 
 export interface Timeline {
