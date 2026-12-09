@@ -19,6 +19,7 @@ import { AdvancedPanel } from './AdvancedPanel';
 import { GuideCards } from './GuideCards';
 import { BeatTap } from './BeatTap';
 import { ListenFirst } from './ListenFirst';
+import { SongLoading } from './SongLoading';
 import { ko, tx } from '../../i18n';
 import './room.css';
 
@@ -279,8 +280,14 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
         )}
 
-        {st.loading && <p className="muted" role="status">{tx('곡을 불러오는 중이에요…', 'Loading the song…')}</p>}
-        {st.error && <p role="alert" style={{ color: 'var(--error)' }}>{st.error}</p>}
+        {!ready && (
+          <SongLoading
+            title={SONGS[song].title}
+            progress={st.songId === song ? st.loadProgress : null}
+            error={st.error}
+            onRetry={() => void engine.loadSong(song)}
+          />
+        )}
 
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
         {ready && <div className="room-stage">
