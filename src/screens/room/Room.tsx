@@ -12,7 +12,7 @@ import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../s
 import { useProbeState } from '../../store/probe';
 import {
   ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL,
-  type InstrumentId, type RoomMode, type SongId, type ViewMode,
+  type InstrumentId, type RoomMode, type SectionDef, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
 import { AdvancedPanel } from './AdvancedPanel';
@@ -200,11 +200,12 @@ function RoomInner({ song }: { song: SongId }) {
     }
   };
 
-  const wholeRepeat = st.repeat && !st.section;
+  // 반복은 단추 하나. 고른 구간(A–D 줄 또는 전체)을 그대로 되풀이한다. 전체 + 반복 = 곡 전체 반복
+  const repeatLog = (section: SectionDef | null) => logEvent({ type: 'loop', section: section ? section.id : 'whole', song });
   const sectionControls = (
     <details className="room-sections">
       <summary className="room-pill">
-        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('구간', 'Section')}
+        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('전체', 'Whole song')}
         {st.repeat && <Icon name="repeat" size={16} />}
         <Icon name="chevronDown" size={16} />
       </summary>
@@ -218,41 +219,35 @@ function RoomInner({ song }: { song: SongId }) {
             title={SONGS[song].lines.find((l) => l.id === s.id)?.note}
             onClick={() => {
               const sel = st.section?.id === s.id ? null : s;
-              const keepLoop = st.repeat && !!st.section && !!sel; // 곡 전체 반복 중에 줄을 고르면 전체 반복은 꺼진다
-              engine.setSection(sel, keepLoop);
-              if (sel && keepLoop) logEvent({ type: 'loop', section: sel.id, song });
+              engine.setSection(sel, st.repeat); // 반복을 켜 둔 채 구간을 바꾸면 새 구간을 되풀이한다
+              if (st.repeat) repeatLog(sel);
             }}
           >
             {s.label}
           </button>
         ))}
-        <button type="button" className="room-pill" aria-pressed={st.section === null} onClick={() => engine.setSection(null, false)}>
+        <button
+          type="button"
+          className="room-pill"
+          aria-pressed={st.section === null}
+          onClick={() => {
+            engine.setSection(null, st.repeat);
+            if (st.repeat && st.section) repeatLog(null);
+          }}
+        >
           {tx('전체', 'Whole song')}
         </button>
         <button
           type="button"
           className="room-pill"
-          aria-pressed={st.repeat && !!st.section}
-          disabled={!st.section}
+          aria-pressed={st.repeat}
           onClick={() => {
             engine.setSection(st.section, !st.repeat);
-            if (!st.repeat && st.section) logEvent({ type: 'loop', section: st.section.id, song });
+            if (!st.repeat) repeatLog(st.section);
           }}
         >
-          <Icon name="repeat" size={18} />
+          <Icon name={st.repeat ? 'check' : 'repeat'} size={18} />
           {tx('반복', 'Loop')}
-        </button>
-        <button
-          type="button"
-          className="room-pill"
-          aria-pressed={wholeRepeat}
-          onClick={() => {
-            engine.setSection(null, !wholeRepeat); // 줄 반복과 함께 켜지지 않는다
-            if (!wholeRepeat) logEvent({ type: 'loop', section: 'whole', song });
-          }}
-        >
-          <Icon name={wholeRepeat ? 'check' : 'repeat'} size={18} />
-          {tx('곡 전체 반복', 'Repeat whole song')}
         </button>
       </div>
     </details>
