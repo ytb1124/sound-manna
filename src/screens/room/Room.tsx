@@ -161,6 +161,8 @@ function RoomInner({ song }: { song: SongId }) {
     const names = set.map((i) => labelOf(song, i)).join(', ');
     return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
+  // 고른 악기도 끈 악기도 없으면 모두 함께 들리는 중
+  const allTogetherNow = st.soloSet.length === 0 && instruments.every((i) => st.on[i]);
   const allTogether = () => {
     engine.allOn();
     if (st.soloSet.length) logEvent({ type: 'unsolo', instrument: null, mode, songPos: engine.position(), song, set: [] });
@@ -286,7 +288,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-songs-list">
             {SONG_IDS.map((id, n) => (
               <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
-                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}{id === song && <> · {tx('지금 곡', 'Now')}</>}</span>
+                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}<span className="room-song-n">{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}</span>{id === song && <span className="room-song-now"> · {tx('지금 곡', 'Now')}</span>}</span>
                 <span className="room-song-title">{SONGS[id].title}</span>
               </button>
             ))}
@@ -333,21 +335,24 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
         )}
         <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
+          <div className="room-dock">
+          {/* 듣는 방식: 골라 듣기 · 빼고 듣기 · 모두 함께 듣기를 한 묶음으로. 앞의 둘은 방식, 마지막은 "모두 켜기" 동작이며
+              고른·끈 악기가 없을 때(= 모두 함께 들리는 중) 체크와 함께 선택된 모양이 된다. 무대 칸 가운데에 둔다 */}
           <div className="room-mode-row">
-            <Segmented<RoomMode>
-              label={tx('듣는 방식', 'Listen')}
-              hideLabel
-              value={mode}
-              onChange={changeMode}
-              options={[
-                { value: 'solo', label: tx('골라 듣기', 'Solo'), icon: <Icon name="headphones" size={20} /> },
-                { value: 'toggle', label: tx('빼고 듣기', 'Mute'), icon: <Icon name="speakerOff" size={20} /> },
-              ]}
-            />
-            <button type="button" className="btn room-all" onClick={allTogether}>
-              <Icon name="music" size={20} />
-              {tx('모두 함께 듣기', 'All together')}
-            </button>
+            <div className="seg room-modeseg" role="group" aria-label={tx('듣는 방식', 'Listen')}>
+              <button type="button" aria-pressed={mode === 'solo'} onClick={() => changeMode('solo')}>
+                <Icon name="headphones" size={20} />
+                {tx('골라 듣기', 'Solo')}
+              </button>
+              <button type="button" aria-pressed={mode === 'toggle'} onClick={() => changeMode('toggle')}>
+                <Icon name="speakerOff" size={20} />
+                {tx('빼고 듣기', 'Mute')}
+              </button>
+              <button type="button" className="room-all" aria-pressed={allTogetherNow} onClick={allTogether}>
+                <Icon name={allTogetherNow ? 'check' : 'music'} size={20} />
+                {tx('모두 함께 듣기', 'All together')}
+              </button>
+            </div>
           </div>
         {/* 소극장 무대: 연주자를 누르면 듣는다 */}
         <div className="room-theater">
@@ -385,6 +390,7 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
           <div className="room-th-lip" aria-hidden="true" />
           <div className="room-th-seats" aria-hidden="true" />
+        </div>
         </div>
 
         <details className="room-disclosure">
