@@ -369,68 +369,72 @@ function Elec({ p, pose }: { p: string; pose: BandPose }) {
   );
 }
 
-// ───────── 일렉베이스: 긴 목(위로 크게 기욺)·네 줄·P/J 몸통, 손가락으로 뜯는 손 ─────────
+// ───────── 일렉베이스: 아주 긴 목(머리 높이까지)·굵은 네 줄·짙은 몸통, 손가락으로 뜯는 손 ─────────
 function ElecBass({ p, pose }: { p: string; pose: BandPose }) {
   const pluck = pose === 'pluck';
   const body = 'M-24 -8 C-27 -20 -19 -28 -10 -22 C-4 -18 2 -20 8 -27 C18 -32 27 -20 25 -7 C33 3 31 19 19 24 C10 27 0 24 -9 26 C-22 29 -31 19 -24 9 Z';
+  const frets = [-118, -106, -95, -85, -76, -68, -61, -54, -48, -42, -37];
   return (
     <>
-      <Shadow cx={106} rx={72} />
-      <Leg x={86} y={130} h={50} w={14} />
-      <Leg x={112} y={130} h={50} w={14} />
+      <Shadow cx={108} rx={74} />
+      <Leg x={88} y={130} h={50} w={14} />
+      <Leg x={114} y={130} h={50} w={14} />
       <g className={'b-bob b-elecBass-' + pose}>
-        <Torso p={p} x={84} y={70} w={50} h={62} />
-        <Head p={p} cx={110} cy={46} r={19} mouth="smile" />
+        <Torso p={p} x={86} y={70} w={50} h={62} />
+        <Head p={p} cx={112} cy={46} r={19} mouth="smile" />
         {/* 어깨끈 */}
-        <Rod d="M99 72 Q118 90 134 112" w={3.4} />
+        <Rod d="M101 72 Q124 90 142 122" w={3.4} />
       </g>
-      {/* 베이스(몸통은 오른쪽 아래, 긴 목은 왼쪽 위로 가파르게) */}
-      <g transform="translate(112 134) rotate(24)">
-        {/* 헤드스톡(튜너 네 개가 한쪽에 나란히) */}
-        <path d="M-118 -8 H-100 V6 H-118 Q-122 -1 -118 -8 Z" fill={`url(#${p}-woodD)`} stroke={OUT} strokeWidth="2.6" strokeLinejoin="round" />
-        <g fill="#efe6d2" stroke={OUT} strokeWidth="1.2">
-          <circle cx="-116" cy="-10" r="1.9" /><circle cx="-111" cy="-10" r="1.9" /><circle cx="-106" cy="-10" r="1.9" /><circle cx="-101.5" cy="-10" r="1.9" />
+      {/* 베이스(낮게 메고, 긴 목이 왼쪽 위로 비스듬히) */}
+      <g transform="translate(126 142) rotate(34)">
+        {/* 큰 헤드스톡과 튜닝 페그 네 개 */}
+        <path d="M-146 -9 H-126 V9 H-146 Q-151 0 -146 -9 Z" fill={`url(#${p}-woodD)`} stroke={OUT} strokeWidth="2.8" strokeLinejoin="round" />
+        <g fill="#efe6d2" stroke={OUT} strokeWidth="1.4">
+          <circle cx="-143" cy="-13" r="3.2" /><circle cx="-136" cy="-13" r="3.2" /><circle cx="-129.5" cy="-13" r="3.2" /><circle cx="-123" cy="-13" r="3.2" />
         </g>
         {/* 목: 길고 지판이 넓다 */}
-        <rect x="-102" y="-5.5" width="86" height="11" rx="2" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="2.6" />
-        <path d="M-92 -5 V5 M-80 -5 V5 M-69 -5 V5 M-59 -5 V5 M-50 -5 V5 M-42 -5 V5 M-34 -5 V5 M-27 -5 V5" stroke="#efe6d2" strokeOpacity=".7" strokeWidth="1" />
-        <g fill="#efe6d2" stroke={OUT} strokeWidth=".8"><circle cx="-64" cy="0" r="1.4" /><circle cx="-46" cy="0" r="1.4" /></g>
-        {/* 몸통 */}
-        <path d={body} fill={`url(#${p}-woodL)`} stroke={OUT} strokeWidth="3.4" strokeLinejoin="round" />
-        <path d="M-8 -15 C0 -13 10 -13 16 -9 C24 -3 24 13 16 19 C8 23 -4 21 -10 17 C-4 8 -4 -4 -8 -14 Z" fill={`url(#${p}-woodD)`} stroke={OUT} strokeOpacity=".7" strokeWidth="1.6" />
-        {/* P(가운데)·J(브리지 쪽) 픽업 */}
-        <rect x="-4" y="-10" width="6" height="19" rx="1.6" fill="#efe6d2" stroke={OUT} strokeWidth="1.6" />
-        <rect x="8" y="-8" width="5" height="17" rx="1.6" fill="#efe6d2" stroke={OUT} strokeWidth="1.6" />
-        <rect x="17" y="-9" width="5" height="18" rx="1.6" fill={MID} stroke={OUT} strokeWidth="1.6" />
-        <circle cx="12" cy="17" r="2.4" fill="#efe6d2" stroke={OUT} strokeWidth="1.2" />
-        {/* 네 줄 */}
-        <g stroke="#efe6d2" strokeWidth=".9" strokeLinecap="round">
-          {[-3.6, -1.2, 1.2, 3.6].map((y) => <path key={y} d={`M-101 ${y * 0.7} L20 ${y * 1.4}`} />)}
+        <rect x="-128" y="-6.5" width="106" height="13" rx="2" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="2.8" />
+        <g stroke="#efe6d2" strokeOpacity=".7" strokeWidth="1">
+          {frets.map((x) => <path key={x} d={`M${x} -6 V6`} />)}
         </g>
-        <ellipse cx="-15" cy="-16" rx="5" ry="2" fill="#fff" opacity=".4" transform="rotate(-20 -15 -16)" />
-        {/* 케이블 단자 */}
+        <g fill="#efe6d2" stroke={OUT} strokeWidth=".8"><circle cx="-80" cy="0" r="1.5" /><circle cx="-57" cy="0" r="1.5" /></g>
+        {/* 몸통: 짙은 색 */}
+        <path d={body} fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="3.4" strokeLinejoin="round" />
+        <path d="M-20 4 C-24 14 -18 24 -8 22" fill="none" stroke="#efe6d2" strokeOpacity=".4" strokeWidth="1.8" strokeLinecap="round" />
+        {/* 밝은 픽가드 */}
+        <path d="M-8 -15 C0 -13 10 -13 16 -9 C24 -3 24 13 16 19 C8 23 -4 21 -10 17 C-4 8 -4 -4 -8 -14 Z" fill={CREAM} stroke={OUT} strokeWidth="1.8" />
+        {/* P(가운데)·J(브리지 쪽) 픽업 */}
+        <rect x="-4" y="-10" width="6" height="19" rx="1.6" fill={DARK} stroke={OUT} strokeWidth="1.6" />
+        <rect x="8" y="-8" width="5" height="17" rx="1.6" fill={DARK} stroke={OUT} strokeWidth="1.6" />
+        <rect x="17" y="-9" width="5" height="18" rx="1.6" fill={MID} stroke={OUT} strokeWidth="1.6" />
+        <circle cx="12" cy="17" r="2.4" fill={DARK} stroke={OUT} strokeWidth="1.2" />
+        {/* 굵은 네 줄 */}
+        <g stroke="#efe6d2" strokeWidth="1.7" strokeLinecap="round">
+          {[-4.5, -1.5, 1.5, 4.5].map((y) => <path key={y} d={`M-126 ${y * 0.75} L20 ${y * 1.4}`} />)}
+        </g>
+        <ellipse cx="-15" cy="-16" rx="5" ry="2" fill="#fff" opacity=".3" transform="rotate(-20 -15 -16)" />
         <circle cx="4" cy="24.5" r="2.6" fill={MID} stroke={OUT} strokeWidth="1.4" />
       </g>
       {/* 케이블(앰프로) */}
-      <path d="M115 158 Q122 188 150 186 T184 178" fill="none" stroke={MID} strokeWidth="2" strokeLinecap="round" />
-      {/* 왼손: 지판 */}
-      <Limb d="M90 88 Q62 90 48 104" />
-      <Hand p={p} x={47} y={105} />
+      <path d="M116 165 Q122 190 150 187 T186 180" fill="none" stroke={MID} strokeWidth="2" strokeLinecap="round" />
+      {/* 왼손: 멀리 뻗어 지판 위쪽을 잡음 */}
+      <Limb d="M92 88 Q66 86 46 98" />
+      <Hand p={p} x={45} y={99} />
       {/* 오른손: 손가락으로 뜯기 */}
       {pluck ? (
         <>
-          <Limb d="M130 88 Q150 118 120 137" />
-          <Hand p={p} x={119} y={137} />
-          <path d="M112 134 l7 3 M111 139 l8 1" stroke={OUT} strokeWidth="2.4" strokeLinecap="round" />
+          <Limb d="M132 88 Q154 118 124 141" />
+          <Hand p={p} x={123} y={141} />
+          <path d="M114 137 l7 3 M113 142 l8 1" stroke={OUT} strokeWidth="2.4" strokeLinecap="round" />
           <g className="b-imp" fill="none" stroke={OUT} strokeWidth="2.4" strokeLinecap="round">
-            <path d="M98 128 Q92 140 99 152" />
-            <path d="M90 124 Q82 140 91 156" strokeOpacity=".55" />
+            <path d="M100 124 Q94 136 101 148" />
+            <path d="M92 120 Q84 136 93 152" strokeOpacity=".55" />
           </g>
         </>
       ) : (
         <>
-          <Limb d="M130 88 Q150 106 122 126" />
-          <Hand p={p} x={121} y={127} />
+          <Limb d="M132 88 Q152 108 125 130" />
+          <Hand p={p} x={124} y={131} />
         </>
       )}
     </>
