@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { Icon } from '../ui/Icon';
 import { INSTRUMENT_KIND, INSTRUMENT_LABEL, type InstrumentId, type MotionLevel, type RoomMode } from '../../types';
@@ -101,6 +101,9 @@ export function InstrumentCard(p: InstrumentCardProps) {
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
   const last = useRef({ pose: 'idle' as FigurePose, fi: 0, pulse: 0 });
+  // 보컬·드럼·일렉·키보드 같은 밴드 그림은 포즈마다 다른 그림만 React가 그린다(figuresBand.tsx).
+  // 그래서 data-pose 속성만 바꿔서는 움직이지 않으므로, 포즈가 바뀔 때만 상태로도 넘겨 다시 그린다.
+  const [figPose, setFigPose] = useState<FigurePose>('idle');
   const lastLoud = useRef(-Infinity);
 
   const hidden = blindNumber !== undefined && !revealed;
@@ -119,6 +122,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
       if (l.pulse !== pulse) svg.style.setProperty('--pulse', String(pulse));
     }
     el.style.setProperty('--inst-level', level.toFixed(2));
+    if (l.pose !== pose) setFigPose(pose);
     l.pose = pose;
     l.fi = q;
     l.pulse = pulse;
@@ -228,7 +232,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
         {hidden ? (
           <span className={'inst-blind-num' + (on ? '' : ' is-off')}>{blindNumber}</span>
         ) : (
-          <InstrumentFigure id={id} on={on} />
+          <InstrumentFigure id={id} on={on} pose={figPose} />
         )}
       </span>
       {/* 이름표: 보통 카드에서는 display: contents라 모양이 그대로고, 합주실 무대에서만 한 장의 이름표가 된다 */}
