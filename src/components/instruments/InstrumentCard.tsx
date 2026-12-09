@@ -22,6 +22,8 @@ export interface InstrumentCardProps {
   compact?: boolean;
   /** 곡이 정한 다른 연주자 그림(예: 일렉 베이스) */
   figure?: FigureKey;
+  /** 5인 무대에서 뒷줄(건반·드럼·베이스)인지 앞줄(보컬·기타)인지 */
+  row?: 'back' | 'front';
   /** 있으면 카드 아래에 크기 조절 줄을 붙인다(누르는 영역과 분리) */
   volume?: VolumeProps;
   onPress: () => void;
@@ -221,7 +223,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
     <button
       ref={cardRef}
       type="button"
-      className={'inst-card' + (selected && !p.volume ? ' is-selected' : '') + (compact ? ' is-compact' : '') + (p.volume ? ' is-boxed' : '') + (on ? ' is-on' : ' is-off')}
+      className={'inst-card' + (p.row ? ' is-row-' + p.row : '') + (selected && !p.volume ? ' is-selected' : '') + (compact ? ' is-compact' : '') + (p.volume ? ' is-boxed' : '') + (on ? ' is-on' : ' is-off')}
       aria-label={label}
       aria-pressed={mode === 'toggle' ? on : selected}
       onClick={click}

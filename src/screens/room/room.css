@@ -220,6 +220,17 @@
   .room-th-floor { top: 26%; bottom: 42px; background: linear-gradient(#6f4a2d, #6f4a2d) 0 50% / 100% 6px no-repeat, repeating-linear-gradient(90deg, #a47248 0 14%, #8d5f3a 14% 14.5%); }
   .room-th-curtain { width: 4%; bottom: 42px; }
   .room-theater .inst-name { font-size: 17px; }
+  /* 5인 무대: 뒷줄 3(건반 · 드럼 · 베이스) + 앞줄 2(보컬 · 기타). 앞줄은 뒷줄 사이 틈에 서서 조금 더 크게 */
+  .room-theater .room-cards[data-band] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 4px; }
+  .room-theater .room-cards[data-band] > .is-row-back { grid-column: span 2; }
+  .room-theater .room-cards[data-band] > .is-row-front:nth-child(4) { grid-column: 2 / span 2; }
+  .room-theater .room-cards[data-band] > .is-row-front:nth-child(5),
+  .room-theater .room-cards[data-band] > .is-row-front:last-child { grid-column: 4 / span 2; width: auto; justify-self: stretch; }
+  .room-theater .room-cards[data-band] .inst-art .inst-fig { max-width: 124px; margin-inline: auto; }
+  .room-theater .room-cards[data-band] > .is-row-front .inst-art .inst-fig { max-width: 144px; }
+  .room-theater .room-cards[data-band] .inst-plate { padding: 4px 8px 5px; max-width: 100%; }
+  .room-theater .room-cards[data-band] .inst-name { font-size: 16px; }
+  .room-theater .room-cards[data-band] .inst-state { font-size: 15px; }
   .room-vols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

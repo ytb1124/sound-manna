@@ -11,7 +11,7 @@ import { logEvent } from '../../store/log';
 import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../store/profile';
 import { useProbeState } from '../../store/probe';
 import {
-  ALL_INSTRUMENTS, INSTRUMENT_LABEL,
+  ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL,
   type InstrumentId, type RoomMode, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
@@ -36,6 +36,17 @@ const calibSteps = () => [
   tx('악기 섞기', 'Instrument mix'),
   tx('저음 도움', 'Bass help'),
 ];
+
+/** 악기 5개 무대: 뒷줄 3(건반·드럼 가운데·베이스) + 앞줄 2(보컬·기타). 그 밖의 구성이면 null */
+function bandRows(list: InstrumentId[]): { back: InstrumentId[]; front: InstrumentId[] } | null {
+  if (list.length !== 5) return null;
+  const keys = list.find((i) => INSTRUMENT_KIND[i] === 'keys');
+  const drums = list.find((i) => INSTRUMENT_KIND[i] === 'percussion');
+  const bass = list.find((i) => i === 'bass');
+  if (!keys || !drums || !bass) return null;
+  const back = [keys, drums, bass];
+  return { back, front: list.filter((i) => !back.includes(i)) };
+}
 
 const listenFirstAtStart = (on: boolean, song: SongId) => on && !openedSongs.has(song);
 
@@ -67,6 +78,8 @@ function RoomInner({ song }: { song: SongId }) {
   const [blind, setBlind] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const instruments = SONGS[song].instruments;
+  const band = bandRows(instruments);
+  const stageOrder = band ? [...band.back, ...band.front] : instruments;
   const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(ALL_INSTRUMENTS.map((id) => [id, instruments.indexOf(id) + 1])) as Record<InstrumentId, number>);
   // 이 곡의 소리가 모두 준비됐을 때만 무대를 보여 준다. 그전에는 불러오는 화면
   const ready = st.songId === song && !st.loading && !st.error;
@@ -348,12 +361,14 @@ function RoomInner({ song }: { song: SongId }) {
                 ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
                 : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}
           </p>
-          <div className="room-cards" style={{ ['--cols' as string]: instruments.length }}>
-            {instruments.map((id) => (
+          <div className="room-cards" data-band={band ? '' : undefined} style={{ ['--cols' as string]: instruments.length }}>
+            {stageOrder.map((id) => (
+
               <InstrumentCard
                 key={id}
                 id={id}
                 figure={SONGS[song].figure?.[id]}
+                row={band ? (band.back.includes(id) ? 'back' : 'front') : undefined}
                 on={st.on[id]}
                 selected={st.solo === id}
                 mode={mode}
