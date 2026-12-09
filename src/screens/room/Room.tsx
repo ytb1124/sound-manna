@@ -199,10 +199,12 @@ function RoomInner({ song }: { song: SongId }) {
     }
   };
 
+  const wholeRepeat = st.repeat && !st.section;
   const sectionControls = (
     <details className="room-sections">
       <summary className="room-pill">
         {sections.find((s) => s.id === st.section?.id)?.label ?? tx('구간', 'Section')}
+        {st.repeat && <Icon name="repeat" size={16} />}
         <Icon name="chevronDown" size={16} />
       </summary>
       <div className="room-pills room-section-options" role="group" aria-label={tx('구간', 'Section')}>
@@ -215,8 +217,9 @@ function RoomInner({ song }: { song: SongId }) {
             title={SONGS[song].lines.find((l) => l.id === s.id)?.note}
             onClick={() => {
               const sel = st.section?.id === s.id ? null : s;
-              engine.setSection(sel, st.repeat && !!sel);
-              if (sel && st.repeat) logEvent({ type: 'loop', section: sel.id, song });
+              const keepLoop = st.repeat && !!st.section && !!sel; // 곡 전체 반복 중에 줄을 고르면 전체 반복은 꺼진다
+              engine.setSection(sel, keepLoop);
+              if (sel && keepLoop) logEvent({ type: 'loop', section: sel.id, song });
             }}
           >
             {s.label}
@@ -228,7 +231,7 @@ function RoomInner({ song }: { song: SongId }) {
         <button
           type="button"
           className="room-pill"
-          aria-pressed={st.repeat}
+          aria-pressed={st.repeat && !!st.section}
           disabled={!st.section}
           onClick={() => {
             engine.setSection(st.section, !st.repeat);
@@ -237,6 +240,18 @@ function RoomInner({ song }: { song: SongId }) {
         >
           <Icon name="repeat" size={18} />
           {tx('반복', 'Loop')}
+        </button>
+        <button
+          type="button"
+          className="room-pill"
+          aria-pressed={wholeRepeat}
+          onClick={() => {
+            engine.setSection(null, !wholeRepeat); // 줄 반복과 함께 켜지지 않는다
+            if (!wholeRepeat) logEvent({ type: 'loop', section: 'whole', song });
+          }}
+        >
+          <Icon name={wholeRepeat ? 'check' : 'repeat'} size={18} />
+          {tx('곡 전체 반복', 'Repeat whole song')}
         </button>
       </div>
     </details>
