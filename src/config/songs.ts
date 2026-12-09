@@ -11,7 +11,7 @@
 // - 구간(줄)은 박 단위로 적는다. 녹음을 클릭 트랙에 맞추면(8.2절) bpm과 startOffsetSec만 맞추면 그대로 쓸 수 있다.
 
 import { tx } from '../i18n';
-import type { InstrumentId, SongId, StemId } from '../types';
+import { INSTRUMENT_LABEL, INSTRUMENT_SHORT, type InstrumentId, type SongId, type StemId } from '../types';
 
 /** 곡마다 달리 쓰는 연주자 그림. 없으면 악기 기본 그림(베이스 = 콘트라베이스) */
 export type FigureKey = 'elecBass';
@@ -35,6 +35,10 @@ export interface SongConfig {
   instruments: InstrumentId[];
   /** 악기 기본 그림 대신 쓸 그림(예: 곡 2·3의 베이스는 일렉 베이스) */
   figure?: Partial<Record<InstrumentId, FigureKey>>;
+  /** 이 곡에서만 다른 악기 이름(예: 곡 1의 베이스 = 콘트라베이스, 곡 2·3 = 일렉 베이스). 없으면 INSTRUMENT_LABEL */
+  labels?: Partial<Record<InstrumentId, () => string>>;
+  /** 레인 줄 이름처럼 좁은 자리에 쓰는 짧은 이름. 없으면 INSTRUMENT_SHORT */
+  shortLabels?: Partial<Record<InstrumentId, () => string>>;
   /** 좌우 펼침(설정에서 켰을 때)에서 악기 위치(−1 왼쪽 … 1 오른쪽). 없으면 가운데 */
   spreadPan: Partial<Record<InstrumentId, number>>;
   /** bassOct(저음 도움용 옥타브 위 테이크)는 곡 1에만 있다 */
@@ -61,6 +65,8 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
+    labels: { bass: () => tx('콘트라베이스', 'Double bass') },
+    shortLabels: { bass: () => tx('콘트라', 'Dbl bass') },
     spreadPan: { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6 },
     stems: {
       piano: { url: '/audio/hbd_stem_piano.flac', timelineUrl: '/audio/tl_hbd_piano.json' },
@@ -101,6 +107,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
+    labels: { bass: () => tx('일렉 베이스', 'Electric bass') },
     spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
       vocal: { url: '/audio/nemo_stem_vocal.flac', timelineUrl: '/audio/tl_nemo_vocal.json' },
@@ -139,6 +146,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
+    labels: { bass: () => tx('일렉 베이스', 'Electric bass') },
     spreadPan: { vocal: 0, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
       vocal: { url: '/audio/morning_stem_vocal.flac', timelineUrl: '/audio/tl_morning_vocal.json' },
@@ -164,6 +172,11 @@ export const SONG_IDS: SongId[] = ['hbd', 'nemo', 'morning'];
 
 /** 옛 주소(/room/song2)를 새 곡으로 잇는다 */
 export const SONG_ALIASES: Record<string, SongId> = { song2: 'nemo' };
+
+/** 이 곡에서 보이는 악기 이름(곡마다 다른 이름이 있으면 그것, 없으면 기본 이름). 곡을 모르면 곡 1 */
+export const labelOf = (song: SongId | null | undefined, id: InstrumentId): string => SONGS[song ?? 'hbd'].labels?.[id]?.() ?? INSTRUMENT_LABEL[id];
+/** 좁은 자리(레인 줄 이름)용 짧은 이름 */
+export const shortLabelOf = (song: SongId | null | undefined, id: InstrumentId): string => SONGS[song ?? 'hbd'].shortLabels?.[id]?.() ?? INSTRUMENT_SHORT[id];
 
 /** 이 곡의 악기 목록(카드 순서). 곡을 모르면 곡 1 */
 export const instrumentsOf = (id: SongId | null | undefined): InstrumentId[] => SONGS[id ?? 'hbd'].instruments;

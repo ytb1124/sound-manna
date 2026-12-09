@@ -6,12 +6,12 @@ import { Lanes } from '../../components/viz/Lanes';
 import { Explore, viewOptions } from '../../components/viz/Explore';
 import { Segmented } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/Icon';
-import { SONGS, SONG_ALIASES, SONG_IDS } from '../../config/songs';
+import { SONGS, SONG_ALIASES, SONG_IDS, labelOf } from '../../config/songs';
 import { logEvent } from '../../store/log';
 import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../store/profile';
 import { useProbeState } from '../../store/probe';
 import {
-  ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL,
+  ALL_INSTRUMENTS, INSTRUMENT_KIND,
   type InstrumentId, type RoomMode, type SectionDef, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
@@ -143,7 +143,7 @@ function RoomInner({ song }: { song: SongId }) {
       const on = !st.on[id];
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
-      announce(() => `${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
+      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
     } else {
       // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
       const cur = st.soloSet;
@@ -157,8 +157,8 @@ function RoomInner({ song }: { song: SongId }) {
   /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
   const soloStatus = (set: InstrumentId[]) => {
     if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so everyone plays together');
-    if (set.length === 1) return tx(ko`${INSTRUMENT_LABEL[set[0]]}만 들려요`, `Only ${INSTRUMENT_LABEL[set[0]]} is playing`);
-    const names = set.map((i) => INSTRUMENT_LABEL[i]).join(', ');
+    if (set.length === 1) return tx(ko`${labelOf(song, set[0])}만 들려요`, `Only ${labelOf(song, set[0])} is playing`);
+    const names = set.map((i) => labelOf(song, i)).join(', ');
     return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
   const allTogether = () => {
@@ -183,7 +183,7 @@ function RoomInner({ song }: { song: SongId }) {
     if (st.bypass) engine.setBypass(false); // 보정 없이 듣는 중이면 바꾼 크기가 안 들리므로 끈다
     updateProfile((p) => ({ songOverrides: { ...p.songOverrides, [song]: { instGainDb: { ...effectiveInstGain(p, song), [id]: v } } } }));
     logEvent({ type: 'gain', instrument: id, fromDb: from, toDb: v, song });
-    announce(() => `${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id]} ${volumeWord(v)}`);
+    announce(() => `${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : labelOf(song, id)} ${volumeWord(v)}`);
   };
 
   const changeMode = (m: RoomMode) => {
@@ -369,6 +369,7 @@ function RoomInner({ song }: { song: SongId }) {
                 key={id}
                 id={id}
                 figure={SONGS[song].figure?.[id]}
+                song={song}
                 row={band ? (band.back.includes(id) ? 'back' : 'front') : undefined}
                 on={st.on[id]}
                 selected={st.soloSet.includes(id)}
@@ -394,7 +395,7 @@ function RoomInner({ song }: { song: SongId }) {
           </summary>
           <div className="room-vols">
             {instruments.map((id) => {
-              const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id];
+              const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : labelOf(song, id);
               return (
                 <div key={id} className="room-vol">
                   <span className="room-vol-name" aria-hidden="true">{name}</span>

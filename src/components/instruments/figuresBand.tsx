@@ -508,6 +508,9 @@ function Keyboard({ p, pose }: { p: string; pose: BandPose }) {
   );
 }
 
+/** 좌우를 뒤집어 그리는 연주자 */
+const MIRRORED: BandInstrumentId[] = ['elec', 'elecBass'];
+
 export function BandFigureArt({ id, pose }: { id: BandInstrumentId; pose: BandPose }) {
   const p = 'b' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const shown: BandPose = BAND_VALID[id].includes(pose) ? pose : 'idle';
@@ -523,7 +526,8 @@ export function BandFigureArt({ id, pose }: { id: BandInstrumentId; pose: BandPo
   return (
     <g data-band={id} data-band-pose={shown}>
       <Defs p={p} />
-      {art}
+      {/* 기타·일렉 베이스는 좌우를 뒤집어 그린다(그림만 뒤집히고 글자는 이 안에 없다). 그림자·자세는 그대로 */}
+      {MIRRORED.includes(id) ? <g data-mirror="" transform="translate(200 0) scale(-1 1)">{art}</g> : art}
     </g>
   );
 }

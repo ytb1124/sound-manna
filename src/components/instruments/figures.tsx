@@ -354,7 +354,8 @@ export function InstrumentFigure({
       <Defs p={uid} />
       {id === 'piano' && <Piano p={uid} />}
       {id === 'cajon' && <Cajon p={uid} />}
-      {id === 'bass' && !figure && <Bass p={uid} />}
+      {/* 콘트라베이스는 좌우를 뒤집어 그린다 */}
+      {id === 'bass' && !figure && <g data-mirror="" transform="translate(200 0) scale(-1 1)"><Bass p={uid} /></g>}
       {id === 'trumpet' && <Trumpet p={uid} />}
       {figure ? <BandFigureArt id={figure} pose={shown as BandPose} /> : BAND_ART[id] && <BandFigureArt id={BAND_ART[id]!} pose={shown as BandPose} />}
     </svg>
