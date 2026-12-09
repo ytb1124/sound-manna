@@ -14,6 +14,8 @@ export interface InstrumentCardProps {
   id: InstrumentId;
   on: boolean;
   selected: boolean;
+  /** 골라 듣기로 지금 고른 악기 수(여러 개를 더해 듣는 중인지 가른다) */
+  soloCount?: number;
   mode: RoomMode;
   motion: MotionLevel;
   animate?: boolean;
@@ -101,7 +103,7 @@ function reducedMotion() {
 }
 
 export function InstrumentCard(p: InstrumentCardProps) {
-  const { id, on, selected, mode, motion, animate = true, blindNumber, revealed = false, compact = false } = p;
+  const { id, on, selected, soloCount = 0, mode, motion, animate = true, blindNumber, revealed = false, compact = false } = p;
   const cardRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
@@ -213,11 +215,12 @@ export function InstrumentCard(p: InstrumentCardProps) {
     mode === 'toggle'
       ? on ? tx('누르면 끄기', 'Tap to turn off') : tx('누르면 켜기', 'Tap to turn on')
       : selected
-        ? tx('누르면 모두 함께 들어요', 'Tap to hear all together')
+        ? soloCount > 1 ? tx('누르면 빼요', 'Tap to take it out') : tx('누르면 모두 함께 들어요', 'Tap to hear all together')
+        : soloCount > 0 ? tx('누르면 더해 들어요', 'Tap to add it')
         : getLang() === 'en'
           ? `Tap to hear only ${hidden ? name : INSTRUMENT_LABEL[id]}`
           : `누르면 ${hidden ? name : INSTRUMENT_LABEL[id]}만 들어요`;
-  const label = `${name}, ${onTxt}${selected ? tx(', 혼자 듣는 중', ', Solo') : ''}, ${hint}`;
+  const label = `${name}, ${onTxt}${selected ? (soloCount > 1 ? tx(', 고른 악기', ', Picked') : tx(', 혼자 듣는 중', ', Solo')) : ''}, ${hint}`;
 
   const card = (
     <button
@@ -249,7 +252,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
         </span>
       </span>
       <span className="inst-tags" aria-hidden="true">
-        {selected && <span className="inst-tag">{tx('혼자 듣는 중', 'Solo')}</span>}
+        {selected && <span className="inst-tag">{soloCount > 1 ? tx('고른 악기', 'Picked') : tx('혼자 듣는 중', 'Solo')}</span>}
         {blindNumber !== undefined && revealed && <span className="inst-tag is-soft">{tx(ko`악기 ${blindNumber}`, `Instrument ${blindNumber}`)}</span>}
       </span>
     </button>

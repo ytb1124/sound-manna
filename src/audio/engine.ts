@@ -60,7 +60,10 @@ export interface EngineState {
   section: SectionDef | null;
   repeat: boolean;
   on: Record<InstrumentId, boolean>;
+  /** 골라 듣기로 하나만 고른 악기(둘 이상이면 null). 솔로 크기 맞춤은 이 경우에만 쓴다 */
   solo: InstrumentId | null;
+  /** 골라 듣기로 고른 악기들(비어 있으면 모두 함께) */
+  soloSet: InstrumentId[];
   /** [원래 소리]: 보정(EQ·믹스·저음 도움)을 잠시 끔 */
   bypass: boolean;
   alternating: InstrumentId | null;
@@ -85,6 +88,7 @@ const initialState: EngineState = {
   repeat: false,
   on: allInst(true),
   solo: null,
+  soloSet: [],
   bypass: false,
   alternating: null,
   clip: null,
@@ -334,7 +338,7 @@ class AudioEngine {
     this.stopAlternate();
     this.ready = false;
     this.song = SONGS[id];
-    this.patch({ songId: id, loading: true, error: null, playing: false, section: null, repeat: false, solo: null, on: allInst(true), loadProgress: null });
+    this.patch({ songId: id, loading: true, error: null, playing: false, section: null, repeat: false, solo: null, soloSet: [], on: allInst(true), loadProgress: null });
     this.pausedAt = 0;
     this.loopRegion = null;
     try {
@@ -659,9 +663,9 @@ class AudioEngine {
     g.linearRampToValueAtTime(on ? 1 : 0, t + Math.max(fade, 0.001));
   }
 
-  private setOnMap(on: Record<InstrumentId, boolean>, solo: InstrumentId | null) {
+  private setOnMap(on: Record<InstrumentId, boolean>, soloSet: InstrumentId[]) {
     if (!this.ctx) return;
-    this.patch({ on, solo });
+    this.patch({ on, solo: soloSet.length === 1 ? soloSet[0] : null, soloSet });
     for (const i of ALL_INSTRUMENTS) this.applyOn(i, on[i]);
     this.applySettings(); // 솔로 크기 맞춤 반영
   }
@@ -669,18 +673,25 @@ class AudioEngine {
   /** 한 악기만(솔로). null이면 모두 함께 */
   solo(id: InstrumentId | null) {
     if (id === null) return this.allOn();
+    this.setSolo([id]);
+  }
+
+  /** 골라 듣기: 고른 악기들만 듣는다. 비어 있으면 모두 함께 */
+  setSolo(ids: InstrumentId[]) {
+    if (ids.length === 0) return this.allOn();
+    this.stopAlternate();
     const on = allInst(false);
-    on[id] = true;
-    this.setOnMap(on, id);
+    for (const i of ids) on[i] = true;
+    this.setOnMap(on, [...ids]);
   }
 
   setOn(id: InstrumentId, value: boolean) {
-    this.setOnMap({ ...this.state.on, [id]: value }, null);
+    this.setOnMap({ ...this.state.on, [id]: value }, []);
   }
 
   allOn() {
     this.stopAlternate();
-    this.setOnMap(allInst(true), null);
+    this.setOnMap(allInst(true), []);
   }
 
   setBypass(v: boolean) {
@@ -696,7 +707,7 @@ class AudioEngine {
     const bar = beatToSec(this.song, this.song.meter) - beatToSec(this.song, 0);
     const period = bar * 2;
     this.patch({ alternating: id });
-    this.setOnMap(allInst(true), null);
+    this.setOnMap(allInst(true), []);
     let last: boolean | null = null;
     this.altTimer = window.setInterval(() => {
       if (!this.state.playing) return;

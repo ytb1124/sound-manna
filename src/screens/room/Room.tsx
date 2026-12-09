@@ -145,26 +145,33 @@ function RoomInner({ song }: { song: SongId }) {
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
       announce(() => `${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
-    } else if (st.solo === id) {
-      engine.allOn();
-      logEvent({ type: 'unsolo', instrument: id, mode: 'solo', songPos: pos, song });
-      announce(() => tx('모두 함께 들려요', 'All together'));
     } else {
-      engine.solo(id);
-      logEvent({ type: 'solo', instrument: id, mode: 'solo', songPos: pos, song });
-      announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+      // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
+      const cur = st.soloSet;
+      const adding = !cur.includes(id);
+      const next = adding ? [...cur, id] : cur.filter((x) => x !== id);
+      engine.setSolo(next);
+      logEvent({ type: adding ? 'solo' : 'unsolo', instrument: id, mode: 'solo', songPos: pos, song, set: next });
+      announce(() => soloStatus(next));
     }
+  };
+  /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
+  const soloStatus = (set: InstrumentId[]) => {
+    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so everyone plays together');
+    if (set.length === 1) return tx(ko`${INSTRUMENT_LABEL[set[0]]}만 들려요`, `Only ${INSTRUMENT_LABEL[set[0]]} is playing`);
+    const names = set.map((i) => INSTRUMENT_LABEL[i]).join(', ');
+    return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
   const allTogether = () => {
     engine.allOn();
-    if (st.solo) logEvent({ type: 'unsolo', instrument: st.solo, mode, songPos: engine.position(), song });
+    if (st.soloSet.length) logEvent({ type: 'unsolo', instrument: null, mode, songPos: engine.position(), song, set: [] });
     announce(() => tx('모두 함께 들려요', 'All together'));
   };
   const soloFromCard = (id: InstrumentId) => {
     engine.stopAlternate();
-    engine.solo(id);
-    logEvent({ type: 'solo', instrument: id, mode, songPos: engine.position(), song });
-    announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+    engine.setSolo([id]); // 안내 카드·박자 맞추기는 그 악기 하나만 듣는다
+    logEvent({ type: 'solo', instrument: id, mode, songPos: engine.position(), song, set: [id] });
+    announce(() => soloStatus([id]));
     if (!engine.state.playing) engine.play();
   };
 
@@ -370,7 +377,8 @@ function RoomInner({ song }: { song: SongId }) {
                 figure={SONGS[song].figure?.[id]}
                 row={band ? (band.back.includes(id) ? 'back' : 'front') : undefined}
                 on={st.on[id]}
-                selected={st.solo === id}
+                selected={st.soloSet.includes(id)}
+                soloCount={st.soloSet.length}
                 mode={mode}
                 motion={motion}
                 blindNumber={blind ? blindNums[id] : undefined}

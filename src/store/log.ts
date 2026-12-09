@@ -38,7 +38,7 @@ export interface LogSummary {
 }
 
 /**
- * 리포트용 집계(5.4절). 솔로 시간은 solo 이벤트부터 다음 solo/unsolo/pause/toggle까지,
+ * 리포트용 집계(5.4절). 솔로 시간은 solo 이벤트부터 다음 solo/unsolo/pause/toggle까지(고른 악기 각각에 센다),
  * 그리고 같은 곡 위치가 아닌 벽시계 기준으로 센다(추론: 일시정지 중은 제외).
  */
 export function summarizeLog(events: LogEvent[], song?: SongId): LogSummary {
@@ -49,7 +49,7 @@ export function summarizeLog(events: LogEvent[], song?: SongId): LogSummary {
   let playCount = 0;
 
   let playing = false;
-  let soloInst: InstrumentId | null = null;
+  let soloSet: InstrumentId[] = [];
   let soloSince = 0;
   let view = 'off';
   let lastT = 0;
@@ -57,7 +57,8 @@ export function summarizeLog(events: LogEvent[], song?: SongId): LogSummary {
   let vizMs = 0;
 
   const flushSolo = (t: number) => {
-    if (soloInst && playing) soloSeconds[soloInst] += (t - soloSince) / 1000;
+    // 고른 악기 각각에 시간을 센다(둘을 함께 고르면 둘 다 늘어난다)
+    if (playing) for (const i of soloSet) soloSeconds[i] += (t - soloSince) / 1000;
     soloSince = t;
   };
   const tick = (t: number) => {
@@ -82,13 +83,13 @@ export function summarizeLog(events: LogEvent[], song?: SongId): LogSummary {
         playing = false;
         break;
       case 'solo':
-        flushSolo(e.t);
-        soloInst = e.instrument;
-        break;
       case 'unsolo':
+        flushSolo(e.t);
+        soloSet = e.set ?? (e.type === 'solo' && e.instrument ? [e.instrument] : []);
+        break;
       case 'toggle':
         flushSolo(e.t);
-        soloInst = null;
+        soloSet = [];
         break;
       case 'gain':
         netGainDb[e.instrument] += e.toDb - e.fromDb;

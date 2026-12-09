@@ -117,7 +117,7 @@ export interface Profile {
 // ───────── 이벤트 로그 (구성안 5.4절) ─────────
 export type LogEvent =
   | { type: 'play' | 'pause' | 'seek'; t: number; songPos: number; song: SongId }
-  | { type: 'solo' | 'unsolo' | 'toggle'; t: number; instrument: InstrumentId | null; mode: RoomMode; songPos: number; song: SongId; on?: boolean }
+  | { type: 'solo' | 'unsolo' | 'toggle'; t: number; instrument: InstrumentId | null; mode: RoomMode; songPos: number; song: SongId; on?: boolean; /** 골라 듣기: 이 이벤트 뒤에 고른 악기 전체(없으면 예전 기록: solo = [instrument], unsolo = []) */ set?: InstrumentId[] }
   | { type: 'gain'; t: number; instrument: InstrumentId; fromDb: number; toDb: number; song: SongId }
   | { type: 'loop'; t: number; section: string; song: SongId }
   | { type: 'alternate'; t: number; instrument: InstrumentId; song: SongId }
