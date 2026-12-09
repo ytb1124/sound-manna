@@ -5,7 +5,8 @@ import { effectiveInstGain, profileStore } from '../../store/profile';
 import { rmsAt } from '../../audio/timeline';
 import { Segmented } from '../ui/controls';
 import type { ExploreView, InstrumentId, ViewMode } from '../../types';
-import { INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT } from '../../types';
+import { INSTRUMENT_KIND } from '../../types';
+import { labelOf } from '../../config/songs';
 import { readColors, useFitCanvas, withAlpha, type VizColors } from './Lanes';
 import { ko, tx } from '../../i18n';
 import './viz.css';
@@ -52,7 +53,7 @@ function Legend() {
             className="viz-swatch"
             style={{ background: c?.lane[id] ?? 'currentColor' }}
           />
-          {INSTRUMENT_SHORT[id]}
+          {labelOf(engine.state.songId, id)}
         </span>
       ))}
     </div>
@@ -63,7 +64,7 @@ function Legend() {
 type Split = 'each' | 'all';
 
 function rowLabel(g: CanvasRenderingContext2D, col: VizColors, id: InstrumentId, isOn: boolean, x: number, y: number) {
-  const text = INSTRUMENT_SHORT[id] + (isOn ? '' : tx(' (꺼짐)', ' (off)'));
+  const text = labelOf(engine.state.songId, id) + (isOn ? '' : tx(' (꺼짐)', ' (off)'));
   g.font = `700 14px ${FONT}`;
   g.textBaseline = 'middle';
   const tw = g.measureText(text).width;
@@ -220,7 +221,7 @@ function WaveView({ on }: { on: Record<InstrumentId, boolean> }) {
             ? (engine.state.songId ?? 'hbd') === 'hbd'
               ? tx('악기마다 한 줄씩 그린 소리 크기 모양. 위에서부터 트럼펫, 피아노, 베이스, 카혼. 두꺼울수록 큰 소리', 'One row per instrument showing loudness: from the top, trumpet, piano, bass, cajon. Thicker means louder')
               : (() => {
-                  const names = engine.laneOrder().map((i) => INSTRUMENT_LABEL[i]).join(', ');
+                  const names = engine.laneOrder().map((i) => labelOf(engine.state.songId, i)).join(', ');
                   return tx(ko`악기마다 한 줄씩 그린 소리 크기 모양. 위에서부터 ${names}. 두꺼울수록 큰 소리`, `One row per instrument showing loudness: from the top, ${names}. Thicker means louder`);
                 })()
             : tx('악기별 소리 크기 곡선. 선이 높을수록 큰 소리', 'Loudness curve for each instrument. A higher line means a louder sound')}
