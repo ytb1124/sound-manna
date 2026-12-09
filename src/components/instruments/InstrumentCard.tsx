@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { Icon } from '../ui/Icon';
-import { INSTRUMENT_KIND, INSTRUMENT_LABEL, type InstrumentId, type MotionLevel, type RoomMode } from '../../types';
+import { INSTRUMENT_KIND, type InstrumentId, type MotionLevel, type RoomMode, type SongId } from '../../types';
 import { InstrumentFigure, type FigurePose } from './figures';
 import { getLang, ko, tx } from '../../i18n';
-import type { FigureKey } from '../../config/songs';
+import { labelOf, type FigureKey } from '../../config/songs';
 import { dbToLevel, loudnessWord, loudnessZone } from '../../config/loudness';
 import './instruments.css';
 
@@ -22,6 +22,8 @@ export interface InstrumentCardProps {
   blindNumber?: number;
   revealed?: boolean;
   compact?: boolean;
+  /** 어느 곡의 무대인가(곡마다 다른 악기 이름을 쓴다) */
+  song?: SongId;
   /** 곡이 정한 다른 연주자 그림(예: 일렉 베이스) */
   figure?: FigureKey;
   /** 5인 무대에서 뒷줄(건반·드럼·베이스)인지 앞줄(보컬·기타)인지 */
@@ -209,7 +211,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
     p.onPress();
   };
 
-  const name = hidden ? tx(ko`악기 ${blindNumber}`, `Instrument ${blindNumber}`) : INSTRUMENT_LABEL[id];
+  const name = hidden ? tx(ko`악기 ${blindNumber}`, `Instrument ${blindNumber}`) : labelOf(p.song, id);
   const onTxt = on ? tx('켜짐', 'On') : tx('꺼짐', 'Off');
   const hint =
     mode === 'toggle'
@@ -218,8 +220,8 @@ export function InstrumentCard(p: InstrumentCardProps) {
         ? soloCount > 1 ? tx('누르면 빼요', 'Tap to take it out') : tx('누르면 모두 함께 들어요', 'Tap to hear all together')
         : soloCount > 0 ? tx('누르면 더해 들어요', 'Tap to add it')
         : getLang() === 'en'
-          ? `Tap to hear only ${hidden ? name : INSTRUMENT_LABEL[id]}`
-          : `누르면 ${hidden ? name : INSTRUMENT_LABEL[id]}만 들어요`;
+          ? `Tap to hear only ${hidden ? name : labelOf(p.song, id)}`
+          : `누르면 ${hidden ? name : labelOf(p.song, id)}만 들어요`;
   const label = `${name}, ${onTxt}${selected ? (soloCount > 1 ? tx(', 고른 악기', ', Picked') : tx(', 혼자 듣는 중', ', Solo')) : ''}, ${hint}`;
 
   const card = (

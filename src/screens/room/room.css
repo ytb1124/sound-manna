@@ -17,17 +17,19 @@
   box-shadow: 0 2px 0 var(--hairline-strong);
 }
 .room-song:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--hairline-strong); }
-.room-song-no { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.room-song-no { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.room-song-now, .room-song-n { white-space: nowrap; }
 .room-song-title { font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
 .room-song[aria-current='true'] { background: var(--primary); border-color: var(--primary); box-shadow: none; color: var(--on-primary); }
 .room-song[aria-current='true'] .room-song-no { color: var(--on-primary); }
-@media (max-width: 519px) {
-  .room-songs-list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .room-song { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
-  .room-song-title { order: -1; }
+/* 좁은 화면: 세 곡을 한 줄 세 칸으로 두어 높이를 줄인다(무대·보기가 한 화면에 들어오게) */
+@container roompage (max-width: 519px) {
+  .room-songs-list { gap: 6px; }
+  .room-song { min-height: 52px; padding: 6px 8px; }
+  .room-song-no { font-size: 14px; }
+  .room-song-title { font-size: 15px; line-height: 1.25; word-break: keep-all; overflow-wrap: normal; }
 }
-.room-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.room-all { gap: 8px; }
+.room-mode-row { display: flex; justify-content: center; }
 .room-viz { min-width: 0; overflow: hidden; }
 .room-see > .room-viz { flex-shrink: 0; }
 .room-viz-pending { min-height: 240px; border: 1px solid var(--hairline-strong); border-radius: var(--r-md); background: var(--surface-soft); }
@@ -94,43 +96,67 @@
 .room-pill[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 @media (prefers-reduced-motion: reduce) { .room-transport * { transition: none !important; } }
 
-/* ───────── 한 칸 배치: 무대 → 크기 조절 → 레인(보기) → 나머지 ───────── */
-.room-page { max-width: 1100px; padding-top: var(--s-md); }
-.room-page > .stack-lg { gap: 20px; }
-.room-listen.stack-lg { gap: 14px; }
-.room-stage { display: flex; flex-direction: column; gap: 24px; }
-/* 넓은 화면: 왼쪽 듣기(2×2 무대 + 크기 조절) | 오른쪽 보기(눈으로 보기 · 레인). 아래 카드들은 두 칸에 걸쳐 */
-@media (min-width: 1024px) {
-  .room-stage { display: grid; grid-template-columns: minmax(400px, 5fr) minmax(360px, 6fr); grid-template-rows: auto 1fr auto; grid-template-areas: 'listen guide' 'listen see' 'more more'; column-gap: 24px; row-gap: 16px; align-items: start; }
+/* ───────── 화면 배치: 무대(듣기) + 보기를 어떤 화면에서든 같이 본다 ─────────
+   본문 칸(.stack-lg) 너비를 컨테이너 쿼리로 재서 정한다(자바스크립트 측정 없이 첫 그림부터 최종 배치).
+   - 920px 이상: 두 칸. 왼쪽 무대(듣기), 오른쪽 보기. 칸마다 420px 안팎 이상이라 보기 버튼이 줄바꿈되지 않는다.
+   - 920px 미만: 한 칸. 모드 줄 + 무대(한 줄로 늘어선 연주자)를 "무대 칸"으로 묶어 위에 붙이고(sticky), 바로 아래에 보기가 온다.
+   - 키 낮은 가로 화면(휴대폰을 눕힘 등): 600px 이상이면 작은 두 칸. */
+.room-page { max-width: 1360px; padding-top: var(--s-md); }
+.room-page > .stack-lg { gap: 20px; container-type: inline-size; container-name: roompage; }
+.room-stage { display: flex; flex-direction: column; gap: 16px; }
+.room-listen, .room-see, .room-more, .room-guide { min-width: 0; }
+.room-guide:empty { display: none; }
+/* 한 칸일 때는 듣기 칸의 아이들이 무대 흐름에 바로 들어가, 무대 칸 → 보기 → 음량 … 순서를 order로 정한다 */
+.room-listen { display: contents; }
+.room-dock { order: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--canvas); }
+.room-see { order: 2; }
+.room-listen > .room-disclosure, .room-listen > [role='note'] { order: 3; }
+.room-more { order: 4; }
+.room-guide { order: 0; }
+.room-tools > .card:first-child { border-end-start-radius: 0; border-end-end-radius: 0; }
+.room-tools > .card + .card { border-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+.room-viz-off { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 20px; color: var(--muted); }
+.room-viz-off p { margin: 0; color: var(--body-strong); font-size: 16px; }
+
+/* 한 칸(920px 미만): 무대 칸을 화면 위에 붙여 두고 그 아래로 보기가 지나가게 한다 */
+@container roompage (max-width: 919px) {
+  .room-dock { position: sticky; top: 0; z-index: 15; padding-block: 4px 6px; border-bottom: 1px solid var(--hairline-strong); }
+  .room-more.stack-lg { display: flex; flex-direction: column; gap: var(--s-lg); }
+}
+/* 화면이 너무 낮으면 붙여 두면 보기를 가리므로 붙이지 않는다 */
+@media (max-height: 559px) {
+  @container roompage (max-width: 919px) { .room-dock { position: static; border-bottom: 0; } }
+}
+/* 두 칸(920px 이상) */
+@container roompage (min-width: 920px) {
+  .room-stage {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto 1fr auto; grid-template-areas: 'listen guide' 'listen see' 'more more';
+    column-gap: 28px; row-gap: 16px; align-items: start;
+  }
   .room-stage:not(:has(> .room-guide:not(:empty))) { grid-template-rows: auto auto; grid-template-areas: 'listen see' 'more more'; }
   .room-guide { grid-area: guide; }
-  .room-listen { grid-area: listen; }
+  .room-listen { display: flex; flex-direction: column; gap: 14px; grid-area: listen; }
   .room-see { grid-area: see; }
   .room-more { grid-area: more; }
-  /* 2×2 무대: 그림은 화면 높이에 맞추고, 위아래 여백을 줄여 크기 조절까지 한 화면에 */
-  .room-stage .room-theater { padding-top: 60px; padding-bottom: 46px; }
-  .room-stage .room-theater .room-live { top: 18px; }
-  .room-stage .room-theater .room-cards { row-gap: 6px; }
-  .room-stage .room-theater .inst-art .inst-fig { max-width: clamp(88px, 12.5vh, 170px); }
-  .room-stage .room-theater .inst-card { gap: 4px; }
-  .room-stage .room-vols { gap: 8px; }
-}
-/* 본문 칸이 800px보다 좁으면 화면 너비와 상관없이 한 칸으로 쌓는다. 자바스크립트로 재지 않고 컨테이너 쿼리로 정해서,
-   첫 그림부터 최종 배치가 나온다(예전에는 처음 그린 뒤에 측정해 두 칸 → 한 칸으로 튀었다). */
-.room-page > .stack-lg { container-type: inline-size; container-name: roompage; }
-@container roompage (max-width: 799px) {
-  .room-page .room-stage { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
-  .room-page .room-more.stack-lg { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-lg); }
-}
-.room-listen, .room-see, .room-more { min-width: 0; }
-/* 듣기 순서 안내 칸: 팝업 단계(처음 안내·고르기)에서는 비어 있으므로 자리를 차지하지 않는다 */
-.room-guide { min-width: 0; }
-.room-guide:empty { display: none; }
-@media (min-width: 1024px) {
+  .room-dock, .room-see, .room-listen > .room-disclosure, .room-listen > [role='note'], .room-more { order: 0; }
+  .room-dock { position: static; padding: 0; border: 0; background: transparent; }
   .room-more.stack-lg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-lg); align-items: start; }
   .room-more > * { min-width: 0; }
   .room-more > p, .room-more > .row, .room-more > [role='region'] { grid-column: 1 / -1; }
 }
+/* 키 낮은 가로 화면: 600px 이상이면 작은 두 칸(칸마다 화면 위에 붙인다) */
+@media (max-height: 559px) {
+  @container roompage (min-width: 600px) and (max-width: 919px) {
+    .room-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: 'guide guide' 'listen see' 'more more'; column-gap: 16px; row-gap: 12px; align-items: start; }
+    .room-guide { grid-area: guide; }
+    .room-listen { display: flex; flex-direction: column; gap: 10px; grid-area: listen; position: sticky; top: 0; }
+    .room-see { grid-area: see; position: sticky; top: 0; }
+    .room-more { grid-area: more; }
+    .room-dock, .room-listen > .room-disclosure, .room-listen > [role='note'] { order: 0; }
+  }
+}
+
 .room-tools > .card:first-child { border-end-start-radius: 0; border-end-end-radius: 0; }
 .room-tools > .card + .card { border-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
 .room-viz-off { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 20px; color: var(--muted); }
@@ -216,37 +242,79 @@
 }
 .room-vol-name { padding: 6px 4px 2px; text-align: center; font-size: 15px; font-weight: 700; color: var(--body-strong); }
 .room-vol .inst-vol { border-top: 0; }
-@media (min-width: 1024px) {
+@container roompage (max-width: 599px) { .room-vols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container roompage (min-width: 920px) {
+  .room-vols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
   .room-vol { flex-direction: row; align-items: center; }
   .room-vol-name { padding: 0 2px 0 10px; flex: 0 0 auto; }
   .room-vol .inst-vol { flex: 1 1 auto; min-width: 0; background: transparent; padding: 2px 4px; }
 }
 
-/* 2×2 무대: 좁은 화면, 그리고 넓은 화면의 왼쪽 칸(무대 | 보기 나란히) */
-@media (max-width: 759px), (min-width: 1024px) {
-  .room-theater { --th-pad-x: 5%; padding-top: 72px; padding-bottom: 58px; }
-  .room-theater .room-live { top: 24px; font-size: 16px; }
-  .room-theater .inst-art .inst-fig { max-width: 150px; }
-  .room-theater .room-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
-  /* 악기가 홀수(5개)면 마지막 한 칸을 가운데에 */
+/* 연주자 줄: 한 칸(920px 미만)에서는 한 줄로 늘어세우고 크기를 줄인다(무대 칸을 낮게 해서 아래 보기와 한 화면에 담는다) */
+@container roompage (max-width: 919px) {
+  .room-theater { --th-pad-x: 3%; padding-top: 34px; padding-bottom: 30px; }
+  .room-theater .room-live { top: 5px; font-size: 15px; padding: 1px 12px; line-height: 1.25; }
+  .room-see.stack { gap: 8px; }
+  .room-page .room-modeseg { --ctl-h: 44px; }
+  .room-th-lip { bottom: 18px; height: 10px; }
+  .room-th-seats { height: 18px; background-size: 60px 30px; }
+  .room-th-floor, .room-th-curtain { bottom: 28px; }
+  .room-th-curtain { width: 3%; }
+  .room-theater .room-cards { gap: 2px 4px; }
+  .room-theater .inst-card { padding-top: 0; gap: 4px; }
+  .room-theater .inst-art .inst-fig { max-width: clamp(54px, 11vh, 136px); margin-inline: auto; }
+  .room-theater .inst-plate { padding: 3px 4px 4px; max-width: 100%; }
+  .room-theater .inst-name { font-size: 14px; line-height: 1.2; word-break: keep-all; text-wrap: balance; }
+  .room-theater .inst-state { font-size: 14px; gap: 2px; }
+  .room-theater .inst-state svg { width: 14px; height: 14px; }
+  .room-theater .inst-tags { left: -10px; right: -10px; text-align: center; }
+  .room-theater .inst-tag { font-size: 14px; white-space: nowrap; padding: 1px 6px; }
+}
+@container roompage (min-width: 480px) and (max-width: 919px) {
+  .room-theater .inst-name { font-size: 16px; }
+  .room-theater .inst-state { font-size: 15px; gap: 4px; }
+  .room-theater .inst-state svg { width: 18px; height: 18px; }
+  .room-theater .inst-plate { padding: 4px 8px 5px; }
+}
+/* 두 칸에서 무대 칸이 좁으면(920–1203px) 2×2 무대, 그리고 5인 무대는 뒷줄 3 + 앞줄 2 */
+@container roompage (min-width: 920px) and (max-width: 1203px) {
+  .room-theater { --th-pad-x: 5%; padding-top: 60px; padding-bottom: 50px; }
+  .room-theater .room-live { top: 16px; font-size: 16px; }
+  .room-theater .inst-art .inst-fig { max-width: clamp(80px, 11.5vh, 150px); }
+  .room-theater .room-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
   .room-theater .room-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
-  /* 두 줄: 뒷줄은 단 위, 앞줄은 무대 바닥 */
   .room-th-back { bottom: 74%; }
   .room-th-floor { top: 26%; bottom: 42px; background: linear-gradient(#6f4a2d, #6f4a2d) 0 50% / 100% 6px no-repeat, repeating-linear-gradient(90deg, #a47248 0 14%, #8d5f3a 14% 14.5%); }
   .room-th-curtain { width: 4%; bottom: 42px; }
   .room-theater .inst-name { font-size: 17px; }
-  /* 5인 무대: 뒷줄 3(건반 · 드럼 · 베이스) + 앞줄 2(보컬 · 기타). 앞줄은 뒷줄 사이 틈에 서서 조금 더 크게 */
   .room-theater .room-cards[data-band] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 4px; }
   .room-theater .room-cards[data-band] > .is-row-back { grid-column: span 2; }
   .room-theater .room-cards[data-band] > .is-row-front:nth-child(4) { grid-column: 2 / span 2; }
   .room-theater .room-cards[data-band] > .is-row-front:nth-child(5),
   .room-theater .room-cards[data-band] > .is-row-front:last-child { grid-column: 4 / span 2; width: auto; justify-self: stretch; }
-  .room-theater .room-cards[data-band] .inst-art .inst-fig { max-width: 124px; margin-inline: auto; }
-  .room-theater .room-cards[data-band] > .is-row-front .inst-art .inst-fig { max-width: 144px; }
+  .room-theater .room-cards[data-band] .inst-art .inst-fig { max-width: clamp(72px, 10.5vh, 124px); margin-inline: auto; }
+  .room-theater .room-cards[data-band] > .is-row-front .inst-art .inst-fig { max-width: clamp(80px, 11.5vh, 144px); }
   .room-theater .room-cards[data-band] .inst-plate { padding: 4px 8px 5px; max-width: 100%; }
   .room-theater .room-cards[data-band] .inst-name { font-size: 16px; }
   .room-theater .room-cards[data-band] .inst-state { font-size: 15px; }
-  .room-vols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+}
+/* 무대 칸이 넓으면(1204px 이상) 한 줄로 크게 */
+@container roompage (min-width: 1204px) {
+  .room-theater { --th-pad-x: 6%; padding-top: 62px; padding-bottom: 50px; }
+  .room-theater .inst-art .inst-fig { max-width: clamp(96px, 14vh, 150px); margin-inline: auto; }
+  .room-theater .inst-plate { padding: 4px 10px 5px; max-width: 100%; }
+  .room-theater .inst-name { font-size: 17px; word-break: keep-all; }
+  .room-theater .inst-state { font-size: 16px; }
+}
+/* 키 낮은 가로 화면의 작은 두 칸: 칸이 좁으므로 연주자 줄은 한 줄 그대로 두고 글자만 작은 칸 크기로 */
+@media (max-height: 559px) {
+  @container roompage (min-width: 600px) and (max-width: 919px) {
+    .room-theater .inst-name { font-size: 14px; }
+    .room-theater .inst-state { font-size: 14px; gap: 2px; }
+    .room-theater .inst-state svg { width: 14px; height: 14px; }
+    .room-theater .inst-plate { padding: 3px 4px 4px; }
+    .room-theater .inst-art .inst-fig { max-width: 58px; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .room-theater .inst-card, .room-theater .inst-art, .room-theater .inst-art::before { transition: none; }
@@ -329,6 +397,7 @@
     grid-template-areas: 'play restart time sections' 'seek seek seek seek'; column-gap: 6px;
   }
   .room-transport .btn-round { min-width: var(--ctl-h); }
+  .room-transport .room-play { width: 48px; height: 48px; min-height: 48px; }
   .room-sections > summary { padding-inline: 8px; }
   .room-tp-time { font-size: 14px; }
 }
@@ -358,22 +427,37 @@
   .lf-float > .lf-actions { justify-content: space-between; }
 }
 
-/* 보기 다섯 가지는 좁은 화면에서도 가로 스크롤 없이 같은 자리에서 고른다. */
+/* 듣는 방식 한 묶음: 골라 듣기 · 빼고 듣기 · 모두 함께 듣기. 무대 칸 가운데, 좁으면 칸을 꽉 채운다.
+   모두 함께 듣기는 동작 단추라 선택된 모양을 다르게(옅은 바탕 + 체크) 한다 */
+.room-page .room-modeseg { grid-auto-columns: auto; max-width: 100%; }
+.room-page .room-modeseg button { padding: 0 14px; white-space: nowrap; }
+.room-page .room-modeseg button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
+.room-page .room-modeseg .room-all[aria-pressed='true'] { background: var(--surface-strong); color: var(--ink); box-shadow: inset 0 0 0 2px var(--primary); }
+.room-page .room-modeseg button + button { border-left: 1px solid var(--hairline-strong); }
+.room-page .room-modeseg button[aria-pressed='true'] + button, .room-page .room-modeseg button + button[aria-pressed='true'] { border-left-color: var(--primary); }
+@container roompage (max-width: 519px) {
+  .room-page .room-modeseg { display: grid; grid-template-columns: 1fr 1fr 1.35fr; width: 100%; }
+  .room-page .room-modeseg button { padding: 0 6px; gap: 4px; font-size: 15px; }
+  .room-page .room-modeseg button svg { display: none; }
+  .room-page .room-modeseg .room-all[aria-pressed='true'] svg { display: block; width: 16px; height: 16px; }
+}
+
+/* 보기 다섯 가지: 한 줄에 다섯. 버튼 글자는 낱말 가운데에서 끊기지 않고(낱말 사이에서만 줄바꿈), 좁은 화면에서도 가로 스크롤이 없다. */
 .room-page .room-viewbar .seg {
   width: 100%; height: auto; grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px; overflow: visible; background: transparent; border: 0;
 }
 .room-page .room-viewbar .seg button {
-  height: auto; min-width: 0; min-height: var(--ctl-h); padding: 6px;
+  height: auto; min-width: 0; min-height: var(--ctl-h); padding: 4px 6px;
   border: 1px solid var(--hairline-strong); border-radius: var(--r-control);
-  background: var(--surface-card); line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance;
+  background: var(--surface-card); line-height: 1.2; word-break: keep-all; overflow-wrap: normal; text-wrap: balance; text-align: center;
 }
 .room-page .room-viewbar .seg button[aria-checked='true'] {
   border-color: var(--primary); background: var(--primary);
 }
-@media (max-width: 519px) {
-  .room-page .room-viewbar .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+@container roompage (max-width: 519px) { .room-page .room-viewbar .seg { gap: 4px; } .room-page .room-viewbar .seg button { padding: 4px 2px; font-size: 14px; } }
+@container roompage (min-width: 700px) { .room-page .room-viewbar .seg button { white-space: nowrap; } }
+@container roompage (min-width: 920px) and (max-width: 1100px) { .room-page .room-viewbar .seg button { white-space: normal; } }
 
 /* 영문은 항목마다 길이가 달라 가장 긴 단어에 모든 버튼 폭을 맞추면 줄이 밀린다. */
 .room-page:lang(en) .room-mode-row .seg { grid-auto-columns: auto; }
@@ -393,3 +477,13 @@
 .room-page:lang(en) .inst-vol-btn { grid-row: 1; z-index: 1; }
 .room-page:lang(en) .inst-vol-btn:first-child { grid-column: 1; }
 .room-page:lang(en) .inst-vol-btn:last-child { grid-column: 3; }
+
+/* 합주실에서는 위 메뉴줄이 따라다니지 않게(무대 칸을 화면 맨 위에 붙이고, 화면 자리를 아낀다) */
+body:has(.room-page) .topbar { position: static; }
+@container roompage (max-width: 919px) {
+  .room-page .room-viewbar .seg button { min-height: 44px; }
+}
+/* 영문 안내판은 좁은 화면에서 두 줄이 되므로 무대 위 여백을 늘린다 */
+@container roompage (max-width: 479px) {
+  .room-page:lang(en) .room-theater { padding-top: 56px; }
+}

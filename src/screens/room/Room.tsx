@@ -6,13 +6,13 @@ import { Lanes } from '../../components/viz/Lanes';
 import { Explore, viewOptions } from '../../components/viz/Explore';
 import { Segmented } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/Icon';
-import { SONGS, SONG_ALIASES, SONG_IDS } from '../../config/songs';
+import { SONGS, SONG_ALIASES, SONG_IDS, labelOf } from '../../config/songs';
 import { logEvent } from '../../store/log';
 import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../store/profile';
 import { useProbeState } from '../../store/probe';
 import {
-  ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL,
-  type InstrumentId, type RoomMode, type SongId, type ViewMode,
+  ALL_INSTRUMENTS, INSTRUMENT_KIND,
+  type InstrumentId, type RoomMode, type SectionDef, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
 import { AdvancedPanel } from './AdvancedPanel';
@@ -143,7 +143,7 @@ function RoomInner({ song }: { song: SongId }) {
       const on = !st.on[id];
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
-      announce(() => `${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
+      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
     } else {
       // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
       const cur = st.soloSet;
@@ -157,10 +157,12 @@ function RoomInner({ song }: { song: SongId }) {
   /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
   const soloStatus = (set: InstrumentId[]) => {
     if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so everyone plays together');
-    if (set.length === 1) return tx(ko`${INSTRUMENT_LABEL[set[0]]}만 들려요`, `Only ${INSTRUMENT_LABEL[set[0]]} is playing`);
-    const names = set.map((i) => INSTRUMENT_LABEL[i]).join(', ');
+    if (set.length === 1) return tx(ko`${labelOf(song, set[0])}만 들려요`, `Only ${labelOf(song, set[0])} is playing`);
+    const names = set.map((i) => labelOf(song, i)).join(', ');
     return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
+  // 고른 악기도 끈 악기도 없으면 모두 함께 들리는 중
+  const allTogetherNow = st.soloSet.length === 0 && instruments.every((i) => st.on[i]);
   const allTogether = () => {
     engine.allOn();
     if (st.soloSet.length) logEvent({ type: 'unsolo', instrument: null, mode, songPos: engine.position(), song, set: [] });
@@ -183,7 +185,7 @@ function RoomInner({ song }: { song: SongId }) {
     if (st.bypass) engine.setBypass(false); // 보정 없이 듣는 중이면 바꾼 크기가 안 들리므로 끈다
     updateProfile((p) => ({ songOverrides: { ...p.songOverrides, [song]: { instGainDb: { ...effectiveInstGain(p, song), [id]: v } } } }));
     logEvent({ type: 'gain', instrument: id, fromDb: from, toDb: v, song });
-    announce(() => `${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id]} ${volumeWord(v)}`);
+    announce(() => `${blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : labelOf(song, id)} ${volumeWord(v)}`);
   };
 
   const changeMode = (m: RoomMode) => {
@@ -200,11 +202,12 @@ function RoomInner({ song }: { song: SongId }) {
     }
   };
 
-  const wholeRepeat = st.repeat && !st.section;
+  // 반복은 단추 하나. 고른 구간(A–D 줄 또는 전체)을 그대로 되풀이한다. 전체 + 반복 = 곡 전체 반복
+  const repeatLog = (section: SectionDef | null) => logEvent({ type: 'loop', section: section ? section.id : 'whole', song });
   const sectionControls = (
     <details className="room-sections">
       <summary className="room-pill">
-        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('구간', 'Section')}
+        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('전체', 'Whole song')}
         {st.repeat && <Icon name="repeat" size={16} />}
         <Icon name="chevronDown" size={16} />
       </summary>
@@ -218,41 +221,35 @@ function RoomInner({ song }: { song: SongId }) {
             title={SONGS[song].lines.find((l) => l.id === s.id)?.note}
             onClick={() => {
               const sel = st.section?.id === s.id ? null : s;
-              const keepLoop = st.repeat && !!st.section && !!sel; // 곡 전체 반복 중에 줄을 고르면 전체 반복은 꺼진다
-              engine.setSection(sel, keepLoop);
-              if (sel && keepLoop) logEvent({ type: 'loop', section: sel.id, song });
+              engine.setSection(sel, st.repeat); // 반복을 켜 둔 채 구간을 바꾸면 새 구간을 되풀이한다
+              if (st.repeat) repeatLog(sel);
             }}
           >
             {s.label}
           </button>
         ))}
-        <button type="button" className="room-pill" aria-pressed={st.section === null} onClick={() => engine.setSection(null, false)}>
+        <button
+          type="button"
+          className="room-pill"
+          aria-pressed={st.section === null}
+          onClick={() => {
+            engine.setSection(null, st.repeat);
+            if (st.repeat && st.section) repeatLog(null);
+          }}
+        >
           {tx('전체', 'Whole song')}
         </button>
         <button
           type="button"
           className="room-pill"
-          aria-pressed={st.repeat && !!st.section}
-          disabled={!st.section}
+          aria-pressed={st.repeat}
           onClick={() => {
             engine.setSection(st.section, !st.repeat);
-            if (!st.repeat && st.section) logEvent({ type: 'loop', section: st.section.id, song });
+            if (!st.repeat) repeatLog(st.section);
           }}
         >
-          <Icon name="repeat" size={18} />
+          <Icon name={st.repeat ? 'check' : 'repeat'} size={18} />
           {tx('반복', 'Loop')}
-        </button>
-        <button
-          type="button"
-          className="room-pill"
-          aria-pressed={wholeRepeat}
-          onClick={() => {
-            engine.setSection(null, !wholeRepeat); // 줄 반복과 함께 켜지지 않는다
-            if (!wholeRepeat) logEvent({ type: 'loop', section: 'whole', song });
-          }}
-        >
-          <Icon name={wholeRepeat ? 'check' : 'repeat'} size={18} />
-          {tx('곡 전체 반복', 'Repeat whole song')}
         </button>
       </div>
     </details>
@@ -291,7 +288,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-songs-list">
             {SONG_IDS.map((id, n) => (
               <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
-                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}{id === song && <> · {tx('지금 곡', 'Now')}</>}</span>
+                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}<span className="room-song-n">{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}</span>{id === song && <span className="room-song-now"> · {tx('지금 곡', 'Now')}</span>}</span>
                 <span className="room-song-title">{SONGS[id].title}</span>
               </button>
             ))}
@@ -338,21 +335,24 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
         )}
         <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
+          <div className="room-dock">
+          {/* 듣는 방식: 골라 듣기 · 빼고 듣기 · 모두 함께 듣기를 한 묶음으로. 앞의 둘은 방식, 마지막은 "모두 켜기" 동작이며
+              고른·끈 악기가 없을 때(= 모두 함께 들리는 중) 체크와 함께 선택된 모양이 된다. 무대 칸 가운데에 둔다 */}
           <div className="room-mode-row">
-            <Segmented<RoomMode>
-              label={tx('듣는 방식', 'Listen')}
-              hideLabel
-              value={mode}
-              onChange={changeMode}
-              options={[
-                { value: 'solo', label: tx('골라 듣기', 'Solo'), icon: <Icon name="headphones" size={20} /> },
-                { value: 'toggle', label: tx('빼고 듣기', 'Mute'), icon: <Icon name="speakerOff" size={20} /> },
-              ]}
-            />
-            <button type="button" className="btn room-all" onClick={allTogether}>
-              <Icon name="music" size={20} />
-              {tx('모두 함께 듣기', 'All together')}
-            </button>
+            <div className="seg room-modeseg" role="group" aria-label={tx('듣는 방식', 'Listen')}>
+              <button type="button" aria-pressed={mode === 'solo'} onClick={() => changeMode('solo')}>
+                <Icon name="headphones" size={20} />
+                {tx('골라 듣기', 'Solo')}
+              </button>
+              <button type="button" aria-pressed={mode === 'toggle'} onClick={() => changeMode('toggle')}>
+                <Icon name="speakerOff" size={20} />
+                {tx('빼고 듣기', 'Mute')}
+              </button>
+              <button type="button" className="room-all" aria-pressed={allTogetherNow} onClick={allTogether}>
+                <Icon name={allTogetherNow ? 'check' : 'music'} size={20} />
+                {tx('모두 함께 듣기', 'All together')}
+              </button>
+            </div>
           </div>
         {/* 소극장 무대: 연주자를 누르면 듣는다 */}
         <div className="room-theater">
@@ -374,6 +374,7 @@ function RoomInner({ song }: { song: SongId }) {
                 key={id}
                 id={id}
                 figure={SONGS[song].figure?.[id]}
+                song={song}
                 row={band ? (band.back.includes(id) ? 'back' : 'front') : undefined}
                 on={st.on[id]}
                 selected={st.soloSet.includes(id)}
@@ -390,6 +391,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-th-lip" aria-hidden="true" />
           <div className="room-th-seats" aria-hidden="true" />
         </div>
+        </div>
 
         <details className="room-disclosure">
           <summary>
@@ -399,7 +401,7 @@ function RoomInner({ song }: { song: SongId }) {
           </summary>
           <div className="room-vols">
             {instruments.map((id) => {
-              const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id];
+              const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : labelOf(song, id);
               return (
                 <div key={id} className="room-vol">
                   <span className="room-vol-name" aria-hidden="true">{name}</span>

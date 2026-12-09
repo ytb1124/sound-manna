@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { engine, useAnimationFrame, useEngineState } from '../../audio/useEngine';
 import { effectiveInstGain, profileStore } from '../../store/profile';
 import type { InstrumentId, MotionLevel } from '../../types';
-import { ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT, isPercussion } from '../../types';
+import { ALL_INSTRUMENTS, INSTRUMENT_KIND, isPercussion } from '../../types';
 import { DEFAULT_RING } from '../../audio/timeline';
+import { labelOf, shortLabelOf } from '../../config/songs';
 import { ko, tx } from '../../i18n';
 import './viz.css';
 
@@ -166,7 +167,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       g.font = `700 ${w < 420 ? 14 : 15}px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
       g.textBaseline = 'middle';
       g.fillStyle = isOn ? col.body : col.muted;
-      g.fillText(INSTRUMENT_SHORT[id], 28, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
+      g.fillText(shortLabelOf(st.songId, id), 28, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
       if (drumRows) {
         // 칸 이름은 이름 칸 안에, 점이 놓이는 높이에 맞춰 쓴다
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
@@ -311,11 +312,9 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
   const own = engine.instruments();
   const nullPitch = own.every((i) => isPercussion(i) || !engine.timeline(i)?.pitch);
   const perc = engine.percussionId();
-  // 곡 1의 기존 문구는 그대로 두고, 다른 곡은 그 곡의 악기 이름으로 새로 만든다
-  const names = engine.laneOrder().map((i) => INSTRUMENT_LABEL[i]).join(', ');
-  const laneLabel = st.songId === 'hbd' || !st.songId
-    ? tx('악기별 줄: 위에서부터 트럼펫, 피아노, 베이스, 카혼. 동그라미는 소리가 나는 순간', 'One row per instrument: from the top, trumpet, piano, bass, cajon. Circles show when a sound plays')
-    : tx(ko`악기별 줄: 위에서부터 ${names}. 동그라미는 소리가 나는 순간`, `One row per instrument: from the top, ${names}. Circles show when a sound plays`);
+  // 악기 이름은 곡마다 다를 수 있다(곡 1 콘트라베이스, 곡 2·3 일렉 베이스)
+  const names = engine.laneOrder().map((i) => labelOf(st.songId, i)).join(', ');
+  const laneLabel = tx(ko`악기별 줄: 위에서부터 ${names}. 동그라미는 소리가 나는 순간`, `One row per instrument: from the top, ${names}. Circles show when a sound plays`);
   return (
     <div className="viz-wrap">
       <div className="viz-canvas-box">
