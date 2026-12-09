@@ -80,7 +80,10 @@ export default function About() {
         <h2 id="ab-songs" className="about-h">{tx('곡', 'Songs')}</h2>
         <ul className="about-list">
           <li>{en ? <>Song 1: “{SONGS.hbd.title}”</> : <>곡 1: 「{SONGS.hbd.title}」</>}</li>
-          <li>{tx('두 번째 곡은 준비 중이에요. 지금은 이 곡과 잠깐 질문에서 임시 소리(핑크노이즈)를 써요.', 'We’re preparing the second song. Its room and the Quick questions currently use pink noise.')}</li>
+          <li>{en ? <>Song 2: “{SONGS.nemo.title}”</> : <>곡 2: 「{SONGS.nemo.title}」</>}</li>
+          <li>{en ? <>Song 3: “{SONGS.morning.title}”</> : <>곡 3: 「{SONGS.morning.title}」</>}</li>
+          <li>{tx('곡 2와 3도 실제 녹음이에요. 곡마다 악기 구성이 달라요(보컬, 드럼, 기타, 키보드 등). 곡은 열 때 하나씩 내려받아요.', 'Songs 2 and 3 are real recordings too. Each song has its own set of instruments (vocals, drums, guitar, keyboard and more). A song is downloaded only when you open it.')}</li>
+          <li>{tx('잠깐 질문의 비교 소리는 아직 임시 소리(핑크노이즈)로 만들었어요.', 'The comparison sounds in the Quick questions are still made with temporary pink noise.')}</li>
         </ul>
       </section>
 

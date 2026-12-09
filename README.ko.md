@@ -5,7 +5,7 @@
 
 [만나 합주실에서 첫 곡 「생일 축하합니다」 듣기](https://soundmanna.site/#/room/hbd) · **소리 켜기**를 누른 뒤 재생해 보세요. 피아노·카혼·트럼펫·베이스의 실제 녹음을 따로 듣거나 함께 섞을 수 있어요.
 
-두 번째 곡은 준비 중이에요. 지금은 두 번째 곡의 합주실과 단서 질문의 비교 클립에서 핑크노이즈를 사용해요.
+두 번째 곡 「네모의 꿈」과 세 번째 곡 「Toward the Morning」도 실제 녹음이에요. 곡마다 악기 구성이 달라요(곡 2: 보컬·피아노·일렉 기타·베이스·드럼, 곡 3: 메인 보컬·코러스·키보드·베이스·드럼). 단서 질문의 비교 클립만 아직 핑크노이즈를 사용해요.
 
 ## 실행 방법
 
@@ -36,7 +36,7 @@ npm run dev
 |---|---|---|
 | `#/` | 시작 / 소리 켜기 / 재방문 선택 | S0, 3.2, 4.4 |
 | `#/calibrate`, `#/calibrate/:step` | 보정 ①–⑥ + 요약 (`?only=1&next=…`로 한 단계만) | 4절 |
-| `#/room/hbd`, `#/room/song2` | 합주실 | S1, 5절, 7절 |
+| `/room/hbd`, `/room/nemo`, `/room/morning` (옛 `/room/song2`는 `nemo`로) | 합주실 | S1, 5절, 7절 |
 | `#/probe/set1`, `#/probe/set2` | 단서 질문(정답 없음) | S2, 6.1–6.3 |
 | `#/report` | 나의 청취 단서 | S3, 6.4 |
 | `#/settings` | 설정 / 데이터 | S4, 7.3 |
@@ -91,30 +91,35 @@ src/
 2. 이어서 저장소 밖에 있는 `관리자_계정_만들기.sql`을 실행해요. 관리자 4명 계정을 만들고 등록해요. 비밀번호가 들어 있어서 공개 저장소에는 넣지 않았어요.
 3. 배포 빌드는 저장소 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`를 써요(설정해 둠).
 
-## 핑크노이즈를 실제 음원으로 바꾸는 방법
+## 실제 음원을 넣는 방법
 
-> **곡 1(생일 축하합니다)은 2026-11에 실제 녹음으로 바꿨어요.** 원본 `HBD_Stem`(48 kHz WAV 4개)을 모노 16비트 FLAC로 바꾸고, 네 스템에 같은 −3 dB를 줘서 합주 −23 LUFS·피크 −4 dBFS로 맞췄어요(악기 사이 크기는 원본 그대로). 피아노만 스테레오라 모노로 섞고 +2.7 dB로 원래 크기를 맞췄어요. `hbd_stem_bass_oct.flac`은 따로 녹음한 테이크가 없어서 베이스를 한 옥타브 올린 **임시 파일**이에요. 곡 2는 아직 핑크노이즈예요.
+> **세 곡 모두 실제 녹음이에요.** 처리 방식(모두 모노 16비트 FLAC, 48 kHz, 삼각 디더):
+> - 곡 1(생일 축하합니다, 2026-11): 네 스템에 같은 −3 dB. 합주 −23 LUFS·피크 −4 dBFS. 피아노만 스테레오라 모노로 섞고 +2.7 dB로 원래 크기를 맞췄어요. `hbd_stem_bass_oct.flac`은 베이스를 한 옥타브 올린 **임시 파일**이에요.
+> - 곡 2(네모의 꿈, 2026-12): 원본 5개(48 kHz 24비트, 보컬·드럼 5,054,049표본, 나머지 5,053,996표본)를 가장 짧은 5,053,996표본으로 맞춰 자르고, 스테레오(피아노·드럼)는 좌우 0.5씩 더해 모노로 만든 뒤 모두 같은 −3.0 dB. 모노 합 −23.2 LUFS·피크 −3.1 dBFS(원본 합 −20.2 LUFS·피크 −0.1 dBFS).
+> - 곡 3(Toward the Morning, 2026-12): 원본 5개(16비트 스테레오, 191.85초, 길이 같음)를 좌우 0.5씩 더해 모노로 만들고 모두 같은 −5.6 dB. 모노 합 −23.0 LUFS·피크 −5.7 dBFS(원본 합 −17.4 LUFS).
+> - 스테레오를 모노로 더했을 때 가장 많이 줄어든 것은 곡 3 코러스(왼쪽 하나만 쓸 때보다 2.7 dB 작음)로, 기준(3 dB)보다 작아 그대로 더했어요.
 
-1. 파일을 `public/audio/`에 넣어요. 파일명은 구성안 8.2절 규칙을 따라요.
-   - 스템: `hbd_stem_piano.flac`, `hbd_stem_cajon.flac`, `hbd_stem_bass.flac`, `hbd_stem_trumpet.flac`, `hbd_stem_bass_oct.flac` (곡 2도 같은 형식)
-   - 모든 스템은 **길이와 시작 샘플이 같아야** 해요(8.3절). 모노 권장(스테레오면 앱이 모노로 섞어요).
+1. 파일을 `public/audio/`에 넣어요. 파일명은 구성안 8.2절 규칙(`곡_stem_악기.flac`)을 따라요.
+   - 곡 1: `hbd_stem_piano.flac`, `hbd_stem_cajon.flac`, `hbd_stem_bass.flac`, `hbd_stem_trumpet.flac`, `hbd_stem_bass_oct.flac`
+   - 곡 2: `nemo_stem_vocal.flac`, `nemo_stem_piano.flac`, `nemo_stem_bass.flac`, `nemo_stem_elec.flac`, `nemo_stem_drums.flac`
+   - 곡 3: `morning_stem_leadVocal.flac`, `morning_stem_backVocal.flac`, `morning_stem_drums.flac`, `morning_stem_bass.flac`, `morning_stem_keyboard.flac`
+   - 한 곡의 모든 스템은 **길이와 시작 샘플이 같아야** 해요(8.3절). 모노 권장(스테레오면 앱이 모노로 섞어요).
    - FLAC가 안 되는 브라우저가 있으면 AAC(.m4a)도 돼요(`decodeAudioData`가 읽는 형식이면 무엇이든).
-2. [`src/config/songs.ts`](src/config/songs.ts)에서 해당 스템의 `url`을 채워요.
+   - 곡은 합주실을 열 때 그 곡만 내려받아요(Content-Length 합계로 진행률을 보여 줘요). 곡 3은 약 27 MB, 곡 2는 약 13 MB, 곡 1은 약 5 MB예요.
+2. [`src/config/songs.ts`](src/config/songs.ts)에서 곡의 `instruments`(카드 순서), `spreadPan`, `stems`를 채워요. 경로는 `/audio/...`처럼 `/`로 시작해요(주소가 `/room/hbd`처럼 깊어도 같은 파일을 찾아요).
    ```ts
+   instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
    stems: {
-     piano:   { url: 'audio/hbd_stem_piano.flac' },
-     cajon:   { url: 'audio/hbd_stem_cajon.flac' },
-     bass:    { url: 'audio/hbd_stem_bass.flac' },
-     trumpet: { url: 'audio/hbd_stem_trumpet.flac' },
-     bassOct: { url: 'audio/hbd_stem_bass_oct.flac' },
+     vocal: { url: '/audio/nemo_stem_vocal.flac' },
+     piano: { url: '/audio/nemo_stem_piano.flac' },
+     // …
    },
    ```
-   `url`이 `null`인 스템만 핑크노이즈로 남아요. 스템 일부만 먼저 바꿔도 돼요.
-   경로 앞에 `/`를 붙이지 마세요. 사이트가 `/sound-manna/` 아래에 있어서 `/audio/...`는 배포 사이트에서 파일을 못 찾아요.
-3. 같은 파일에서 `bpm`, `startOffsetSec`(카혼 예비박 첫 박이 파일의 몇 초인지), `lines`(1–4줄 구간, 박 단위), `calibLoopBeats`, `bassLoopBeats`를 녹음에 맞춰요. 클릭 트랙에 맞춰 녹음했다면 bpm과 시작 위치만 맞추면 돼요. `placeholderDurationSec`은 자리표시 전용이라 실제 파일이 있으면 무시돼요.
+   `url`이 `null`인 스템만 핑크노이즈로 남아요(지금은 쓰는 곳이 없어요). 새 악기 id를 만들면 `src/types.ts`(종류·이름), `src/index.css`(`--lane-*` 색, 라이트·다크·강제 다크), `src/components/instruments/figures.tsx`(그림)도 채워요.
+3. 같은 파일에서 `bpm`, `startOffsetSec`(마디 첫 박이 파일의 몇 초인지), `lines`(1–4줄 구간, 박 단위), `calibLoopBeats`, `bassLoopBeats`를 녹음에 맞춰요. 클릭 트랙에 맞춰 녹음했다면 bpm과 시작 위치만 맞추면 돼요. 곡 2·3의 값을 어떻게 골랐는지는 그 항목의 주석에 있어요. `calibLoopBeats`·`bassLoopBeats`는 처음 설정이 곡 1만 쓰므로 곡 2·3에서는 쓰이지 않아요.
 4. (선택) 오프라인 분석 타임라인(8.1 F, `tl_hbd_trumpet.json` 등)이 있으면 `timelineUrl`에 넣어요. 형식: `{ "hop": 0.01, "rms": [...], "onsets": [{ "t": 1.23, "strength": 0.8, "kind": "slap" }], "pitch": [...] }`. 없으면 앱이 불러올 때 RMS와 온셋을 직접 계산해요(음높이 선은 JSON이 있어야 보여요).
 5. 단서 질문 편집본(8.1 D)은 [`src/audio/probeAudio.ts`](src/audio/probeAudio.ts)의 `PROBE_FILES`에 경로를 넣어요(`p_hbd_orig.wav` 등). `PROBE_MANIFEST`의 설명(공개 표·내보내기에 쓰임)도 실제 처리 내용으로 고쳐요.
-6. 실제 파일이 모두 들어가면 설정의 "자리표시 소리 모양"은 의미가 없어지니 지워도 돼요.
+6. 실제 파일이 모두 들어가면 설정의 "자리표시 소리 모양"은 단서 질문 외에는 의미가 없어요.
 
 자리표시 스템은 피크를 −15 dBFS로 맞췄어요. 실제 스템은 구성안 8.2절대로 기본 믹스 −18 LUFS에 맞춘 같은 이득으로 내보내면 앱이 따로 손대지 않아요.
 
@@ -122,8 +127,7 @@ src/
 
 소리
 - **자리표시 소리 모양.** 기본은 "박자에 맞춰 끊기는 핑크노이즈"예요. 구성안 5.3의 편곡 시작점에서 **리듬만** 가져와 크기를 끊었고, 음높이는 없어요. 레인·연주자 애니메이션이 실제로 소리와 같이 움직이게 하려는 선택이에요(설계 원칙 5). 설정에서 "계속 나는 잡음"으로 바꿀 수 있어요.
-- 첫 곡의 구간 반복은 100 BPM 녹음에 맞췄어요. 두 번째 곡의 임시 소리는 100 BPM으로 42초 동안 재생돼요.
-- 곡 2는 4/4로만 가정했어요(구성안의 곡 2 카혼·베이스 패턴). 트럼펫 자리는 줄마다 고른 4분음표예요. 곡이 정해지면 `src/config/songs.ts`와 `src/audio/placeholder.ts`의 `score44`를 고쳐요.
+- 구간 반복은 곡마다 녹음의 BPM과 보컬(또는 멜로디) 구절에 맞췄어요(곡 1 100 BPM, 곡 2 115 BPM, 곡 3 128 BPM). 곡 2·3의 줄 경계와 첫 박은 소리 분석으로 정했으니 귀로 한 번 확인해 주세요.
 - 자리표시 스템은 피크 −15 dBFS로 맞췄고, 단서 질문 편집본은 RMS −28 dBFS로 맞췄어요(로빙 없음). 컴프레서·리미터는 쓰지 않았어요(5.4).
 - "저음 도움 – 저음 키우기"는 베이스 스템에 300 Hz 저역 쉘프 +6 dB예요(구성안은 주파수를 정하지 않음).
 - 단서 질문의 **높낮이 편집본은 진짜가 아니에요.** 핑크노이즈엔 음높이가 없어서 트럼펫 소리의 대역만 낮춘 대용이고, 리포트 공개 표에 그렇게 적었어요.
@@ -134,11 +138,11 @@ src/
 - 프리셋("멜로디 또렷하게" 등)은 그 악기만 +6 dB로 바꾸고 나머지는 지금 값을 유지해요. [이 곡에 저장]을 눌러야 저장돼요.
 - 듣기 우선 흐름은 "이번 세션에 이 곡을 처음 열 때"만 나와요(새로고침하면 다시 나옴).
 - 단서 질문 슬라이더 시작 위치는 10–90 사이 무작위예요.
-- 안내 카드는 곡 1에 5개, 곡 2에는 제목과 상관없는 일반 카드 3개를 썼어요.
+- 안내 카드는 곡 1에 6개(마지막은 느낌 카드), 곡 2·3에는 그 곡의 악기(메인 보컬, 드럼, 베이스)로 채운 카드를 썼어요.
 - 리포트의 "그 질문만 다시 들어 보기"는 리포트 안의 해당 단서 카드에서 다시 듣는 것으로 대신했어요.
 
 기술
-- 해시 라우터(`#/room/hbd`)를 써요. 정적 호스팅에서 서버 설정이 필요 없어요.
+- 주소는 `#` 없는 방식(`/room/hbd`, BrowserRouter)이에요. GitHub Pages는 `public/404.html`과 `src/main.tsx`가 새로고침·직접 입력을 처리해요.
 - 웹폰트(Pretendard, Gmarket Sans)는 jsDelivr CDN에서 불러와요. 오프라인이면 시스템 폰트로 보여요.
 - `#/dev/instruments`는 악기 UI의 모든 상태를 보는 개발용 화면이에요(배포 빌드에서는 빠져요).
 

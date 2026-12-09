@@ -20,7 +20,7 @@ The site works in Korean and English. Listeners don't sign up, and their setting
 This is a working prototype.
 
 - The first song uses real recordings. The bass octave helper track is temporary: it is the bass recording shifted up an octave, since there is no separate take.
-- The second song is still being prepared, so its ensemble room plays pink noise for now. The comparison clips in the cue questions also use pink noise.
+- Songs 2 ("Nemo's Dream": vocals, piano, electric guitar, bass, drums) and 3 ("Toward the Morning": lead vocals, backing vocals, keyboard, bass, drums) also use real recordings. Each song has its own instruments, and a song is downloaded only when you open its room. The comparison clips in the cue questions still use pink noise.
 - Testing with cochlear implant users has not happened yet. Latency on real phones, Bluetooth, and direct streaming to implant processors has not been measured.
 
 ## Run it
