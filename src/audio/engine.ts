@@ -2,25 +2,36 @@
 // 그래프: 스템마다 [소스 → 뮤트 게인 → 사용자 게인 → 저음 쉘프 → (펼침일 때만 패너) → 분석기] → EQ 저음 → EQ 또렷함 → 밸런스 → 마스터 → (원음 | CI 체험 보코더) → 출력
 // 단서 질문·보정 클립은 clipIn(EQ 뒤)으로 들어가 마스터 크기·라우팅만 적용된다(4.4절).
 
-import { SONGS, beatToSec, type SongConfig } from '../config/songs';
+import { SONGS, beatToSec, hasBassOct, instrumentsOf, type SongConfig } from '../config/songs';
 import { effectiveInstGain, profileStore, updateProfile } from '../store/profile';
 import { tx } from '../i18n';
 import { createStore } from '../store/storage';
 import type { InstrumentId, PlaceholderShape, Profile, SectionDef, SongId, StemId } from '../types';
-import { INSTRUMENTS } from '../types';
+import { ALL_INSTRUMENTS, INSTRUMENT_KIND, LANE_ORDER } from '../types';
 import { placeholderOnsets, renderStem } from './placeholder';
 import { analyzeBuffer, fetchTimeline, rmsAt, type Timeline } from './timeline';
 import { Vocoder, type VocoderOptions } from './vocoder';
 
-const STEMS: StemId[] = ['piano', 'cajon', 'bass', 'trumpet', 'bassOct'];
-const allInst = (v: boolean) => Object.fromEntries(INSTRUMENTS.map((i) => [i, v])) as Record<InstrumentId, boolean>;
+/** 오디오 노드를 만들어 두는 스템 전체. 곡마다 실제로 쓰는 스템은 activeStems()다 */
+const ALL_STEMS: StemId[] = [...ALL_INSTRUMENTS, 'bassOct'];
+const allInst = (v: boolean) => Object.fromEntries(ALL_INSTRUMENTS.map((i) => [i, v])) as Record<InstrumentId, boolean>;
 const dbToLin = (db: number) => Math.pow(10, db / 20);
 const PAN_COMP_DB = 20 * Math.log10(Math.SQRT2); // pan 0 모노 입력의 −3.01 dB 보상
 const RAMP = 0.02; // 솔로/뮤트 램프 20 ms (5.1절)
 // 자리표시 스템은 피크를 같은 값으로 맞춘다. 네 스템 피크가 겹쳐도 약 −4 dBFS라 마스터 +6 dB에서도 클리핑 여유가 거의 있다.
 // 컴프레서·리미터는 쓰지 않는다(구성안 5.4절 설계 선택).
 const PLACEHOLDER_PEAK_DB = -16;
-const SPREAD_PAN: Record<StemId, number> = { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6, bassOct: 0 };
+/** 곡을 불러오는 진행(내려받기 → 풀기). 단서 질문 같은 다른 화면은 쓰지 않는다 */
+export interface LoadProgress {
+  phase: 'download' | 'decode';
+  /** 내려받기 0–100(Content-Length 합계 기준, 없으면 끝난 스템 수 기준) */
+  pct: number;
+  /** 끝낸 스템 수 / 전체 스템 수(풀기 단계에서 센다) */
+  done: number;
+  total: number;
+}
+/** 메모리를 아끼려고 풀어 둔 곡은 최근 두 곡만 들고 있는다 */
+const CACHE_SONGS = 2;
 
 interface StemNode {
   id: StemId;
@@ -55,7 +66,9 @@ export interface EngineState {
   alternating: InstrumentId | null;
   /** 지금 재생 중인 클립 id(단서 질문 A/B 등) */
   clip: string | null;
-  sources: Record<StemId, 'file' | 'placeholder'>;
+  sources: Partial<Record<StemId, 'file' | 'placeholder'>>;
+  /** 곡을 불러오는 중이면 진행 상태 */
+  loadProgress: LoadProgress | null;
   /** CI 소리 체험(청인용 보코더). 저장하지 않고, 합주실을 나가면 꺼진다 */
   vocoder: VocoderOptions & { on: boolean };
 }
@@ -75,7 +88,8 @@ const initialState: EngineState = {
   bypass: false,
   alternating: null,
   clip: null,
-  sources: { piano: 'placeholder', cajon: 'placeholder', bass: 'placeholder', trumpet: 'placeholder', bassOct: 'placeholder' },
+  sources: {},
+  loadProgress: null,
   vocoder: { on: false, channels: 8, carrier: 'noise' },
 };
 
@@ -105,7 +119,10 @@ class AudioEngine {
   private syncStart = 0;
   private syncInterval = 0.6;
   private burst: AudioBuffer | null = null;
-  private cache = new Map<string, { buffers: Record<StemId, AudioBuffer>; timelines: Record<StemId, Timeline>; sources: EngineState['sources'] }>();
+  private cache = new Map<string, { songId: SongId; buffers: Partial<Record<StemId, AudioBuffer>>; timelines: Partial<Record<StemId, Timeline>>; sources: EngineState['sources'] }>();
+  private loadCtl: AbortController | null = null;
+  /** 지금 곡의 버퍼가 모두 준비됐는가 */
+  private ready = false;
   private loadSeq = 0;
 
   constructor() {
@@ -171,7 +188,7 @@ class AudioEngine {
     this.eqLow.connect(this.eqMid).connect(this.balance).connect(this.master).connect(this.dry).connect(ctx.destination);
     this.wet.connect(ctx.destination);
     this.clipIn.connect(this.balance);
-    for (const id of STEMS) {
+    for (const id of ALL_STEMS) {
       const s: StemNode = {
         id,
         buffer: null,
@@ -180,7 +197,7 @@ class AudioEngine {
         mute: new GainNode(ctx, { gain: id === 'bassOct' ? 0 : 1 }),
         user: new GainNode(ctx, { gain: 1 }),
         shelf: new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 300, gain: 0 }),
-        pan: new StereoPannerNode(ctx, { pan: SPREAD_PAN[id] }),
+        pan: new StereoPannerNode(ctx, { pan: 0 }),
         analyser: new AnalyserNode(ctx, { fftSize: 2048, smoothingTimeConstant: 0.6, minDecibels: -100, maxDecibels: -30 }),
         spread: false,
         appliedDb: 0,
@@ -237,13 +254,13 @@ class AudioEngine {
     this.ramp(this.balance.pan, p.stereo ? p.balance : 0);
     const spread = p.stereo && p.spread;
     const inst = this.preview?.instGainDb ?? effectiveInstGain(p, songId);
-    for (const id of STEMS) {
+    for (const id of ALL_STEMS) {
       const s = this.stems[id];
       if (s.spread !== spread) this.connectStem(s, spread);
     }
     const assist = bypass ? 'none' : p.bassAssist;
     this.ramp(this.stems.bass.shelf.gain, assist === 'boost' ? 6 : 0);
-    for (const id of INSTRUMENTS) this.setStemGain(id, bypass ? 0 : inst[id]);
+    for (const id of this.instruments()) this.setStemGain(id, bypass ? 0 : inst[id]);
     this.updateBassOct();
   }
 
@@ -266,7 +283,8 @@ class AudioEngine {
   private updateBassOct() {
     const p = this.settings();
     const o = this.stems.bassOct;
-    const active = !this.state.bypass && p.bassAssist === 'octaveUp' && this.state.on.bass;
+    // 옥타브 위 베이스 스템은 곡 1에만 있다. 다른 곡에서는 항상 꺼 둔다
+    const active = hasBassOct(this.state.songId) && !this.state.bypass && p.bassAssist === 'octaveUp' && this.state.on.bass;
     const t = this.ctx!.currentTime;
     o.mute.gain.cancelScheduledValues(t);
     o.mute.gain.setValueAtTime(o.mute.gain.value, t);
@@ -278,65 +296,155 @@ class AudioEngine {
   }
 
   // ───────── 곡 불러오기 ─────────
+  /** 곡 하나의 스템 목록(악기 + 있으면 bassOct) */
+  private activeStems(song: SongConfig | null = this.song): StemId[] {
+    const s = song ?? SONGS.hbd;
+    return [...s.instruments, ...(s.stems.bassOct ? (['bassOct'] as StemId[]) : [])];
+  }
+
+  /** 지금 곡의 악기 목록(카드 순서). 곡을 아직 안 열었으면 곡 1 */
+  instruments(): InstrumentId[] {
+    return instrumentsOf(this.state.songId);
+  }
+
+  /** 지금 곡의 악기를 레인·탐색 보기 순서(높은 소리 → 낮은 소리)로 */
+  laneOrder(): InstrumentId[] {
+    const own = this.instruments();
+    return LANE_ORDER.filter((i) => own.includes(i));
+  }
+
+  /** 지금 곡의 타악기(박자 잡는 악기). 없으면 null */
+  percussionId(): InstrumentId | null {
+    return this.instruments().find((i) => INSTRUMENT_KIND[i] === 'percussion') ?? null;
+  }
+
+  /**
+   * 곡 하나만 불러온다(다른 곡은 건드리지 않는다). 이미 풀어 둔 곡은 다시 받지 않는다.
+   * 다른 곡을 열면 받던 것은 멈춘다.
+   */
   async loadSong(id: SongId): Promise<void> {
     if (!this.ctx) return;
     const shape = profileStore.get().placeholderShape;
-    if (this.state.songId === id && this.stems.cajon.buffer && this.loadedShape === shape) return;
+    if (this.state.songId === id && this.ready && !this.state.loading && this.loadedShape === shape) return;
+    if (this.state.songId === id && this.state.loading) return; // 같은 곡을 받는 중
     const seq = ++this.loadSeq;
+    this.loadCtl?.abort();
+    const ctl = (this.loadCtl = new AbortController());
     this.stopSources();
     this.stopAlternate();
+    this.ready = false;
     this.song = SONGS[id];
-    this.patch({ songId: id, loading: true, error: null, playing: false, section: null, repeat: false, solo: null, on: allInst(true) });
+    this.patch({ songId: id, loading: true, error: null, playing: false, section: null, repeat: false, solo: null, on: allInst(true), loadProgress: null });
     this.pausedAt = 0;
     this.loopRegion = null;
     try {
-      const data = await this.buildSongBuffers(this.song, shape);
+      const data = await this.buildSongBuffers(this.song, shape, ctl.signal, (loadProgress) => {
+        if (seq === this.loadSeq) this.patch({ loadProgress });
+      });
       if (seq !== this.loadSeq) return;
-      for (const sid of STEMS) {
-        this.stems[sid].buffer = data.buffers[sid];
-        this.stems[sid].timeline = data.timelines[sid];
+      for (const sid of ALL_STEMS) {
+        this.stems[sid].buffer = data.buffers[sid] ?? null;
+        this.stems[sid].timeline = data.timelines[sid] ?? null;
       }
+      // 곡마다 다른 좌우 위치(펼침)
+      for (const i of ALL_INSTRUMENTS) this.stems[i].pan.pan.value = this.song.spreadPan[i] ?? 0;
       this.computeSoloComp();
       this.loadedShape = shape;
-      this.patch({ loading: false, duration: data.buffers.cajon.duration, sources: data.sources });
-      for (const i of INSTRUMENTS) this.applyOn(i, true, 0);
+      this.ready = true;
+      this.patch({ loading: false, loadProgress: null, duration: data.buffers[this.song.instruments[0]]!.duration, sources: data.sources });
+      for (const i of ALL_INSTRUMENTS) this.applyOn(i, true, 0);
       this.applySettings();
     } catch (e) {
-      if (seq !== this.loadSeq) return;
-      this.patch({ loading: false, error: tx('소리를 불러오지 못했어요. 다시 시도해 주세요.', "We couldn't load the sound. Please try again.") });
+      if (seq !== this.loadSeq) return; // 다른 곡으로 옮겨 가서 멈춘 것
+      this.patch({ loading: false, loadProgress: null, songId: null, error: tx('소리를 불러오지 못했어요. 다시 시도해 주세요.', "We couldn't load the sound. Please try again.") });
       console.warn(e);
     }
   }
   private loadedShape: PlaceholderShape | null = null;
 
+  /** 곡을 받는 중에 합주실을 떠날 때: 내려받기를 멈추고 처음 상태로 돌린다 */
+  cancelLoad() {
+    if (!this.state.loading) return;
+    this.loadSeq++;
+    this.loadCtl?.abort();
+    this.loadCtl = null;
+    this.ready = false;
+    this.patch({ loading: false, loadProgress: null, songId: null });
+  }
+
   /** 자리표시 모양을 바꾼 뒤 다시 만든다 */
   async reloadSong() {
     const id = this.state.songId;
     if (!id) return;
+    this.cache.clear();
     this.patch({ songId: null });
     await this.loadSong(id);
   }
 
-  private async buildSongBuffers(song: SongConfig, shape: PlaceholderShape) {
+  private async buildSongBuffers(song: SongConfig, shape: PlaceholderShape, signal: AbortSignal, onProgress: (p: LoadProgress) => void) {
     const key = `${song.id}:${shape}:${this.ctx!.sampleRate}`;
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    if (hit) {
+      // 최근에 쓴 순서로 다시 넣는다
+      this.cache.delete(key);
+      this.cache.set(key, hit);
+      return hit;
+    }
     const ctx = this.ctx!;
-    const buffers = {} as Record<StemId, AudioBuffer>;
-    const timelines = {} as Record<StemId, Timeline>;
-    const sources = {} as EngineState['sources'];
-    // 두 곡을 동시에 디코딩하지 않는다(9절). 스템은 하나씩 처리한다.
-    for (const sid of STEMS) {
+    const buffers: Partial<Record<StemId, AudioBuffer>> = {};
+    const timelines: Partial<Record<StemId, Timeline>> = {};
+    const sources: EngineState['sources'] = {};
+    const ids = this.activeStems(song);
+
+    // 1) 내려받기: 스템 파일을 한꺼번에 받으며 바이트로 진행을 센다
+    const raw: Partial<Record<StemId, ArrayBuffer>> = {};
+    const files = ids.filter((sid) => song.stems[sid]?.url);
+    const got = new Map<StemId, { loaded: number; total: number | null; done: boolean }>();
+    const report = () => {
+      const all = [...got.values()];
+      const known = all.length === files.length && all.every((g) => g.total !== null);
+      let pct = 0;
+      if (known) {
+        const total = all.reduce((a, g) => a + (g.total ?? 0), 0);
+        pct = total > 0 ? (all.reduce((a, g) => a + Math.min(g.loaded, g.total ?? g.loaded), 0) / total) * 100 : 0;
+      } else if (files.length) {
+        // Content-Length를 모르면 끝난 스템 수로 센다
+        pct = (all.filter((g) => g.done).length / files.length) * 100;
+      }
+      onProgress({ phase: 'download', pct: Math.min(100, Math.floor(pct)), done: 0, total: ids.length });
+    };
+    report();
+    await Promise.all(
+      files.map(async (sid) => {
+        const url = song.stems[sid]!.url!;
+        const rec = { loaded: 0, total: null as number | null, done: false };
+        got.set(sid, rec);
+        raw[sid] = await fetchBytes(url, signal, (loaded, total) => {
+          rec.loaded = loaded;
+          rec.total = total;
+          report();
+        });
+        rec.done = true;
+        report();
+      }),
+    );
+
+    // 2) 풀기: 두 곡을 동시에 디코딩하지 않는다(9절). 스템은 하나씩 처리한다.
+    let done = 0;
+    onProgress({ phase: 'decode', pct: 100, done, total: ids.length });
+    for (const sid of ids) {
+      if (signal.aborted) throw new DOMException('aborted', 'AbortError');
       const src = song.stems[sid];
-      if (src.url) {
-        const res = await fetch(src.url);
-        if (!res.ok) throw new Error(`${src.url} ${res.status}`);
-        const decoded = await ctx.decodeAudioData(await res.arrayBuffer());
+      const bytes = raw[sid];
+      if (src?.url && bytes) {
+        const decoded = await ctx.decodeAudioData(bytes);
+        raw[sid] = undefined; // 풀고 나면 원본 바이트는 놓는다
         const mono = toMono(ctx, decoded);
         buffers[sid] = mono;
-        // 카혼은 크기 변화만으로 정확하다. 음높이 있는 악기는 이어지는 음도 찾도록 스펙트럼 변화를 더한다
+        // 타악기는 크기 변화만으로 정확하다. 음높이 있는 악기는 이어지는 음도 찾도록 스펙트럼 변화를 더한다
         // 시각 계산은 버퍼 자신의 표본 빈도로 한다(장치 빈도와 다르게 풀리는 브라우저가 있어도 시간이 밀리지 않게)
-        let tl = analyzeBuffer(mono.getChannelData(0), mono.sampleRate, undefined, { melodic: sid !== 'cajon', percussion: sid === 'cajon' });
+        const perc = INSTRUMENT_KIND[sid as InstrumentId] === 'percussion';
+        let tl = analyzeBuffer(mono.getChannelData(0), mono.sampleRate, undefined, { melodic: !perc, percussion: perc });
         if (src.timelineUrl) {
           const ext = await fetchTimeline(src.timelineUrl);
           if (ext) tl = { ...tl, ...Object.fromEntries(Object.entries(ext).filter(([, v]) => v != null)) } as Timeline;
@@ -352,19 +460,27 @@ class AudioEngine {
         timelines[sid] = analyzeBuffer(data, ctx.sampleRate, placeholderOnsets(sid, song, shape));
         sources[sid] = 'placeholder';
       }
+      done++;
+      onProgress({ phase: 'decode', pct: 100, done, total: ids.length });
       await new Promise((r) => setTimeout(r, 0)); // 화면이 멈추지 않게 양보
     }
-    const out = { buffers, timelines, sources };
+    const out = { songId: song.id, buffers, timelines, sources };
     this.cache.set(key, out);
+    // 오래된 곡부터 버린다(지금 곡은 남긴다)
+    for (const k of [...this.cache.keys()]) {
+      if (this.cache.size <= CACHE_SONGS) break;
+      if (this.cache.get(k)!.songId !== song.id) this.cache.delete(k);
+    }
     return out;
   }
 
   /** 솔로 크기 맞춤값 = 합주 크기 − 스템 크기(사전 계산, 7.5절) */
   private computeSoloComp() {
-    const ins = INSTRUMENTS.map((i) => this.stems[i].timeline!);
+    const own = this.instruments();
+    const ins = own.map((i) => this.stems[i].timeline!);
     const mixPow = ins.reduce((a, tl) => a + Math.pow(10, tl.loudnessDb / 10), 0);
     const mixDb = 10 * Math.log10(mixPow);
-    for (const i of INSTRUMENTS) this.stems[i].soloCompDb = mixDb - this.stems[i].timeline!.loudnessDb;
+    for (const i of own) this.stems[i].soloCompDb = mixDb - this.stems[i].timeline!.loudnessDb;
   }
 
   get songConfig() {
@@ -404,7 +520,7 @@ class AudioEngine {
 
   // ───────── (3) 재생 ─────────
   play(offset?: number) {
-    if (!this.ctx || !this.stems.cajon?.buffer) return;
+    if (!this.ctx || !this.ready) return;
     this.stopClip();
     if (this.ctx.state !== 'running') void this.ctx.resume();
     let off = offset ?? this.pausedAt;
@@ -414,7 +530,7 @@ class AudioEngine {
     if (off < region.start || off >= region.end - 0.05) off = region.start;
     this.loopRegion = this.state.repeat ? region : null;
     const t0 = this.ctx.currentTime + 0.05; // 모든 스템을 같은 시각에 시작
-    for (const id of STEMS) {
+    for (const id of this.activeStems()) {
       const s = this.stems[id];
       if (s.src) {
         const old = s.src;
@@ -464,7 +580,7 @@ class AudioEngine {
   }
 
   private stopSources() {
-    for (const id of STEMS) {
+    for (const id of ALL_STEMS) {
       const s = this.stems[id];
       if (s?.src) {
         try {
@@ -546,7 +662,7 @@ class AudioEngine {
   private setOnMap(on: Record<InstrumentId, boolean>, solo: InstrumentId | null) {
     if (!this.ctx) return;
     this.patch({ on, solo });
-    for (const i of INSTRUMENTS) this.applyOn(i, on[i]);
+    for (const i of ALL_INSTRUMENTS) this.applyOn(i, on[i]);
     this.applySettings(); // 솔로 크기 맞춤 반영
   }
 
@@ -742,6 +858,40 @@ class AudioEngine {
     }));
     return lines;
   }
+}
+
+/**
+ * 파일을 받으며 진행(받은 바이트, 전체 바이트)을 알린다. 전체 크기는 Content-Length로 알고,
+ * 헤더가 없거나 압축 전송(Content-Encoding)이라 받은 바이트와 크기가 어긋나면 null(모름)로 알린다.
+ */
+export async function fetchBytes(url: string, signal: AbortSignal, onProgress: (loaded: number, total: number | null) => void): Promise<ArrayBuffer> {
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  const len = Number(res.headers.get('content-length'));
+  const total = Number.isFinite(len) && len > 0 && !res.headers.get('content-encoding') ? len : null;
+  onProgress(0, total);
+  if (!res.body) {
+    const buf = await res.arrayBuffer();
+    onProgress(buf.byteLength, total ?? buf.byteLength);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress(loaded, total);
+  }
+  const out = new Uint8Array(loaded);
+  let o = 0;
+  for (const c of chunks) {
+    out.set(c, o);
+    o += c.byteLength;
+  }
+  return out.buffer;
 }
 
 function toMono(ctx: AudioContext, b: AudioBuffer): AudioBuffer {

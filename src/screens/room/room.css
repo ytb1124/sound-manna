@@ -148,7 +148,7 @@
   background: var(--th-paper); color: var(--th-ink); font-size: 17px; font-weight: 700; line-height: 1.35;
 }
 
-.room-theater .room-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
+.room-theater .room-cards { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
 
 /* 연주자 = 카드 테두리 없이 그림 + 이름표 */
 .room-theater .inst-card {
@@ -205,6 +205,8 @@
   .room-theater .room-live { top: 24px; font-size: 16px; }
   .room-theater .inst-art .inst-fig { max-width: 150px; }
   .room-theater .room-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  /* 악기가 홀수(5개)면 마지막 한 칸을 가운데에 */
+  .room-theater .room-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
   /* 두 줄: 뒷줄은 단 위, 앞줄은 무대 바닥 */
   .room-th-back { bottom: 74%; }
   .room-th-floor { top: 26%; bottom: 42px; background: linear-gradient(#6f4a2d, #6f4a2d) 0 50% / 100% 6px no-repeat, repeating-linear-gradient(90deg, #a47248 0 14%, #8d5f3a 14% 14.5%); }

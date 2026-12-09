@@ -1,15 +1,17 @@
-// 곡 설정. 실제 녹음이 준비되면 이 파일의 `url`만 채우면 된다(README "핑크노이즈를 실제 음원으로 바꾸기").
+// 곡 설정. 실제 녹음은 이 파일의 `url`로 가리킨다(README "실제 음원을 넣는 방법").
 //
-// - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts).
+// - 곡마다 쓰는 악기(instruments)와 스템(stems)이 다르다. 곡 1은 piano·cajon·trumpet·bass(+ bassOct),
+//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 leadVocal·backVocal·drums·bass·keyboard.
+// - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts). 지금은 모든 곡이 실제 녹음이다.
 // - url을 넣으면 그 파일을 decodeAudioData로 읽는다. 파일은 public/audio/ 에 두고
 //   '/audio/hbd_stem_trumpet.flac' 처럼 /로 시작해 적는다(주소가 /room/hbd처럼 깊어도 같은 파일을 찾도록).
 //   파일명 규칙은 구성안 8.2절.
-// - 모든 스템은 길이와 시작 샘플이 같아야 한다(구성안 8.3절).
+// - 한 곡의 모든 스템은 길이와 시작 샘플이 같아야 한다(구성안 8.3절).
 // - timelineUrl(선택): 오프라인 분석 JSON(구성안 7.4절). 없으면 불러올 때 버퍼에서 직접 계산한다.
 // - 구간(줄)은 박 단위로 적는다. 녹음을 클릭 트랙에 맞추면(8.2절) bpm과 startOffsetSec만 맞추면 그대로 쓸 수 있다.
 
 import { tx } from '../i18n';
-import type { SongId, StemId } from '../types';
+import type { InstrumentId, SongId, StemId } from '../types';
 
 export interface StemSource {
   url: string | null;
@@ -22,16 +24,21 @@ export interface SongConfig {
   title: string;
   meter: 3 | 4;
   bpm: number;
-  /** 첫 박(카혼 예비박 시작)이 파일의 몇 초에 있는지 */
+  /** 첫 박(곡의 마디 첫 박)이 파일의 몇 초에 있는지. 마디 선이 파일 맨 앞보다 앞이면 음수도 된다 */
   startOffsetSec: number;
   /** 자리표시 소리의 곡 길이(초, 임시값). 실제 파일이 있으면 파일 길이를 쓴다 */
   placeholderDurationSec: number;
-  stems: Record<StemId, StemSource>;
-  /** 구간 반복용 줄 구분(박 단위, 0 = 예비박 첫 박) */
+  /** 이 곡의 악기(카드·목록 순서). 스템은 악기마다 하나씩 있어야 한다 */
+  instruments: InstrumentId[];
+  /** 좌우 펼침(설정에서 켰을 때)에서 악기 위치(−1 왼쪽 … 1 오른쪽). 없으면 가운데 */
+  spreadPan: Partial<Record<InstrumentId, number>>;
+  /** bassOct(저음 도움용 옥타브 위 테이크)는 곡 1에만 있다 */
+  stems: Partial<Record<StemId, StemSource>>;
+  /** 구간 반복용 줄 구분(박 단위, 0 = 첫 박) */
   lines: { id: string; label: string; startBeat: number; endBeat: number; note?: string }[];
-  /** 보정 ②에서 쓰는 합주 4마디 루프(박 단위) */
+  /** 보정 ②에서 쓰는 합주 4마디 루프(박 단위). 곡 1만 쓴다 */
   calibLoopBeats: [number, number];
-  /** 보정 ⑥에서 쓰는 베이스 2마디(박 단위) */
+  /** 보정 ⑥에서 쓰는 베이스 2마디(박 단위). 곡 1만 쓴다 */
   bassLoopBeats: [number, number];
 }
 
@@ -48,6 +55,8 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 100,
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
+    instruments: ['piano', 'cajon', 'trumpet', 'bass'],
+    spreadPan: { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6 },
     stems: {
       piano: { url: '/audio/hbd_stem_piano.flac' },
       cajon: { url: '/audio/hbd_stem_cajon.flac' },
@@ -72,34 +81,88 @@ export const SONGS: Record<SongId, SongConfig> = {
     calibLoopBeats: [12, 24],
     bassLoopBeats: [12, 18],
   },
-  song2: {
-    id: 'song2',
+  nemo: {
+    id: 'nemo',
     get title() {
-      return tx('곡 2 (준비 중)', 'Song 2 (in preparation)');
+      return tx('네모의 꿈', "Nemo's Dream");
     },
     meter: 4,
-    bpm: 100, // 임시값
-    startOffsetSec: 0,
-    placeholderDurationSec: 42, // 임시값
+    // 2026-12 녹음(네모의꿈_Stem 5개, 48 kHz, 105.29초). 드럼 박 87개를 직선으로 맞춘 결과 박 간격 0.52176초 = 115.00 BPM
+    // (잔차 약 11 ms). 피아노가 0.09초에 시작하고 드럼 첫 타격(20.96초)은 정확히 40박째라, 첫 박 = 0.0894초.
+    // 킥이 마디 첫 박에 가장 많이 모여 4/4와 이 첫 박 위치가 맞는다.
+    // 드럼·베이스·일렉은 약 21초(박 40, 10마디째)부터 들어온다. 그 전은 보컬과 피아노만 나온다.
+    bpm: 115,
+    startOffsetSec: 0.0894,
+    placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
+    instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
+    spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
-      piano: { url: null },
-      cajon: { url: null },
-      bass: { url: null },
-      trumpet: { url: null },
-      bassOct: { url: null },
+      vocal: { url: '/audio/nemo_stem_vocal.flac' },
+      piano: { url: '/audio/nemo_stem_piano.flac' },
+      bass: { url: '/audio/nemo_stem_bass.flac' },
+      elec: { url: '/audio/nemo_stem_elec.flac' },
+      drums: { url: '/audio/nemo_stem_drums.flac' },
     },
+    // 줄 = 1절 보컬 한 구절. 구절은 마디 첫 박 한 박 앞(못갖춘마디)에서 시작해 두 마디(8박) 이어진다:
+    // 보컬 소리 구간이 3.70–7.50, 7.90–11.60, 11.85–16.20, 16.70–19.15초(박 6.9–14.2, 15.0–22.1, 22.5–30.9, 31.8–36.5)이고
+    // 다음 구절은 20.35초(박 38.8)에 시작한다. 줄 경계는 구절 사이 쉬는 곳(반 박 단위)에 둔다.
     lines: [
-      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 4, endBeat: 20 },
-      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 20, endBeat: 36 },
-      { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 36, endBeat: 52 },
-      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 52, endBeat: 68 },
+      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 6.5, endBeat: 14.5 },
+      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 14.5, endBeat: 22.5 },
+      { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 22.5, endBeat: 31.5 },
+      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 31.5, endBeat: 38.5 },
     ],
-    calibLoopBeats: [4, 20],
-    bassLoopBeats: [4, 12],
+    // 보정·베이스 루프는 곡 1만 쓰지만 형식을 맞춰 둔다: 박 48–64(4마디)는 다섯 악기가 모두 나오는 곳
+    // (베이스·일렉·드럼이 박 40–41에 들어온 뒤 끊김 없음, 드럼은 박 72쯤 한 번 쉰다).
+    calibLoopBeats: [48, 64],
+    bassLoopBeats: [48, 56],
+  },
+  morning: {
+    id: 'morning',
+    get title() {
+      return tx('Toward the Morning', 'Toward the Morning');
+    },
+    meter: 4,
+    // 2026-12 녹음(Toward the Morning Stems, 128 BPM, 191.85초). 드럼 타격을 직선으로 맞춘 결과 박 간격 0.46877초 = 127.996 BPM.
+    // 마디 선은 파일 맨 앞(−0.02초)에서 4박 단위로 이어지고, 드럼 첫 타격(1.852초)이 둘째 마디 첫 박이다.
+    // 보컬 구절 시작(박 3.35, 11.0, 26.4, 34.9)이 모두 마디 선 0.5–1.5박 앞이라 이 위치가 맞는다.
+    // 마디 선이 파일 맨 앞보다 아주 조금 앞이라 첫 박이 −0.0225초다(마디 선 기준은 이 값, 드럼 첫 소리는 박 4).
+    // 키보드는 0.2초, 보컬은 1.6초, 드럼은 1.86초, 베이스는 32.3초(박 69)에 들어온다.
+    bpm: 128,
+    startOffsetSec: -0.0225,
+    placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
+    instruments: ['leadVocal', 'backVocal', 'keyboard', 'bass', 'drums'],
+    spreadPan: { leadVocal: 0, backVocal: 0.4, keyboard: -0.5, bass: 0, drums: 0.3 },
+    stems: {
+      leadVocal: { url: '/audio/morning_stem_leadVocal.flac' },
+      backVocal: { url: '/audio/morning_stem_backVocal.flac' },
+      drums: { url: '/audio/morning_stem_drums.flac' },
+      bass: { url: '/audio/morning_stem_bass.flac' },
+      keyboard: { url: '/audio/morning_stem_keyboard.flac' },
+    },
+    // 줄 = 앞 구절. 메인 보컬 소리 구간이 1.55–4.70, 5.15–10.25, 12.40–15.70, 16.35–17.85초(박 3.4–10.1, 11.0–21.9, 26.4–33.5, 34.9–38.1)이다.
+    // 경계는 구절 사이 쉬는 곳에 둔다.
+    lines: [
+      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 3, endBeat: 10.5 },
+      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 10.5, endBeat: 22.5 },
+      { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 26, endBeat: 34.5 },
+      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 34.5, endBeat: 38.5 },
+    ],
+    // 박 96–112(4마디)는 다섯 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
+    calibLoopBeats: [96, 112],
+    bassLoopBeats: [96, 104],
   },
 };
 
-export const SONG_IDS: SongId[] = ['hbd', 'song2'];
+export const SONG_IDS: SongId[] = ['hbd', 'nemo', 'morning'];
+
+/** 옛 주소(/room/song2)를 새 곡으로 잇는다 */
+export const SONG_ALIASES: Record<string, SongId> = { song2: 'nemo' };
+
+/** 이 곡의 악기 목록(카드 순서). 곡을 모르면 곡 1 */
+export const instrumentsOf = (id: SongId | null | undefined): InstrumentId[] => SONGS[id ?? 'hbd'].instruments;
+/** 이 곡에 저음 도움용 옥타브 위 스템(bassOct)이 있는가 */
+export const hasBassOct = (id: SongId | null | undefined) => !!SONGS[id ?? 'hbd'].stems.bassOct;
 
 export const beatSec = (song: SongConfig) => 60 / song.bpm;
 export const beatToSec = (song: SongConfig, beat: number) => song.startOffsetSec + beat * beatSec(song);

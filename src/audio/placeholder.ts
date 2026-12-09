@@ -16,11 +16,11 @@ export interface ScoreNote {
 }
 
 /** 편곡 시작점(구성안 5.3절)을 박 단위 리듬으로만 옮긴 것. 음높이 정보는 없다 */
-export function placeholderScore(song: SongConfig): Record<StemId, ScoreNote[]> {
+export function placeholderScore(song: SongConfig): Partial<Record<StemId, ScoreNote[]>> {
   return song.meter === 3 ? scoreHbd() : score44(song);
 }
 
-function scoreHbd(): Record<StemId, ScoreNote[]> {
+function scoreHbd(): Partial<Record<StemId, ScoreNote[]>> {
   // 3/4. 마디 b는 박 3b에서 시작. 마디 0 = 카혼 예비박, 그 3박째에 선율 여린박.
   const cajon: ScoreNote[] = [];
   const bass: ScoreNote[] = [];
@@ -66,7 +66,7 @@ function scoreHbd(): Record<StemId, ScoreNote[]> {
   return { piano, cajon, bass, trumpet, bassOct: bass.map((n) => ({ ...n })) };
 }
 
-function score44(song: SongConfig): Record<StemId, ScoreNote[]> {
+function score44(song: SongConfig): Partial<Record<StemId, ScoreNote[]>> {
   // 곡 2는 미정. 구성안의 4/4 카혼·베이스 패턴만 쓰고, 트럼펫은 줄마다 고른 4분음표 자리표시(임시)다.
   const cajon: ScoreNote[] = [];
   const bass: ScoreNote[] = [];
@@ -175,7 +175,7 @@ export interface RenderStemOpts extends EnvelopeOpts {
   evenRhythm?: boolean;
 }
 
-const SEEDS: Record<StemId, number> = { piano: 0x3c6e, cajon: 0x1234, bass: 0x9e37, trumpet: 0x5a5a, bassOct: 0x7f4a };
+const SEEDS: Partial<Record<StemId, number>> = { piano: 0x3c6e, cajon: 0x1234, bass: 0x9e37, trumpet: 0x5a5a, bassOct: 0x7f4a };
 
 /** 스템 하나를 렌더링한다(모노). 박 패턴이 없는 steady면 처음부터 끝까지 핑크노이즈 */
 export function renderStem(
@@ -186,7 +186,7 @@ export function renderStem(
 ): Float32Array<ArrayBuffer> {
   const n = Math.round(song.placeholderDurationSec * sampleRate);
   const out = new Float32Array(n);
-  fillPinkNoise(out, SEEDS[stem] + song.id.length * 31);
+  fillPinkNoise(out, (SEEDS[stem] ?? 0x2b2b) + song.id.length * 31);
   if (opts.shape === 'steady') {
     // 앞뒤 10 ms 페이드만(8.2절의 끝 페이드아웃 규칙)
     const f = Math.round(0.01 * sampleRate);
@@ -196,7 +196,7 @@ export function renderStem(
     }
     return out;
   }
-  let notes = placeholderScore(song)[stem];
+  let notes = placeholderScore(song)[stem] ?? [];
   if (opts.evenRhythm) notes = evenDotted(notes);
   const env = new Float32Array(n);
   const bs = 60 / song.bpm;
@@ -232,7 +232,7 @@ function evenDotted(notes: ScoreNote[]): ScoreNote[] {
 export function placeholderOnsets(stem: StemId, song: SongConfig, shape: PlaceholderShape) {
   if (shape === 'steady') return [];
   const bs = 60 / song.bpm;
-  return placeholderScore(song)[stem].map((nn) => ({
+  return (placeholderScore(song)[stem] ?? []).map((nn) => ({
     t: song.startOffsetSec + nn.beat * bs,
     strength: nn.vel,
     kind: nn.kind,

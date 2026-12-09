@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { Icon } from '../ui/Icon';
-import { INSTRUMENT_LABEL, type InstrumentId, type MotionLevel, type RoomMode } from '../../types';
+import { INSTRUMENT_KIND, INSTRUMENT_LABEL, type InstrumentId, type MotionLevel, type RoomMode } from '../../types';
 import { InstrumentFigure, type FigurePose } from './figures';
 import { getLang, ko, tx } from '../../i18n';
 import { dbToLevel, loudnessWord, loudnessZone } from '../../config/loudness';
@@ -131,16 +131,26 @@ export function InstrumentCard(p: InstrumentCardProps) {
     let pose: FigurePose = 'idle';
     let pulse = 0;
     if (playing && lv > 0) {
+      // 온셋(소리가 시작하는 순간)에 맞춰 짧게 움직이는 악기: 이 id만 포즈 이름과 길이가 다르다
+      const o = lastOnset(engine.timeline(id)?.onsets ?? [], now);
+      const since = o ? now - o.t : Infinity;
       if (id === 'cajon') {
-        const o = lastOnset(engine.timeline('cajon')?.onsets ?? [], now);
-        if (o && now - o.t <= 0.12) pose = o.kind === 'bassTone' ? 'hitCenter' : o.kind === 'slap' ? 'hitEdge' : 'idle';
-      } else if (id === 'piano') {
-        const o = lastOnset(engine.timeline('piano')?.onsets ?? [], now);
-        if (o && now - o.t <= 0.14) pose = 'press';
+        if (o && since <= 0.12) pose = o.kind === 'bassTone' ? 'hitCenter' : o.kind === 'slap' ? 'hitEdge' : 'idle';
+      } else if (id === 'drums') {
+        if (since <= 0.12) pose = 'hit';
       } else if (id === 'bass') {
-        const o = lastOnset(engine.timeline('bass')?.onsets ?? [], now);
-        if (o && now - o.t <= 0.15) pose = 'pluck';
+        if (since <= 0.15) pose = 'pluck';
+      } else if (id === 'elec') {
+        if (since <= 0.15) pose = 'strum';
+      } else if (INSTRUMENT_KIND[id] === 'keys') {
+        if (since <= 0.14) pose = 'press'; // 피아노·키보드
       }
+    }
+    if (INSTRUMENT_KIND[id] === 'voice' && playing) {
+      // 노래는 이어서 부르므로 크기가 있는 동안 'sing'. 낱말 사이 짧은 쉼에는 입을 닫지 않는다
+      if (lastLoud.current > now) lastLoud.current = -Infinity;
+      if (lv > 0.05) lastLoud.current = now;
+      if (now - lastLoud.current <= 0.25) pose = 'sing';
     }
     if (id === 'trumpet' && playing) {
       if (lastLoud.current > now) lastLoud.current = -Infinity; // 되감기

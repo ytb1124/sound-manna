@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
 import { Lanes } from '../../components/viz/Lanes';
 import { Explore, viewOptions } from '../../components/viz/Explore';
 import { Segmented } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/Icon';
-import { SONGS } from '../../config/songs';
+import { SONGS, SONG_ALIASES, SONG_IDS } from '../../config/songs';
 import { logEvent } from '../../store/log';
 import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../store/profile';
 import { useProbeState } from '../../store/probe';
 import {
-  INSTRUMENTS, INSTRUMENT_LABEL,
+  ALL_INSTRUMENTS, INSTRUMENT_LABEL,
   type InstrumentId, type RoomMode, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
@@ -38,7 +38,11 @@ const calibSteps = () => [
 
 export default function Room() {
   const params = useParams();
-  const song: SongId = params.song === 'song2' ? 'song2' : 'hbd';
+  const raw = params.song ?? 'hbd';
+  // 옛 주소(/room/song2)는 곡 2 「네모의 꿈」으로 넘긴다
+  const alias = SONG_ALIASES[raw];
+  if (alias) return <Navigate to={`/room/${alias}`} replace />;
+  const song: SongId = (SONG_IDS as string[]).includes(raw) ? (raw as SongId) : 'hbd';
   return <RoomInner key={song} song={song} />;
 }
 
@@ -58,7 +62,10 @@ function RoomInner({ song }: { song: SongId }) {
   const [showRecalib, setShowRecalib] = useState(false);
   const [blind, setBlind] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(INSTRUMENTS.map((id, i) => [id, i + 1])) as Record<InstrumentId, number>);
+  const instruments = SONGS[song].instruments;
+  const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(ALL_INSTRUMENTS.map((id) => [id, instruments.indexOf(id) + 1])) as Record<InstrumentId, number>);
+  // 이 곡의 소리가 모두 준비됐을 때만 무대를 보여 준다. 그전에는 불러오는 화면
+  const ready = st.songId === song && !st.loading && !st.error;
   const [announcement, setAnnouncement] = useState<{ text: () => string } | null>(null);
   const announce = (text: () => string) => setAnnouncement({ text });
 
@@ -80,12 +87,13 @@ function RoomInner({ song }: { song: SongId }) {
       engine.setPreview(null);
       engine.setBypass(false);
       engine.setVocoder({ on: false });
+      engine.cancelLoad(); // 받는 중에 떠나면 내려받기를 멈춘다
       document.documentElement.style.removeProperty('--transport-h');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song]);
 
-  // 재생 막대 높이만큼 본문 여백
+  // 재생 막대 높이만큼 본문 여백(막대는 곡이 준비된 뒤에 생긴다)
   useEffect(() => {
     const el = document.querySelector('.room-transport');
     if (!el) return;
@@ -94,7 +102,7 @@ function RoomInner({ song }: { song: SongId }) {
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [ready]);
 
   // 스페이스 = 재생/일시정지
   useEffect(() => {
@@ -168,8 +176,8 @@ function RoomInner({ song }: { song: SongId }) {
     setBlind(v);
     setRevealed(false);
     if (v) {
-      const nums = INSTRUMENTS.map((_, i) => i + 1).sort(() => Math.random() - 0.5);
-      setBlindNums(Object.fromEntries(INSTRUMENTS.map((id, i) => [id, nums[i]])) as Record<InstrumentId, number>);
+      const nums = instruments.map((_, i) => i + 1).sort(() => Math.random() - 0.5);
+      setBlindNums(Object.fromEntries(instruments.map((id, i) => [id, nums[i]])) as Record<InstrumentId, number>);
     }
   };
 
@@ -242,7 +250,7 @@ function RoomInner({ song }: { song: SongId }) {
 
         {showSwitch && (
           <div className="card room-songlist" role="group" aria-label={tx('곡 고르기', 'Choose a song')}>
-            {(['hbd', 'song2'] as SongId[]).map((id) => (
+            {SONG_IDS.map((id) => (
               <button key={id} type="button" className="btn" aria-pressed={id === song} onClick={() => changeSong(id)}>
                 <span>{SONGS[id].title}</span>
               </button>
@@ -275,7 +283,7 @@ function RoomInner({ song }: { song: SongId }) {
         {st.error && <p role="alert" style={{ color: 'var(--error)' }}>{st.error}</p>}
 
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
-        <div className="room-stage">
+        {ready && <div className="room-stage">
         {/* 듣기 순서 안내: 넓은 화면은 오른쪽(보기) 칸 맨 위, 좁은 화면은 무대 위. 무대를 밀어내지 않는다 */}
         {listenFirst && (
           <div className="room-guide">
@@ -318,8 +326,8 @@ function RoomInner({ song }: { song: SongId }) {
                 ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
                 : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}
           </p>
-          <div className="room-cards">
-            {INSTRUMENTS.map((id) => (
+          <div className="room-cards" style={{ ['--cols' as string]: instruments.length }}>
+            {instruments.map((id) => (
               <InstrumentCard
                 key={id}
                 id={id}
@@ -345,7 +353,7 @@ function RoomInner({ song }: { song: SongId }) {
             <Icon name="chevronDown" size={18} />
           </summary>
           <div className="room-vols">
-            {INSTRUMENTS.map((id) => {
+            {instruments.map((id) => {
               const name = blind && !revealed ? tx(ko`악기 ${blindNums[id]}`, `Instrument ${blindNums[id]}`) : INSTRUMENT_LABEL[id];
               return (
                 <div key={id} className="room-vol">
@@ -414,9 +422,9 @@ function RoomInner({ song }: { song: SongId }) {
           )}
         </div>
         </div>
-        </div>
+        </div>}
       </div>
-      <TransportBar song={song} extra={sectionControls} />
+      {ready && <TransportBar song={song} extra={sectionControls} />}
     </main>
   );
 }

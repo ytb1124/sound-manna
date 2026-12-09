@@ -2,14 +2,49 @@ import { tx } from './i18n';
 
 // 공용 타입. 저장 스키마는 구성안 4.3절(cihall.profile.v1)을 따른다.
 
-export type InstrumentId = 'piano' | 'cajon' | 'trumpet' | 'bass';
-/** 카드·목록 순서(팀 합의: 피아노 · 카혼 · 트럼펫 · 베이스) */
+/**
+ * 악기 id. 곡마다 쓰는 악기가 다르다(config/songs.ts의 instruments).
+ * piano·bass는 곡 1과 곡 2가 함께 쓴다. 나머지는 곡마다 따로 녹음한 스템이다.
+ */
+export type InstrumentId =
+  | 'piano' | 'cajon' | 'trumpet' | 'bass'
+  | 'vocal' | 'elec' | 'drums'
+  | 'leadVocal' | 'backVocal' | 'keyboard';
+
+/** 악기 종류. 소리 내는 방식(타악기 여부 등)은 id가 아니라 종류로 가른다 */
+export type InstrumentKind = 'percussion' | 'keys' | 'string' | 'voice' | 'wind';
+export const INSTRUMENT_KIND: Record<InstrumentId, InstrumentKind> = {
+  piano: 'keys', keyboard: 'keys',
+  cajon: 'percussion', drums: 'percussion',
+  bass: 'string', elec: 'string',
+  trumpet: 'wind',
+  vocal: 'voice', leadVocal: 'voice', backVocal: 'voice',
+};
+export const isPercussion = (id: InstrumentId) => INSTRUMENT_KIND[id] === 'percussion';
+
+/** 전체 악기 목록(로그·프로필 기본값처럼 곡과 상관없이 모두 다룰 때) */
+export const ALL_INSTRUMENTS: InstrumentId[] = [
+  'piano', 'cajon', 'trumpet', 'bass', 'vocal', 'elec', 'drums', 'leadVocal', 'backVocal', 'keyboard',
+];
+/**
+ * 곡 1(생일 축하합니다)의 악기. 카드·목록 순서(팀 합의: 피아노 · 카혼 · 트럼펫 · 베이스).
+ * 처음 설정(보정)과 시작 화면은 곡 1만 쓰므로 이 목록을 쓴다. 곡마다의 목록은 config/songs.ts의 instrumentsOf().
+ */
 export const INSTRUMENTS: InstrumentId[] = ['piano', 'cajon', 'trumpet', 'bass'];
+/** 레인·탐색 보기에서 위에서부터 높은 소리 → 낮은 소리 순서 */
+export const LANE_ORDER: InstrumentId[] = ['leadVocal', 'vocal', 'trumpet', 'backVocal', 'elec', 'piano', 'keyboard', 'bass', 'cajon', 'drums'];
+
 export const INSTRUMENT_LABEL: Record<InstrumentId, string> = {
   get piano() { return tx('피아노', 'Piano'); },
   get cajon() { return tx('카혼', 'Cajon'); },
   get bass() { return tx('베이스', 'Bass'); },
   get trumpet() { return tx('트럼펫', 'Trumpet'); },
+  get vocal() { return tx('보컬', 'Vocals'); },
+  get elec() { return tx('일렉 기타', 'Electric guitar'); },
+  get drums() { return tx('드럼', 'Drums'); },
+  get leadVocal() { return tx('메인 보컬', 'Lead vocals'); },
+  get backVocal() { return tx('코러스', 'Backing vocals'); },
+  get keyboard() { return tx('키보드', 'Keyboard'); },
 };
 /** 짧은 라벨(좁은 화면용) */
 export const INSTRUMENT_SHORT: Record<InstrumentId, string> = {
@@ -17,12 +52,18 @@ export const INSTRUMENT_SHORT: Record<InstrumentId, string> = {
   get cajon() { return tx('카혼', 'Cajon'); },
   get bass() { return tx('베이스', 'Bass'); },
   get trumpet() { return tx('트럼펫', 'Trumpet'); },
+  get vocal() { return tx('보컬', 'Vocals'); },
+  get elec() { return tx('일렉', 'Electric'); },
+  get drums() { return tx('드럼', 'Drums'); },
+  get leadVocal() { return tx('메인 보컬', 'Lead vocals'); },
+  get backVocal() { return tx('코러스', 'Backing'); },
+  get keyboard() { return tx('키보드', 'Keyboard'); },
 };
 
-/** 엔진이 다루는 스템. bassOct = 저음 도움 보조 스템(한 옥타브 위 테이크) */
+/** 엔진이 다루는 스템. bassOct = 저음 도움 보조 스템(한 옥타브 위 테이크, 곡 1에만 있다) */
 export type StemId = InstrumentId | 'bassOct';
 
-export type SongId = 'hbd' | 'song2';
+export type SongId = 'hbd' | 'nemo' | 'morning';
 
 export type DeviceConfig = 'bilateral' | 'unilateral' | 'bimodal' | 'ssd' | 'unknown';
 export type Route = 'direct' | 'speaker' | 'headphones';

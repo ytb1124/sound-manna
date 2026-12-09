@@ -16,7 +16,7 @@ import type {
   ProbeResponseB,
   Reflection,
 } from '../types';
-import { INSTRUMENTS, INSTRUMENT_LABEL } from '../types';
+import { ALL_INSTRUMENTS, INSTRUMENTS, INSTRUMENT_LABEL } from '../types';
 import { getLang, ko, locale, tx } from '../i18n';
 
 // ───────── 기준값 ─────────
@@ -341,7 +341,7 @@ function buildLogFacts(events: LogEvent[]): LogFacts {
   const parts: { lead: string; rest: string }[] = [];
   const topBy = (rec: Record<InstrumentId, number>, sign: 1 | -1): InstrumentId | null => {
     let best: InstrumentId | null = null;
-    for (const i of INSTRUMENTS) {
+    for (const i of ALL_INSTRUMENTS) {
       if (rec[i] * sign > 0 && (best === null || rec[i] * sign > rec[best] * sign)) best = i;
     }
     return best;

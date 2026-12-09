@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { engine, useAnimationFrame, useEngineState } from '../../audio/useEngine';
 import { effectiveInstGain, profileStore } from '../../store/profile';
 import type { InstrumentId, MotionLevel } from '../../types';
-import { INSTRUMENTS, INSTRUMENT_SHORT } from '../../types';
-import { tx } from '../../i18n';
+import { ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT, isPercussion } from '../../types';
+import { ko, tx } from '../../i18n';
 import './viz.css';
 
 export interface VizColors {
@@ -17,11 +17,16 @@ export interface VizColors {
   primary: string;
 }
 
+const LANE_FALLBACK: Record<InstrumentId, string> = {
+  piano: '#7e22ce', cajon: '#c2410c', bass: '#1e3a8a', trumpet: '#a16207',
+  vocal: '#be123c', leadVocal: '#be123c', backVocal: '#0f766e', elec: '#15803d', drums: '#c2410c', keyboard: '#7e22ce',
+};
+
 export function readColors(el: Element): VizColors {
   const cs = getComputedStyle(el);
   const v = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
   return {
-    lane: { piano: v('--lane-piano', '#7e22ce'), cajon: v('--lane-cajon', '#c2410c'), bass: v('--lane-bass', '#1e3a8a'), trumpet: v('--lane-trumpet', '#a16207') },
+    lane: Object.fromEntries(ALL_INSTRUMENTS.map((id) => [id, v(`--lane-${id}`, LANE_FALLBACK[id])])) as Record<InstrumentId, string>,
     soft: v('--surface-soft', '#faf5e8'),
     ink: v('--ink', '#0a0a0a'),
     body: v('--body-strong', '#1a1a1a'),
@@ -73,18 +78,45 @@ const MOTION_K: Record<MotionLevel, number> = { off: 0, calm: 0.35, normal: 0.7,
 const LABEL_W_WIDE = 92;
 const LABEL_W_NARROW = 82;
 
+/**
+ * 악기 표식 모양. 색이 아니라 모양과 이름 글자로도 구분한다(한 곡 안에서 모양이 겹치지 않게 짰다).
+ * 곡 1: 네모(카혼)·세로 타원(베이스)·마름모(피아노)·삼각형(트럼펫)
+ * 곡 2: 동그라미(보컬)·마름모(피아노)·세로 타원(베이스)·위쪽 삼각형(일렉)·네모(드럼)
+ * 곡 3: 동그라미(메인 보컬)·가로 타원(코러스)·십자(키보드)·세로 타원(베이스)·네모(드럼)
+ */
 function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: number, s: number) {
   g.beginPath();
-  if (id === 'cajon') g.rect(x - s, y - s, s * 2, s * 2); // 네모
+  if (isPercussion(id)) g.rect(x - s, y - s, s * 2, s * 2); // 네모
   else if (id === 'bass') g.ellipse(x, y, s * 0.7, s * 1.1, 0, 0, Math.PI * 2); // 세로 타원
-  else if (id === 'piano') {
+  else if (id === 'vocal' || id === 'leadVocal') g.arc(x, y, s, 0, Math.PI * 2); // 동그라미
+  else if (id === 'backVocal') g.ellipse(x, y, s * 1.2, s * 0.65, 0, 0, Math.PI * 2); // 가로 타원
+  else if (id === 'keyboard') {
+    const t = s * 0.38; // 십자
+    g.moveTo(x - t, y - s);
+    g.lineTo(x + t, y - s);
+    g.lineTo(x + t, y - t);
+    g.lineTo(x + s, y - t);
+    g.lineTo(x + s, y + t);
+    g.lineTo(x + t, y + t);
+    g.lineTo(x + t, y + s);
+    g.lineTo(x - t, y + s);
+    g.lineTo(x - t, y + t);
+    g.lineTo(x - s, y + t);
+    g.lineTo(x - s, y - t);
+    g.lineTo(x - t, y - t);
+    g.closePath();
+  } else if (id === 'elec') {
+    g.moveTo(x, y - s); // 위쪽 삼각형
+    g.lineTo(x + s, y + s * 0.8);
+    g.lineTo(x - s, y + s * 0.8);
+    g.closePath();
+  } else if (id === 'piano') {
     g.moveTo(x, y - s); // 마름모
     g.lineTo(x + s, y);
     g.lineTo(x, y + s);
     g.lineTo(x - s, y);
     g.closePath();
-  }
-  else {
+  } else {
     g.moveTo(x - s, y + s * 0.8); // 삼각형
     g.lineTo(x + s, y);
     g.lineTo(x - s, y - s * 0.8);
@@ -103,7 +135,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
   props.current = p;
 
   useEffect(() => {
-    const check = () => setHasPitch(INSTRUMENTS.some((i) => i !== 'cajon' && !!engine.timeline(i)?.pitch));
+    const check = () => setHasPitch(engine.instruments().some((i) => !isPercussion(i) && !!engine.timeline(i)?.pitch));
     check();
   }, [st.songId, st.loading]);
 
@@ -128,7 +160,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
     const prof = profileStore.get();
     const inst = effectiveInstGain(prof, st.songId);
     const k = MOTION_K[motion];
-    const order: InstrumentId[] = ['trumpet', 'piano', 'bass', 'cajon'];
+    const order = engine.laneOrder();
     const laneH = (h - 8) / order.length;
     const showBars = pitchLines;
 
@@ -167,7 +199,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       if (!tl) return;
 
       // 피치 라인 또는 음 길이 막대
-      if (id !== 'cajon' && showBars) {
+      if (!isPercussion(id) && showBars) {
         const pitch = tl.pitch;
         if (pitch) {
           g.beginPath();
@@ -190,7 +222,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
           g.strokeStyle = base;
           g.lineCap = 'round';
           g.lineJoin = 'round';
-          g.lineWidth = (id === 'trumpet' ? 4 : 2.5) * (heavy ? 1.6 : 1);
+          g.lineWidth = (INSTRUMENT_KIND[id] === 'wind' || INSTRUMENT_KIND[id] === 'voice' ? 4 : 2.5) * (heavy ? 1.6 : 1);
           g.globalAlpha = isOn ? 1 : 0.6;
           g.stroke();
           g.globalAlpha = 1;
@@ -203,7 +235,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
             const a = Math.max(labelW, x1);
             const b = Math.min(w, x2);
             if (b <= a) continue;
-            const bh = id === 'trumpet' ? 8 : heavy ? 12 : 6;
+            const bh = INSTRUMENT_KIND[id] === 'wind' || INSTRUMENT_KIND[id] === 'voice' ? 8 : heavy ? 12 : 6;
             g.fillStyle = isOn ? withAlpha(base, 0.55) : withAlpha(col.muted, 0.35);
             g.fillRect(a, cy - bh / 2, b - a, bh);
           }
@@ -223,7 +255,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
         if (isOn && k > 0 && dt <= 0 && dt > -0.4) r *= 1 + k * Math.exp(-(-dt) / 0.12); // 지나가는 순간 커졌다 줄어듦
         r = Math.min(r, maxR);
         let y = cy;
-        if (id === 'cajon') y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
+        if (isPercussion(id)) y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
         g.beginPath();
         g.arc(x, y, r, 0, Math.PI * 2);
         if (isOn) {
@@ -255,7 +287,14 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
 
   useAnimationFrame(draw, true);
 
-  const nullPitch = INSTRUMENTS.every((i) => i === 'cajon' || !engine.timeline(i)?.pitch);
+  const own = engine.instruments();
+  const nullPitch = own.every((i) => isPercussion(i) || !engine.timeline(i)?.pitch);
+  const perc = engine.percussionId();
+  // 곡 1의 기존 문구는 그대로 두고, 다른 곡은 그 곡의 악기 이름으로 새로 만든다
+  const names = engine.laneOrder().map((i) => INSTRUMENT_LABEL[i]).join(', ');
+  const laneLabel = st.songId === 'hbd' || !st.songId
+    ? tx('악기별 줄: 위에서부터 트럼펫, 피아노, 베이스, 카혼. 동그라미는 소리가 나는 순간', 'One row per instrument: from the top, trumpet, piano, bass, cajon. Circles show when a sound plays')
+    : tx(ko`악기별 줄: 위에서부터 ${names}. 동그라미는 소리가 나는 순간`, `One row per instrument: from the top, ${names}. Circles show when a sound plays`);
   return (
     <div className="viz-wrap">
       <div className="viz-canvas-box">
@@ -263,11 +302,12 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
           ref={ref}
           className="viz-canvas"
           role="img"
-          aria-label={tx('악기별 줄: 위에서부터 트럼펫, 피아노, 베이스, 카혼. 동그라미는 소리가 나는 순간', 'One row per instrument: from the top, trumpet, piano, bass, cajon. Circles show when a sound plays')}
+          aria-label={laneLabel}
         />
       </div>
       <div className="viz-legend">
-        <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>
+        {perc === 'cajon' && <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>}
+        {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리(큰북), 위는 높고 날카로운 소리(작은북·심벌)', 'Drums row: lower marks are low, heavy sounds (bass drum); upper marks are high, sharp sounds (snare, cymbals)')}</span>}
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
       {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}

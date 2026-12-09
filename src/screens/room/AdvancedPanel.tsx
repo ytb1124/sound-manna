@@ -5,6 +5,7 @@ import { SyncCard } from '../../components/viz/SyncCard';
 import { Icon } from '../../components/ui/Icon';
 import { updateProfile, useProfile } from '../../store/profile';
 import { logEvent } from '../../store/log';
+import { hasBassOct } from '../../config/songs';
 import type { BassAssist, SongId } from '../../types';
 import { tx } from '../../i18n';
 
@@ -25,10 +26,12 @@ export function AdvancedPanel({
       return { songOverrides: so };
     });
   };
+  // 옥타브 위 베이스 녹음은 곡 1에만 있다. 다른 곡에서는 "높게 겹쳐 듣기"를 보여 주지 않는다
+  const octave = hasBassOct(song);
   const assists: { v: BassAssist; label: string }[] = [
     { v: 'none', label: tx('원래 소리', 'Original sound') },
     { v: 'boost', label: tx('저음 키우기', 'Boost bass') },
-    { v: 'octaveUp', label: tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') },
+    ...(octave ? [{ v: 'octaveUp' as const, label: tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') }] : []),
   ];
 
   return (
@@ -77,11 +80,12 @@ export function AdvancedPanel({
             <h3 style={{ margin: 0 }}>{tx('저음 추가', 'Add bass')}</h3>
             <div className="row" role="group" aria-label={tx('저음 추가', 'Add bass')}>
               {assists.map((a) => (
-                <Chip key={a.v} pressed={profile.bassAssist === a.v} onClick={() => updateProfile({ bassAssist: a.v })}>
+                <Chip key={a.v} pressed={profile.bassAssist === a.v || (!octave && profile.bassAssist === 'octaveUp' && a.v === 'none')} onClick={() => updateProfile({ bassAssist: a.v })}>
                   {a.label}
                 </Chip>
               ))}
             </div>
+            {!octave && <p className="small muted" style={{ margin: 0 }}>{tx('"베이스를 높게 겹쳐 듣기"는 이 곡에는 없어요. 곡 1에서만 쓸 수 있어요.', '"Add bass an octave up" is not available for this song. It works only in song 1.')}</p>}
           </div>
 
           <div className="row" style={{ gap: 12 }}>

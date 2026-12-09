@@ -56,6 +56,12 @@
   --lane-cajon: #c2410c;
   --lane-bass: #1e3a8a;
   --lane-trumpet: #a16207;
+  --lane-vocal: #be123c;
+  --lane-leadVocal: #be123c;
+  --lane-backVocal: #0f766e;
+  --lane-elec: #15803d;
+  --lane-drums: #c2410c;
+  --lane-keyboard: #7e22ce;
 
   /* 0–10 크기 척도 구간(작음·편안함·큼). 숫자 칩은 검은 글자 위 옅은 바탕 */
   --loud-soft: #cfe0f5;
@@ -112,6 +118,12 @@
     --lane-cajon: #fb923c;
     --lane-bass: #93c5fd;
     --lane-trumpet: #facc15;
+    --lane-vocal: #fda4af;
+    --lane-leadVocal: #fda4af;
+    --lane-backVocal: #5eead4;
+    --lane-elec: #86efac;
+    --lane-drums: #fb923c;
+    --lane-keyboard: #d8b4fe;
   --loud-soft-ink: #93b4e0;
   --loud-comfy-ink: #6fd0ad;
   --loud-loud-ink: #ff9a6e;
@@ -146,6 +158,12 @@
   --lane-cajon: #fb923c;
   --lane-bass: #93c5fd;
   --lane-trumpet: #facc15;
+  --lane-vocal: #fda4af;
+  --lane-leadVocal: #fda4af;
+  --lane-backVocal: #5eead4;
+  --lane-elec: #86efac;
+  --lane-drums: #fb923c;
+  --lane-keyboard: #d8b4fe;
   --loud-soft-ink: #93b4e0;
   --loud-comfy-ink: #6fd0ad;
   --loud-loud-ink: #ff9a6e;

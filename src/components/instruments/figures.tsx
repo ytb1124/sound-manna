@@ -2,9 +2,16 @@
 // 포즈는 svg의 data-pose 속성으로 고르고, 변형 크기는 CSS 변수 --fi(0–1)로 정한다.
 import { useId, type ReactNode } from 'react';
 import type { InstrumentId } from '../../types';
+import { BAND_VALID, BandFigureArt, type BandInstrumentId, type BandPose } from './figuresBand';
 import './instruments.css';
 
-export type FigurePose = 'idle' | 'hitCenter' | 'hitEdge' | 'pluck' | 'blow' | 'rest' | 'press';
+// 곡 2·3 연주자(보컬·코러스·드럼·일렉·키보드)의 그림과 움직임은 figuresBand.tsx에 따로 있다.
+export type FigurePose = 'idle' | 'hitCenter' | 'hitEdge' | 'pluck' | 'blow' | 'rest' | 'press' | BandPose;
+
+// 곡 3의 메인 보컬(leadVocal)은 곡 2의 보컬(vocal)과 같은 그림을 쓴다
+const BAND_ART: Partial<Record<InstrumentId, BandInstrumentId>> = {
+  vocal: 'vocal', leadVocal: 'vocal', backVocal: 'backVocal', drums: 'drums', elec: 'elec', keyboard: 'keyboard',
+};
 
 const OUT = '#7a5238'; // 외곽선(따뜻한 갈색)
 const SKIN = '#f4c9a3';
@@ -12,11 +19,13 @@ const SLEEVE = '#f7e6c9';
 const PANTS = '#d9bc92';
 const SHOE = '#8a5a3c';
 
-const VALID: Record<InstrumentId, FigurePose[]> = {
+export const VALID: Record<InstrumentId, FigurePose[]> = {
   piano: ['idle', 'press'],
   cajon: ['idle', 'hitCenter', 'hitEdge'],
   bass: ['idle', 'pluck'],
   trumpet: ['idle', 'blow', 'rest'],
+  ...BAND_VALID,
+  leadVocal: BAND_VALID.vocal,
 };
 
 function Defs({ p }: { p: string }) {
@@ -344,6 +353,7 @@ export function InstrumentFigure({
       {id === 'cajon' && <Cajon p={uid} />}
       {id === 'bass' && <Bass p={uid} />}
       {id === 'trumpet' && <Trumpet p={uid} />}
+      {BAND_ART[id] && <BandFigureArt id={BAND_ART[id]!} pose={shown as BandPose} />}
     </svg>
   );
 }

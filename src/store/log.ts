@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { CardAnswer, InstrumentId, LogEvent, SongId } from '../types';
-import { INSTRUMENTS } from '../types';
+import { ALL_INSTRUMENTS } from '../types';
 import { KEYS, createStore, readJSON, writeJSON } from './storage';
 
 // 이벤트 로그(구성안 5.4절). 기기 안에만 저장한다. 최근 N개만 보관.
@@ -42,9 +42,9 @@ export interface LogSummary {
  * 그리고 같은 곡 위치가 아닌 벽시계 기준으로 센다(추론: 일시정지 중은 제외).
  */
 export function summarizeLog(events: LogEvent[], song?: SongId): LogSummary {
-  const soloSeconds = Object.fromEntries(INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
-  const netGainDb = Object.fromEntries(INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
-  const alternateCount = Object.fromEntries(INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
+  const soloSeconds = Object.fromEntries(ALL_INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
+  const netGainDb = Object.fromEntries(ALL_INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
+  const alternateCount = Object.fromEntries(ALL_INSTRUMENTS.map((i) => [i, 0])) as Record<InstrumentId, number>;
   const cardAnswers: Record<string, CardAnswer[]> = {};
   let playCount = 0;
 

@@ -6,7 +6,8 @@ import { beatSec, SONGS } from '../../config/songs';
 import { readColors, useFitCanvas, type VizColors } from '../../components/viz/Lanes';
 import { Icon } from '../../components/ui/Icon';
 import { logEvent } from '../../store/log';
-import type { InstrumentId, SongId } from '../../types';
+import { INSTRUMENT_LABEL, type InstrumentId, type SongId } from '../../types';
+import { INSTRUMENT_KIND } from '../../types';
 import { ko, tx } from '../../i18n';
 
 const BACK = 1.5; // 띠에 보이는 지난 시간(초)
@@ -18,6 +19,8 @@ const CLOSE_MS = 60;
 export function BeatTap({ song, onSolo }: { song: SongId; onSolo: (id: InstrumentId) => void }) {
   const st = useEngineState();
   const cfg = SONGS[song];
+  // 박자를 잡아 주는 타악기(곡 1 카혼, 곡 2·3 드럼)
+  const perc = cfg.instruments.find((i) => INSTRUMENT_KIND[i] === 'percussion') ?? 'cajon';
   const bs = beatSec(cfg);
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
@@ -80,7 +83,7 @@ export function BeatTap({ song, onSolo }: { song: SongId; onSolo: (id: Instrumen
       const t = cfg.startOffsetSec + k * bs;
       const x = xOf(t);
       const down = ((k % cfg.meter) + cfg.meter) % cfg.meter === 0;
-      g.fillStyle = t < now ? col.muted : col.lane.cajon;
+      g.fillStyle = t < now ? col.muted : col.lane[perc];
       g.beginPath();
       g.arc(x, mid, down ? 11 : 7, 0, Math.PI * 2);
       g.fill();
@@ -168,8 +171,10 @@ export function BeatTap({ song, onSolo }: { song: SongId; onSolo: (id: Instrumen
                 : feel}
           </p>
           <div className="row">
-            <button type="button" className="btn btn-sm" onClick={() => onSolo('cajon')}>
-              {tx('카혼만 켜기 (박자가 더 잘 들려요)', 'Cajon only (beat is easier to hear)')}
+            <button type="button" className="btn btn-sm" onClick={() => onSolo(perc)}>
+              {perc === 'cajon'
+                ? tx('카혼만 켜기 (박자가 더 잘 들려요)', 'Cajon only (beat is easier to hear)')
+                : tx(ko`${INSTRUMENT_LABEL[perc]}만 켜기 (박자가 더 잘 들려요)`, `${INSTRUMENT_LABEL[perc]} only (beat is easier to hear)`)}
             </button>
             {count > 0 && (
               <button type="button" className="btn btn-sm btn-ghost" onClick={reset}>

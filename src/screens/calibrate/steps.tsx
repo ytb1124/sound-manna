@@ -398,7 +398,7 @@ export function Step5({ d, set, range }: StepProps & { range: { min: number; max
       <button
         type="button"
         className="btn"
-        onClick={() => set({ instGainDb: { piano: 0, cajon: 0, bass: 0, trumpet: 0 } })}
+        onClick={() => set({ instGainDb: { ...d.instGainDb, piano: 0, cajon: 0, bass: 0, trumpet: 0 } })}
       >
         <Icon name="refresh" /> {tx('처음 상태로', 'Reset')}
       </button>

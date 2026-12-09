@@ -5,9 +5,9 @@ import { effectiveInstGain, profileStore } from '../../store/profile';
 import { rmsAt } from '../../audio/timeline';
 import { Segmented } from '../ui/controls';
 import type { ExploreView, InstrumentId, ViewMode } from '../../types';
-import { INSTRUMENTS, INSTRUMENT_SHORT } from '../../types';
+import { INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT, isPercussion } from '../../types';
 import { readColors, useFitCanvas, withAlpha, type VizColors } from './Lanes';
-import { tx } from '../../i18n';
+import { ko, tx } from '../../i18n';
 import './viz.css';
 
 export const viewOptions = () => [
@@ -39,7 +39,10 @@ export function Explore({ on, view }: { on: Record<InstrumentId, boolean>; view:
   );
 }
 
-const DASH: Record<InstrumentId, number[]> = { piano: [6, 3, 1, 3], cajon: [], bass: [10, 5], trumpet: [2, 5] };
+const DASH: Record<InstrumentId, number[]> = {
+  piano: [6, 3, 1, 3], cajon: [], bass: [10, 5], trumpet: [2, 5],
+  vocal: [], leadVocal: [], backVocal: [4, 3], elec: [2, 5], drums: [1, 3], keyboard: [6, 3, 1, 3],
+};
 function Legend() {
   const [c, setC] = useState<VizColors | null>(null);
   useEffect(() => {
@@ -47,13 +50,13 @@ function Legend() {
   }, []);
   return (
     <div className="viz-legend" aria-label={tx('악기 색과 선 모양', 'Instrument colors and line styles')}>
-      {INSTRUMENTS.map((id) => (
+      {engine.instruments().map((id) => (
         <span key={id} className="viz-legend-item">
           <span
             className="viz-swatch"
             style={{
               borderTopColor: c?.lane[id] ?? 'currentColor',
-              borderTopStyle: id === 'cajon' ? 'solid' : id === 'bass' ? 'dashed' : 'dotted',
+              borderTopStyle: isPercussion(id) ? 'solid' : id === 'bass' ? 'dashed' : 'dotted',
             }}
           />
           {INSTRUMENT_SHORT[id]}
@@ -64,8 +67,6 @@ function Legend() {
 }
 
 // ───────── 공통: 악기별 줄 ─────────
-/** 위에서부터 높은 악기 → 낮은 악기(레인 보기와 같은 순서) */
-const ROW_ORDER: InstrumentId[] = ['trumpet', 'piano', 'bass', 'cajon'];
 type Split = 'each' | 'all';
 
 function rowLabel(g: CanvasRenderingContext2D, col: VizColors, id: InstrumentId, isOn: boolean, x: number, y: number) {
@@ -140,6 +141,8 @@ function WaveView({ on }: { on: Record<InstrumentId, boolean> }) {
     const pps = w / (BACK + FWD);
     const inst = effectiveInstGain(profileStore.get(), engine.state.songId);
     const each = splitRef.current === 'each';
+    // 위에서부터 높은 악기 → 낮은 악기(레인 보기와 같은 순서)
+    const ROW_ORDER = engine.laneOrder();
     const rowH = each ? h / ROW_ORDER.length : h;
 
     ROW_ORDER.forEach((id, k) => {
@@ -178,7 +181,7 @@ function WaveView({ on }: { on: Record<InstrumentId, boolean> }) {
         g.beginPath();
         pts.forEach((v, i) => (i ? g.lineTo(i * 2, mid - v) : g.moveTo(0, mid - v)));
         g.setLineDash(DASH[id]);
-        g.lineWidth = id === 'trumpet' ? 3 : 2.5;
+        g.lineWidth = INSTRUMENT_KIND[id] === 'wind' || INSTRUMENT_KIND[id] === 'voice' ? 3 : 2.5;
         g.strokeStyle = color;
         g.stroke();
         g.setLineDash([]);
@@ -223,7 +226,12 @@ function WaveView({ on }: { on: Record<InstrumentId, boolean> }) {
           className="viz-canvas"
           role="img"
           aria-label={split === 'each'
-            ? tx('악기마다 한 줄씩 그린 소리 크기 모양. 위에서부터 트럼펫, 피아노, 베이스, 카혼. 두꺼울수록 큰 소리', 'One row per instrument showing loudness: from the top, trumpet, piano, bass, cajon. Thicker means louder')
+            ? (engine.state.songId ?? 'hbd') === 'hbd'
+              ? tx('악기마다 한 줄씩 그린 소리 크기 모양. 위에서부터 트럼펫, 피아노, 베이스, 카혼. 두꺼울수록 큰 소리', 'One row per instrument showing loudness: from the top, trumpet, piano, bass, cajon. Thicker means louder')
+              : (() => {
+                  const names = engine.laneOrder().map((i) => INSTRUMENT_LABEL[i]).join(', ');
+                  return tx(ko`악기마다 한 줄씩 그린 소리 크기 모양. 위에서부터 ${names}. 두꺼울수록 큰 소리`, `One row per instrument showing loudness: from the top, ${names}. Thicker means louder`);
+                })()
             : tx('악기별 소리 크기 곡선. 선이 높을수록 큰 소리', 'Loudness curve for each instrument. A higher line means a louder sound')}
         />
       </div>
@@ -236,13 +244,14 @@ const F0 = 50;
 const F1 = 8000;
 function useSmoothing(value: number) {
   useEffect(() => {
-    const prev = INSTRUMENTS.map((i) => engine.analyser(i)?.smoothingTimeConstant ?? 0.6);
-    INSTRUMENTS.forEach((i) => {
+    const list = engine.instruments();
+    const prev = list.map((i) => engine.analyser(i)?.smoothingTimeConstant ?? 0.6);
+    list.forEach((i) => {
       const a = engine.analyser(i);
       if (a) a.smoothingTimeConstant = value;
     });
     return () => {
-      INSTRUMENTS.forEach((i, k) => {
+      list.forEach((i, k) => {
         const a = engine.analyser(i);
         if (a) a.smoothingTimeConstant = prev[k] > 0.3 ? prev[k] : 0.6;
       });
@@ -295,7 +304,7 @@ function SpectrumView({ on }: { on: Record<InstrumentId, boolean> }) {
     let minDb = -100;
     let maxDb = -30;
     let bins = 0;
-    for (const id of INSTRUMENTS) {
+    for (const id of engine.instruments()) {
       const a = engine.analyser(id);
       if (!a) continue;
       bins = a.frequencyBinCount;
@@ -337,7 +346,7 @@ function SpectrumView({ on }: { on: Record<InstrumentId, boolean> }) {
       const edges = bandEdges(bins, sr, count);
       const vals = edges.map((e) => {
         let pw = 0;
-        for (const id of INSTRUMENTS) {
+        for (const id of engine.instruments()) {
           const arr = data[id];
           if (arr) pw += Math.pow(10, Math.max(bandMax(arr, e), minDb) / 10);
         }
@@ -368,6 +377,7 @@ function SpectrumView({ on }: { on: Record<InstrumentId, boolean> }) {
     // 악기별: 한 줄에 한 악기, 매끈한 산 모양
     const count = w < 420 ? 40 : 64;
     const edges = bandEdges(bins, sr, count);
+    const ROW_ORDER = engine.laneOrder();
     const rowH = (h - 18) / ROW_ORDER.length;
     ROW_ORDER.forEach((id, k) => {
       const arr = data[id];
@@ -506,7 +516,7 @@ function SgramView() {
       const og = o.getContext('2d');
       if (!og) return;
       const { w, h, dpr } = size.current;
-      const first = engine.analyser('cajon');
+      const first = engine.analyser(engine.instruments()[0]);
       if (!first) return;
       const bins = first.frequencyBinCount;
       const sr = ctx.sampleRate;
@@ -524,7 +534,7 @@ function SgramView() {
       const playing = engine.state.playing;
       if (playing) {
         // 분석기 읽기: 스템마다 링 한 칸, 시각은 분석 창 중심
-        for (const id of INSTRUMENTS) {
+        for (const id of engine.instruments()) {
           const a = engine.analyser(id);
           if (!a) continue;
           let ring = rings.current[id];
@@ -543,7 +553,7 @@ function SgramView() {
         // 지금 들리는 시각(스피커 시각)에 가장 가까운 프레임들
         const target = engine.audibleCtxTime();
         const picks: Float32Array[] = [];
-        for (const id of INSTRUMENTS) {
+        for (const id of engine.instruments()) {
           const ring = rings.current[id];
           if (!ring) continue;
           let best: Slot | null = null;

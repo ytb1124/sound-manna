@@ -1,15 +1,10 @@
 // 확인용 갤러리: 모든 포즈 × 켜짐/꺼짐 × 선택 × 블라인드 × 컴팩트를 정적으로 보여 준다.
 import { InstrumentCard } from './InstrumentCard';
-import { InstrumentFigure, type FigurePose } from './figures';
-import { INSTRUMENTS, INSTRUMENT_LABEL, type InstrumentId } from '../../types';
+import { InstrumentFigure, VALID } from './figures';
+import { ALL_INSTRUMENTS as INSTRUMENTS, INSTRUMENT_LABEL } from '../../types';
 import './instruments.css';
 
-const POSES: Record<InstrumentId, FigurePose[]> = {
-  piano: ['idle', 'press'],
-  cajon: ['idle', 'hitCenter', 'hitEdge'],
-  bass: ['idle', 'pluck'],
-  trumpet: ['idle', 'blow', 'rest'],
-};
+const POSES = VALID;
 const noop = () => {};
 
 export default function InstrumentGallery() {
