@@ -34,7 +34,7 @@ export function Explore({ on, view }: { on: Record<InstrumentId, boolean>; view:
       {view === 'wave' && <WaveView on={on} />}
       {view === 'spec' && <SpectrumView on={on} />}
       {view === 'sgram' && <SgramView />}
-      <Legend />
+      {view !== 'sgram' && <Legend />}
     </div>
   );
 }

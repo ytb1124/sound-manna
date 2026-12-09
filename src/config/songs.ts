@@ -1,7 +1,7 @@
 // 곡 설정. 실제 녹음은 이 파일의 `url`로 가리킨다(README "실제 음원을 넣는 방법").
 //
 // - 곡마다 쓰는 악기(instruments)와 스템(stems)이 다르다. 곡 1은 piano·cajon·trumpet·bass(+ bassOct),
-//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 leadVocal·backVocal·drums·bass·keyboard.
+//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 vocal(메인 보컬+코러스 합침)·drums·bass·keyboard.
 // - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts). 지금은 모든 곡이 실제 녹음이다.
 // - url을 넣으면 그 파일을 decodeAudioData로 읽는다. 파일은 public/audio/ 에 두고
 //   '/audio/hbd_stem_trumpet.flac' 처럼 /로 시작해 적는다(주소가 /room/hbd처럼 깊어도 같은 파일을 찾도록).
@@ -58,10 +58,10 @@ export const SONGS: Record<SongId, SongConfig> = {
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
     spreadPan: { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6 },
     stems: {
-      piano: { url: '/audio/hbd_stem_piano.flac' },
-      cajon: { url: '/audio/hbd_stem_cajon.flac' },
-      bass: { url: '/audio/hbd_stem_bass.flac' },
-      trumpet: { url: '/audio/hbd_stem_trumpet.flac' },
+      piano: { url: '/audio/hbd_stem_piano.flac', timelineUrl: '/audio/tl_hbd_piano.json' },
+      cajon: { url: '/audio/hbd_stem_cajon.flac', timelineUrl: '/audio/tl_hbd_cajon.json' },
+      bass: { url: '/audio/hbd_stem_bass.flac', timelineUrl: '/audio/tl_hbd_bass.json' },
+      trumpet: { url: '/audio/hbd_stem_trumpet.flac', timelineUrl: '/audio/tl_hbd_trumpet.json' },
       // 따로 녹음한 옥타브 테이크가 아직 없어서, 베이스 녹음을 한 옥타브 올린 임시 파일이다.
       bassOct: { url: '/audio/hbd_stem_bass_oct.flac' },
     },
@@ -97,11 +97,11 @@ export const SONGS: Record<SongId, SongConfig> = {
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
     spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
-      vocal: { url: '/audio/nemo_stem_vocal.flac' },
-      piano: { url: '/audio/nemo_stem_piano.flac' },
-      bass: { url: '/audio/nemo_stem_bass.flac' },
-      elec: { url: '/audio/nemo_stem_elec.flac' },
-      drums: { url: '/audio/nemo_stem_drums.flac' },
+      vocal: { url: '/audio/nemo_stem_vocal.flac', timelineUrl: '/audio/tl_nemo_vocal.json' },
+      piano: { url: '/audio/nemo_stem_piano.flac', timelineUrl: '/audio/tl_nemo_piano.json' },
+      bass: { url: '/audio/nemo_stem_bass.flac', timelineUrl: '/audio/tl_nemo_bass.json' },
+      elec: { url: '/audio/nemo_stem_elec.flac', timelineUrl: '/audio/tl_nemo_elec.json' },
+      drums: { url: '/audio/nemo_stem_drums.flac', timelineUrl: '/audio/tl_nemo_drums.json' },
     },
     // 줄 = 1절 보컬 한 구절. 구절은 마디 첫 박 한 박 앞(못갖춘마디)에서 시작해 두 마디(8박) 이어진다:
     // 보컬 소리 구간이 3.70–7.50, 7.90–11.60, 11.85–16.20, 16.70–19.15초(박 6.9–14.2, 15.0–22.1, 22.5–30.9, 31.8–36.5)이고
@@ -131,14 +131,13 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 128,
     startOffsetSec: -0.0225,
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
-    instruments: ['leadVocal', 'backVocal', 'keyboard', 'bass', 'drums'],
-    spreadPan: { leadVocal: 0, backVocal: 0.4, keyboard: -0.5, bass: 0, drums: 0.3 },
+    instruments: ['vocal', 'keyboard', 'bass', 'drums'],
+    spreadPan: { vocal: 0, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
-      leadVocal: { url: '/audio/morning_stem_leadVocal.flac' },
-      backVocal: { url: '/audio/morning_stem_backVocal.flac' },
-      drums: { url: '/audio/morning_stem_drums.flac' },
-      bass: { url: '/audio/morning_stem_bass.flac' },
-      keyboard: { url: '/audio/morning_stem_keyboard.flac' },
+      vocal: { url: '/audio/morning_stem_vocal.flac', timelineUrl: '/audio/tl_morning_vocal.json' },
+      drums: { url: '/audio/morning_stem_drums.flac', timelineUrl: '/audio/tl_morning_drums.json' },
+      bass: { url: '/audio/morning_stem_bass.flac', timelineUrl: '/audio/tl_morning_bass.json' },
+      keyboard: { url: '/audio/morning_stem_keyboard.flac', timelineUrl: '/audio/tl_morning_keyboard.json' },
     },
     // 줄 = 앞 구절. 메인 보컬 소리 구간이 1.55–4.70, 5.15–10.25, 12.40–15.70, 16.35–17.85초(박 3.4–10.1, 11.0–21.9, 26.4–33.5, 34.9–38.1)이다.
     // 경계는 구절 사이 쉬는 곳에 둔다.

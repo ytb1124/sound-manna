@@ -77,6 +77,11 @@ const AHEAD = 4;
 const MOTION_K: Record<MotionLevel, number> = { off: 0, calm: 0.35, normal: 0.7, vivid: 1.1 };
 const LABEL_W_WIDE = 92;
 const LABEL_W_NARROW = 82;
+/** 드럼 줄 높이는 다른 줄의 이 배수. 위 칸 스네어, 아래 칸 킥 */
+const DRUM_WEIGHT = 2;
+const DRUM_SNARE_Y = 0.42;
+const DRUM_KICK_Y = 0.8;
+const isSnareKind = (k?: string) => k === 'snare' || k === 'slap';
 
 /**
  * 악기 표식 모양. 색이 아니라 모양과 이름 글자로도 구분한다(한 곡 안에서 모양이 겹치지 않게 짰다).
@@ -126,7 +131,11 @@ function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: numb
 
 export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolean; bassEmphasis: boolean; motion: MotionLevel }) {
   // 넓은 화면(무대 | 보기 나란히)에서는 오른쪽 칸이 세로로 넉넉해 레인을 키운다
-  const { ref, size } = useFitCanvas((w) => (window.matchMedia('(min-width: 1024px)').matches ? Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) : w < 520 ? 196 : 184));
+  // 드럼 줄은 킥·스네어 두 칸이라 한 줄보다 높게 잡는다(DRUM_WEIGHT)
+  const { ref, size } = useFitCanvas((w) => {
+    const extra = engine.percussionId() === 'drums' ? 56 : 0;
+    return (window.matchMedia('(min-width: 1024px)').matches ? Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) : w < 520 ? 196 : 184) + extra;
+  });
   const colors = useRef<VizColors | null>(null);
   const frameNo = useRef(0);
   const st = useEngineState();
@@ -161,12 +170,17 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
     const inst = effectiveInstGain(prof, st.songId);
     const k = MOTION_K[motion];
     const order = engine.laneOrder();
-    const laneH = (h - 8) / order.length;
+    const weights = order.map((i) => (i === 'drums' ? DRUM_WEIGHT : 1));
+    const unit = (h - 8) / weights.reduce((a, b) => a + b, 0);
+    const tops: number[] = [];
+    weights.reduce((acc, wt, i) => { tops[i] = acc; return acc + wt * unit; }, 0);
     const showBars = pitchLines;
 
     order.forEach((id, idx) => {
-      const y0 = 4 + idx * laneH;
+      const laneH = weights[idx] * unit;
+      const y0 = 4 + tops[idx];
       const cy = y0 + laneH / 2;
+      const drumRows = id === 'drums'; // 킥·스네어 두 칸
       const isOn = on[id];
       const tl = engine.timeline(id);
       const base = isOn ? col.lane[id] : col.muted;
@@ -181,7 +195,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       }
       // 이름 + 아이콘
       g.fillStyle = base;
-      glyph(g, id, 14, cy, 7);
+      glyph(g, id, 14, drumRows ? y0 + 12 : cy, 7);
       if (isOn) g.fill();
       else {
         g.lineWidth = 2;
@@ -191,8 +205,27 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       g.font = `700 ${w < 420 ? 14 : 15}px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
       g.textBaseline = 'middle';
       g.fillStyle = isOn ? col.body : col.muted;
-      g.fillText(INSTRUMENT_SHORT[id], 28, cy - (isOn ? 0 : 8));
-      if (!isOn) {
+      g.fillText(INSTRUMENT_SHORT[id], 28, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
+      if (drumRows) {
+        // 칸 이름은 이름 칸 안에, 점이 놓이는 높이에 맞춰 쓴다
+        g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
+        g.fillStyle = isOn ? col.body : col.muted;
+        if (isOn) {
+          g.fillText(tx('스네어', 'Snare'), 28, y0 + laneH * DRUM_SNARE_Y);
+          g.fillText(tx('킥', 'Kick'), 28, y0 + laneH * DRUM_KICK_Y);
+        } else g.fillText(tx('꺼짐', 'Off'), 28, y0 + laneH * 0.62);
+        g.strokeStyle = withAlpha(col.hair, 0.5);
+        g.lineWidth = 1;
+        g.setLineDash([2, 4]);
+        g.beginPath();
+        g.moveTo(labelW, y0 + laneH * DRUM_SNARE_Y);
+        g.lineTo(w, y0 + laneH * DRUM_SNARE_Y);
+        g.moveTo(labelW, y0 + laneH * DRUM_KICK_Y);
+        g.lineTo(w, y0 + laneH * DRUM_KICK_Y);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      if (!isOn && !drumRows) {
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
         g.fillText(tx('꺼짐', 'Off'), 28, cy + 10);
       }
@@ -244,7 +277,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
 
       // 온셋 원
       const vol = Math.min(1.3, Math.pow(10, (inst[id] ?? 0) / 20));
-      const maxR = laneH / 2 - 2;
+      const maxR = drumRows ? laneH * 0.17 : laneH / 2 - 2;
       for (const o of tl.onsets) {
         const dt = o.t - t; // + = 앞으로 올 것
         if (dt > AHEAD + 0.2 || dt < -(behind + 0.2)) continue;
@@ -255,7 +288,8 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
         if (isOn && k > 0 && dt <= 0 && dt > -0.4) r *= 1 + k * Math.exp(-(-dt) / 0.12); // 지나가는 순간 커졌다 줄어듦
         r = Math.min(r, maxR);
         let y = cy;
-        if (isPercussion(id)) y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
+        if (drumRows) y = y0 + laneH * (isSnareKind(o.kind) ? DRUM_SNARE_Y : DRUM_KICK_Y);
+        else if (isPercussion(id)) y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
         g.beginPath();
         g.arc(x, y, r, 0, Math.PI * 2);
         if (isOn) {
@@ -307,7 +341,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       </div>
       <div className="viz-legend">
         {perc === 'cajon' && <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>}
-        {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리(큰북), 위는 높고 날카로운 소리(작은북·심벌)', 'Drums row: lower marks are low, heavy sounds (bass drum); upper marks are high, sharp sounds (snare, cymbals)')}</span>}
+        {perc === 'drums' && <span>{tx('드럼 줄: 아래 칸은 킥(큰북), 위 칸은 스네어(작은북). 하이햇·심벌은 표시하지 않아요', 'Drums row: the lower row is the kick (bass drum), the upper row is the snare. Hi-hat and cymbals are not shown')}</span>}
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
       {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}
