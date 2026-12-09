@@ -9,9 +9,8 @@ import './instruments.css';
 // 곡 2·3 연주자(보컬·코러스·드럼·일렉·키보드)의 그림과 움직임은 figuresBand.tsx에 따로 있다.
 export type FigurePose = 'idle' | 'hitCenter' | 'hitEdge' | 'pluck' | 'blow' | 'rest' | 'press' | BandPose;
 
-// 곡 3의 메인 보컬(leadVocal)은 곡 2의 보컬(vocal)과 같은 그림을 쓴다
 const BAND_ART: Partial<Record<InstrumentId, BandInstrumentId>> = {
-  vocal: 'vocal', leadVocal: 'vocal', backVocal: 'backVocal', drums: 'drums', elec: 'elec', keyboard: 'keyboard',
+  vocal: 'vocal', drums: 'drums', elec: 'elec', keyboard: 'keyboard',
 };
 
 const OUT = '#7a5238'; // 외곽선(따뜻한 갈색)
@@ -26,7 +25,6 @@ export const VALID: Record<InstrumentId, FigurePose[]> = {
   bass: ['idle', 'pluck'],
   trumpet: ['idle', 'blow', 'rest'],
   ...BAND_VALID,
-  leadVocal: BAND_VALID.vocal,
 };
 
 function Defs({ p }: { p: string }) {

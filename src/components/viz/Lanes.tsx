@@ -19,7 +19,7 @@ export interface VizColors {
 
 const LANE_FALLBACK: Record<InstrumentId, string> = {
   piano: '#7e22ce', cajon: '#c2410c', bass: '#1e3a8a', trumpet: '#a16207',
-  vocal: '#be123c', leadVocal: '#be123c', backVocal: '#0f766e', elec: '#15803d', drums: '#c2410c', keyboard: '#7e22ce',
+  vocal: '#be123c', elec: '#15803d', drums: '#c2410c', keyboard: '#7e22ce',
 };
 
 export function readColors(el: Element): VizColors {
@@ -87,14 +87,13 @@ const isSnareKind = (k?: string) => k === 'snare' || k === 'slap';
  * 악기 표식 모양. 색이 아니라 모양과 이름 글자로도 구분한다(한 곡 안에서 모양이 겹치지 않게 짰다).
  * 곡 1: 네모(카혼)·세로 타원(베이스)·마름모(피아노)·삼각형(트럼펫)
  * 곡 2: 동그라미(보컬)·마름모(피아노)·세로 타원(베이스)·위쪽 삼각형(일렉)·네모(드럼)
- * 곡 3: 동그라미(메인 보컬)·가로 타원(코러스)·십자(키보드)·세로 타원(베이스)·네모(드럼)
+ * 곡 3: 동그라미(보컬)·십자(키보드)·세로 타원(베이스)·네모(드럼)
  */
 function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: number, s: number) {
   g.beginPath();
   if (isPercussion(id)) g.rect(x - s, y - s, s * 2, s * 2); // 네모
   else if (id === 'bass') g.ellipse(x, y, s * 0.7, s * 1.1, 0, 0, Math.PI * 2); // 세로 타원
-  else if (id === 'vocal' || id === 'leadVocal') g.arc(x, y, s, 0, Math.PI * 2); // 동그라미
-  else if (id === 'backVocal') g.ellipse(x, y, s * 1.2, s * 0.65, 0, 0, Math.PI * 2); // 가로 타원
+  else if (id === 'vocal') g.arc(x, y, s, 0, Math.PI * 2); // 동그라미
   else if (id === 'keyboard') {
     const t = s * 0.38; // 십자
     g.moveTo(x - t, y - s);

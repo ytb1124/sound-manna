@@ -16,7 +16,7 @@ export const DEFAULT_PROFILE: Profile = {
   eqLowDb: 0,
   eqMidDb: 0,
   eqMidHz: 1700,
-  instGainDb: { piano: 0, cajon: 0, bass: 0, trumpet: 0, vocal: 0, elec: 0, drums: 0, leadVocal: 0, backVocal: 0, keyboard: 0 },
+  instGainDb: { piano: 0, cajon: 0, bass: 0, trumpet: 0, vocal: 0, elec: 0, drums: 0, keyboard: 0 },
   allowPlus12: false,
   bassAssist: 'none',
   bassVizEmphasis: false,

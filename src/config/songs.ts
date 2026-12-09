@@ -135,7 +135,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     // 마디 선이 파일 맨 앞보다 아주 조금 앞이라 첫 박이 −0.0225초다(마디 선 기준은 이 값, 드럼 첫 소리는 박 4).
     // 키보드는 0.2초, 보컬은 1.6초, 드럼은 1.86초, 베이스는 32.3초(박 69)에 들어온다.
     bpm: 128,
-    startOffsetSec: -0.0225,
+    startOffsetSec: -0.0105, // 실제 드럼 첫 타격을 재어 -0.0225에서 고침(박 격자와 소리 어긋남 ≈ 12ms)
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     figure: { bass: 'elecBass' },

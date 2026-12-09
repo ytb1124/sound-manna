@@ -9,7 +9,7 @@ import { tx } from './i18n';
 export type InstrumentId =
   | 'piano' | 'cajon' | 'trumpet' | 'bass'
   | 'vocal' | 'elec' | 'drums'
-  | 'leadVocal' | 'backVocal' | 'keyboard';
+  | 'keyboard';
 
 /** 악기 종류. 소리 내는 방식(타악기 여부 등)은 id가 아니라 종류로 가른다 */
 export type InstrumentKind = 'percussion' | 'keys' | 'string' | 'voice' | 'wind';
@@ -18,13 +18,13 @@ export const INSTRUMENT_KIND: Record<InstrumentId, InstrumentKind> = {
   cajon: 'percussion', drums: 'percussion',
   bass: 'string', elec: 'string',
   trumpet: 'wind',
-  vocal: 'voice', leadVocal: 'voice', backVocal: 'voice',
+  vocal: 'voice',
 };
 export const isPercussion = (id: InstrumentId) => INSTRUMENT_KIND[id] === 'percussion';
 
 /** 전체 악기 목록(로그·프로필 기본값처럼 곡과 상관없이 모두 다룰 때) */
 export const ALL_INSTRUMENTS: InstrumentId[] = [
-  'piano', 'cajon', 'trumpet', 'bass', 'vocal', 'elec', 'drums', 'leadVocal', 'backVocal', 'keyboard',
+  'piano', 'cajon', 'trumpet', 'bass', 'vocal', 'elec', 'drums', 'keyboard',
 ];
 /**
  * 곡 1(생일 축하합니다)의 악기. 카드·목록 순서(팀 합의: 피아노 · 카혼 · 트럼펫 · 베이스).
@@ -32,7 +32,7 @@ export const ALL_INSTRUMENTS: InstrumentId[] = [
  */
 export const INSTRUMENTS: InstrumentId[] = ['piano', 'cajon', 'trumpet', 'bass'];
 /** 레인·탐색 보기에서 위에서부터 높은 소리 → 낮은 소리 순서 */
-export const LANE_ORDER: InstrumentId[] = ['leadVocal', 'vocal', 'trumpet', 'backVocal', 'elec', 'piano', 'keyboard', 'bass', 'cajon', 'drums'];
+export const LANE_ORDER: InstrumentId[] = ['vocal', 'trumpet', 'elec', 'piano', 'keyboard', 'bass', 'cajon', 'drums'];
 
 export const INSTRUMENT_LABEL: Record<InstrumentId, string> = {
   get piano() { return tx('피아노', 'Piano'); },
@@ -42,8 +42,6 @@ export const INSTRUMENT_LABEL: Record<InstrumentId, string> = {
   get vocal() { return tx('보컬', 'Vocals'); },
   get elec() { return tx('일렉 기타', 'Electric guitar'); },
   get drums() { return tx('드럼', 'Drums'); },
-  get leadVocal() { return tx('메인 보컬', 'Lead vocals'); },
-  get backVocal() { return tx('코러스', 'Backing vocals'); },
   get keyboard() { return tx('키보드', 'Keyboard'); },
 };
 /** 짧은 라벨(좁은 화면용) */
@@ -55,8 +53,6 @@ export const INSTRUMENT_SHORT: Record<InstrumentId, string> = {
   get vocal() { return tx('보컬', 'Vocals'); },
   get elec() { return tx('일렉', 'Electric'); },
   get drums() { return tx('드럼', 'Drums'); },
-  get leadVocal() { return tx('메인 보컬', 'Lead vocals'); },
-  get backVocal() { return tx('코러스', 'Backing'); },
   get keyboard() { return tx('키보드', 'Keyboard'); },
 };
 

@@ -57,8 +57,6 @@
   --lane-bass: #1e3a8a;
   --lane-trumpet: #a16207;
   --lane-vocal: #be123c;
-  --lane-leadVocal: #be123c;
-  --lane-backVocal: #0f766e;
   --lane-elec: #15803d;
   --lane-drums: #c2410c;
   --lane-keyboard: #7e22ce;
@@ -119,8 +117,6 @@
     --lane-bass: #93c5fd;
     --lane-trumpet: #facc15;
     --lane-vocal: #fda4af;
-    --lane-leadVocal: #fda4af;
-    --lane-backVocal: #5eead4;
     --lane-elec: #86efac;
     --lane-drums: #fb923c;
     --lane-keyboard: #d8b4fe;
@@ -159,8 +155,6 @@
   --lane-bass: #93c5fd;
   --lane-trumpet: #facc15;
   --lane-vocal: #fda4af;
-  --lane-leadVocal: #fda4af;
-  --lane-backVocal: #5eead4;
   --lane-elec: #86efac;
   --lane-drums: #fb923c;
   --lane-keyboard: #d8b4fe;

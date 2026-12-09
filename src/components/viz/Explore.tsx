@@ -41,7 +41,7 @@ export function Explore({ on, view }: { on: Record<InstrumentId, boolean>; view:
 
 const DASH: Record<InstrumentId, number[]> = {
   piano: [6, 3, 1, 3], cajon: [], bass: [10, 5], trumpet: [2, 5],
-  vocal: [], leadVocal: [], backVocal: [4, 3], elec: [2, 5], drums: [1, 3], keyboard: [6, 3, 1, 3],
+  vocal: [], elec: [2, 5], drums: [1, 3], keyboard: [6, 3, 1, 3],
 };
 function Legend() {
   const [c, setC] = useState<VizColors | null>(null);
