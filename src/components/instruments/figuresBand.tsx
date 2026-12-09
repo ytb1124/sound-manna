@@ -3,8 +3,8 @@
 import { useId, type ReactNode } from 'react';
 import './figuresBand.css';
 
-export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'keyboard';
-export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'press';
+export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'keyboard' | 'elecBass'; // TEMP: replaced by elecBass art
+export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'press' | 'pluck'; // TEMP: replaced by elecBass art
 
 export const BAND_VALID: Record<BandInstrumentId, BandPose[]> = {
   vocal: ['idle', 'sing'],
@@ -12,6 +12,7 @@ export const BAND_VALID: Record<BandInstrumentId, BandPose[]> = {
   drums: ['idle', 'hit'],
   elec: ['idle', 'strum'],
   keyboard: ['idle', 'press'],
+  elecBass: ['idle', 'pluck'], // TEMP: replaced by elecBass art
 };
 
 const OUT = '#7a5238'; // 외곽선(figures.tsx와 같은 갈색)
@@ -443,6 +444,7 @@ export function BandFigureArt({ id, pose }: { id: BandInstrumentId; pose: BandPo
     case 'drums': art = <Drums p={p} pose={shown} />; break;
     case 'elec': art = <Elec p={p} pose={shown} />; break;
     case 'keyboard': art = <Keyboard p={p} pose={shown} />; break;
+    case 'elecBass': art = <Elec p={p} pose={shown === 'pluck' ? 'strum' : 'idle'} />; break; // TEMP: replaced by elecBass art
   }
   return (
     <g data-band={id} data-band-pose={shown}>

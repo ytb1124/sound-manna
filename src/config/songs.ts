@@ -13,6 +13,9 @@
 import { tx } from '../i18n';
 import type { InstrumentId, SongId, StemId } from '../types';
 
+/** 곡마다 달리 쓰는 연주자 그림. 없으면 악기 기본 그림(베이스 = 콘트라베이스) */
+export type FigureKey = 'elecBass';
+
 export interface StemSource {
   url: string | null;
   timelineUrl?: string | null;
@@ -30,6 +33,8 @@ export interface SongConfig {
   placeholderDurationSec: number;
   /** 이 곡의 악기(카드·목록 순서). 스템은 악기마다 하나씩 있어야 한다 */
   instruments: InstrumentId[];
+  /** 악기 기본 그림 대신 쓸 그림(예: 곡 2·3의 베이스는 일렉 베이스) */
+  figure?: Partial<Record<InstrumentId, FigureKey>>;
   /** 좌우 펼침(설정에서 켰을 때)에서 악기 위치(−1 왼쪽 … 1 오른쪽). 없으면 가운데 */
   spreadPan: Partial<Record<InstrumentId, number>>;
   /** bassOct(저음 도움용 옥타브 위 테이크)는 곡 1에만 있다 */
@@ -95,6 +100,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: 0.0894,
     placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
+    figure: { bass: 'elecBass' },
     spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
       vocal: { url: '/audio/nemo_stem_vocal.flac' },
@@ -132,6 +138,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: -0.0225,
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['leadVocal', 'backVocal', 'keyboard', 'bass', 'drums'],
+    figure: { bass: 'elecBass' },
     spreadPan: { leadVocal: 0, backVocal: 0.4, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
       leadVocal: { url: '/audio/morning_stem_leadVocal.flac' },

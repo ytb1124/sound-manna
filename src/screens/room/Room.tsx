@@ -353,6 +353,7 @@ function RoomInner({ song }: { song: SongId }) {
               <InstrumentCard
                 key={id}
                 id={id}
+                figure={SONGS[song].figure?.[id]}
                 on={st.on[id]}
                 selected={st.solo === id}
                 mode={mode}

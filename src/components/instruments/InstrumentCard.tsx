@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { INSTRUMENT_KIND, INSTRUMENT_LABEL, type InstrumentId, type MotionLevel, type RoomMode } from '../../types';
 import { InstrumentFigure, type FigurePose } from './figures';
 import { getLang, ko, tx } from '../../i18n';
+import type { FigureKey } from '../../config/songs';
 import { dbToLevel, loudnessWord, loudnessZone } from '../../config/loudness';
 import './instruments.css';
 
@@ -19,6 +20,8 @@ export interface InstrumentCardProps {
   blindNumber?: number;
   revealed?: boolean;
   compact?: boolean;
+  /** 곡이 정한 다른 연주자 그림(예: 일렉 베이스) */
+  figure?: FigureKey;
   /** 있으면 카드 아래에 크기 조절 줄을 붙인다(누르는 영역과 분리) */
   volume?: VolumeProps;
   onPress: () => void;
@@ -232,7 +235,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
         {hidden ? (
           <span className={'inst-blind-num' + (on ? '' : ' is-off')}>{blindNumber}</span>
         ) : (
-          <InstrumentFigure id={id} on={on} pose={figPose} />
+          <InstrumentFigure id={id} on={on} pose={figPose} figure={p.figure} />
         )}
       </span>
       {/* 이름표: 보통 카드에서는 display: contents라 모양이 그대로고, 합주실 무대에서만 한 장의 이름표가 된다 */}
