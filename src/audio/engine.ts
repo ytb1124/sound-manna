@@ -9,7 +9,7 @@ import { createStore } from '../store/storage';
 import type { InstrumentId, PlaceholderShape, Profile, SectionDef, SongId, StemId } from '../types';
 import { ALL_INSTRUMENTS, INSTRUMENT_KIND, LANE_ORDER } from '../types';
 import { placeholderOnsets, renderStem } from './placeholder';
-import { analyzeBuffer, fetchTimeline, rmsAt, type Timeline } from './timeline';
+import { analyzeBuffer, fetchTimeline, fillRing, rmsAt, type Timeline } from './timeline';
 import { Vocoder, type VocoderOptions } from './vocoder';
 
 /** 오디오 노드를 만들어 두는 스템 전체. 곡마다 실제로 쓰는 스템은 activeStems()다 */
@@ -453,6 +453,7 @@ class AudioEngine {
           const ext = await fetchTimeline(src.timelineUrl);
           if (ext) tl = { ...tl, ...Object.fromEntries(Object.entries(ext).filter(([, v]) => v != null)) } as Timeline;
         }
+        if (!perc) fillRing(tl); // JSON에 d가 없으면 RMS로 어림한다
         timelines[sid] = tl;
         sources[sid] = 'file';
       } else {
@@ -461,7 +462,9 @@ class AudioEngine {
         const buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
         buf.copyToChannel(data, 0);
         buffers[sid] = buf;
-        timelines[sid] = analyzeBuffer(data, ctx.sampleRate, placeholderOnsets(sid, song, shape));
+        const ptl = analyzeBuffer(data, ctx.sampleRate, placeholderOnsets(sid, song, shape));
+        if (INSTRUMENT_KIND[sid as InstrumentId] !== 'percussion') fillRing(ptl);
+        timelines[sid] = ptl;
         sources[sid] = 'placeholder';
       }
       done++;

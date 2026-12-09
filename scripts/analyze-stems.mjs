@@ -9,7 +9,8 @@
 //  3. 피크 고르기: 주변 ±40 ms에서 가장 크고, 주변 평균+문턱보다 크며, 앞 온셋과 최소 간격(박자 기준)을 두는 것만 남긴다.
 //     가까운 둘은 더 큰 쪽만 남긴다 → 한 음이 두 번 찍히는 것을 막는다.
 //  4. 시각은 상승이 시작되는 곳(피크의 35%)으로 당긴다. 타악기는 파형에서 첫 큰 표본까지 한 번 더 당긴다.
-//  5. 드럼은 킥(40–120 Hz 낮은 대역)과 스네어(150–500 Hz + 1.5–5 kHz)를 따로 찾는다. 하이햇·심벌은 넣지 않는다.
+//  5. 타악기가 아닌 스템은 온셋마다 여음 길이 d(초)도 쓴다(addRing: 대역 엔벨로프가 시작 최대치보다 22 dB 아래로 내려가거나 다음 온셋까지, 최대 4초).
+//  6. 드럼은 킥(40–120 Hz 낮은 대역)과 스네어(150–500 Hz + 1.5–5 kHz)를 따로 찾는다. 하이햇·심벌은 넣지 않는다.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -165,6 +166,28 @@ function snapToAttack(x, t) {
   return t;
 }
 
+/**
+ * 여음(울림) 길이 d(초): 대역 안 엔벨로프가 시작 순간의 최대치보다 RING_DB 아래로 40 ms 넘게 내려가는 곳까지,
+ * 또는 같은 스템의 다음 온셋까지(먼저 오는 쪽). 최대 RING_MAX초. 타악기(카혼·드럼)에는 쓰지 않는다.
+ */
+const RING_DB = 22, RING_MAX = 4, RING_MIN = 0.08;
+function addRing(x, K, onsets) {
+  const env = energyDb(bandpass(x, K.bands[0][0], K.bands[K.bands.length - 1][1]), 20);
+  const n = env.length;
+  onsets.forEach((o, i) => {
+    const f0 = Math.max(0, Math.round(o.t * FR));
+    let pk = -200;
+    for (let f = f0; f < Math.min(n, f0 + 40); f++) pk = Math.max(pk, env[f]); // 시작 뒤 80 ms 안의 최대
+    const next = i + 1 < onsets.length ? onsets[i + 1].t : Infinity;
+    const lim = Math.min(o.t + RING_MAX, next);
+    let end = lim, below = 0;
+    for (let f = f0; f < n && f / FR < lim; f++) {
+      if (env[f] < pk - RING_DB) { if (++below >= 20) { end = Math.min(lim, (f - 19) / FR); break; } } else below = 0;
+    }
+    o.d = Math.max(RING_MIN, end - o.t);
+  });
+}
+
 function detectMelodic(x, kindName, beat) {
   const K = KINDS[kindName];
   const bands = K.bands.map(([lo, hi]) => energyDb(bandpass(x, lo, hi), K.win));
@@ -175,6 +198,11 @@ function detectMelodic(x, kindName, beat) {
   return pk
     .filter((o) => levelAt(fullDb, o.foot, 60) > top - (K.gate ?? 45))
     .map((o) => ({ t: frameSec(o.foot), strength: strengthOf(fullDb, o.foot) }));
+}
+function detectRinging(x, kindName, beat) {
+  const on = detectMelodic(x, kindName, beat);
+  addRing(x, KINDS[kindName], on);
+  return on;
 }
 
 /** 카혼 쿵/탁 나누기: 시작 뒤 40 ms의 0 지남 횟수(src/audio/timeline.ts classifyHits와 같은 기준) */
@@ -225,7 +253,7 @@ function detectDrums(x, beat) {
 function detect(x, kind, beat) {
   if (kind === 'drums') return detectDrums(x, beat);
   if (kind === 'cajon') return detectCajon(x, beat);
-  return detectMelodic(x, kind, beat);
+  return detectRinging(x, kind, beat);
 }
 
 // ───────── 확인(박 격자 대비 오차) ─────────
@@ -254,7 +282,7 @@ for (const id of ids.length ? ids : Object.keys(SONGS)) {
     for (const o of onsets) if (o.kind) kinds[o.kind] = (kinds[o.kind] ?? 0) + 1;
     console.log(`${id}/${stem}`, JSON.stringify(st), Object.keys(kinds).length ? JSON.stringify(kinds) : '');
     if (check) continue;
-    const out = { hop: 0.01, onsets: onsets.map((o) => ({ t: +o.t.toFixed(3), strength: +o.strength.toFixed(2), ...(o.kind ? { kind: o.kind } : {}) })) };
+    const out = { hop: 0.01, onsets: onsets.map((o) => ({ t: +o.t.toFixed(3), strength: +o.strength.toFixed(2), ...(o.kind ? { kind: o.kind } : {}), ...(o.d != null ? { d: +o.d.toFixed(2) } : {}) })) };
     fs.writeFileSync(path.join(AUDIO, `tl_${id}_${stem}.json`), JSON.stringify(out));
   }
 }

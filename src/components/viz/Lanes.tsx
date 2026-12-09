@@ -4,6 +4,7 @@ import { engine, useAnimationFrame, useEngineState } from '../../audio/useEngine
 import { effectiveInstGain, profileStore } from '../../store/profile';
 import type { InstrumentId, MotionLevel } from '../../types';
 import { ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT, isPercussion } from '../../types';
+import { DEFAULT_RING } from '../../audio/timeline';
 import { ko, tx } from '../../i18n';
 import './viz.css';
 
@@ -83,49 +84,10 @@ const DRUM_SNARE_Y = 0.42;
 const DRUM_KICK_Y = 0.8;
 const isSnareKind = (k?: string) => k === 'snare' || k === 'slap';
 
-/**
- * 악기 표식 모양. 색이 아니라 모양과 이름 글자로도 구분한다(한 곡 안에서 모양이 겹치지 않게 짰다).
- * 곡 1: 네모(카혼)·세로 타원(베이스)·마름모(피아노)·삼각형(트럼펫)
- * 곡 2: 동그라미(보컬)·마름모(피아노)·세로 타원(베이스)·위쪽 삼각형(일렉)·네모(드럼)
- * 곡 3: 동그라미(보컬)·십자(키보드)·세로 타원(베이스)·네모(드럼)
- */
-function glyph(g: CanvasRenderingContext2D, id: InstrumentId, x: number, y: number, s: number) {
+/** 줄 이름 옆 표식: 악보 위 점과 같은 동그라미 하나만 쓴다(악기는 이름 글자와 줄 위치로 구분한다) */
+function glyph(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.beginPath();
-  if (isPercussion(id)) g.rect(x - s, y - s, s * 2, s * 2); // 네모
-  else if (id === 'bass') g.ellipse(x, y, s * 0.7, s * 1.1, 0, 0, Math.PI * 2); // 세로 타원
-  else if (id === 'vocal') g.arc(x, y, s, 0, Math.PI * 2); // 동그라미
-  else if (id === 'keyboard') {
-    const t = s * 0.38; // 십자
-    g.moveTo(x - t, y - s);
-    g.lineTo(x + t, y - s);
-    g.lineTo(x + t, y - t);
-    g.lineTo(x + s, y - t);
-    g.lineTo(x + s, y + t);
-    g.lineTo(x + t, y + t);
-    g.lineTo(x + t, y + s);
-    g.lineTo(x - t, y + s);
-    g.lineTo(x - t, y + t);
-    g.lineTo(x - s, y + t);
-    g.lineTo(x - s, y - t);
-    g.lineTo(x - t, y - t);
-    g.closePath();
-  } else if (id === 'elec') {
-    g.moveTo(x, y - s); // 위쪽 삼각형
-    g.lineTo(x + s, y + s * 0.8);
-    g.lineTo(x - s, y + s * 0.8);
-    g.closePath();
-  } else if (id === 'piano') {
-    g.moveTo(x, y - s); // 마름모
-    g.lineTo(x + s, y);
-    g.lineTo(x, y + s);
-    g.lineTo(x - s, y);
-    g.closePath();
-  } else {
-    g.moveTo(x - s, y + s * 0.8); // 삼각형
-    g.lineTo(x + s, y);
-    g.lineTo(x - s, y - s * 0.8);
-    g.closePath();
-  }
+  g.arc(x, y, s, 0, Math.PI * 2);
 }
 
 export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolean; bassEmphasis: boolean; motion: MotionLevel }) {
@@ -194,7 +156,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       }
       // 이름 + 아이콘
       g.fillStyle = base;
-      glyph(g, id, 14, drumRows ? y0 + 12 : cy, 7);
+      glyph(g, 14, drumRows ? y0 + 12 : cy, 7);
       if (isOn) g.fill();
       else {
         g.lineWidth = 2;
@@ -277,11 +239,13 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       // 온셋 원
       const vol = Math.min(1.3, Math.pow(10, (inst[id] ?? 0) / 20));
       const maxR = drumRows ? laneH * 0.17 : laneH / 2 - 2;
+      const ringing = !isPercussion(id); // 음높이 있는 악기는 점 뒤에 여음 꼬리를 그린다
       for (const o of tl.onsets) {
         const dt = o.t - t; // + = 앞으로 올 것
-        if (dt > AHEAD + 0.2 || dt < -(behind + 0.2)) continue;
+        const ring = ringing ? Math.min(o.d ?? DEFAULT_RING, 4) : 0;
+        if (dt > AHEAD + 0.2 || dt + ring < -(behind + 0.2)) continue;
         const x = px + dt * pps;
-        if (x < labelW - 4) continue;
+        if (x < labelW - 4 && x + ring * pps < labelW) continue;
         const power = Math.min(1, o.strength * (isOn ? vol : 0.6));
         let r = w < 520 ? 3 + power * 6 : 4 + power * 8; // 번잡하지 않게(Fourney 지침)
         if (isOn && k > 0 && dt <= 0 && dt > -0.4) r *= 1 + k * Math.exp(-(-dt) / 0.12); // 지나가는 순간 커졌다 줄어듦
@@ -289,6 +253,30 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
         let y = cy;
         if (drumRows) y = y0 + laneH * (isSnareKind(o.kind) ? DRUM_SNARE_Y : DRUM_KICK_Y);
         else if (isPercussion(id)) y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
+        if (ring > 0) {
+          // 여음 꼬리: 점에서 오른쪽으로, 울리는 시간만큼. 갈수록 가늘고 옅어진다. 이름 칸은 가리지 않게 자른다
+          const len = ring * pps;
+          const th = Math.max(1.5, r * 0.6);
+          g.save();
+          g.beginPath();
+          g.rect(labelW, y0 + 2, w - labelW, laneH - 4);
+          g.clip();
+          const grad = g.createLinearGradient(x, 0, x + len, 0);
+          const c0 = isOn ? base : col.muted;
+          const a0 = isOn ? 0.35 + 0.4 * power : 0.4;
+          grad.addColorStop(0, withAlpha(c0, a0));
+          grad.addColorStop(1, withAlpha(c0, 0.04));
+          g.fillStyle = grad;
+          g.beginPath();
+          g.moveTo(x, y - th);
+          g.lineTo(x + len, y - 0.7);
+          g.lineTo(x + len, y + 0.7);
+          g.lineTo(x, y + th);
+          g.closePath();
+          g.fill();
+          g.restore();
+        }
+        if (x < labelW - 4) continue;
         g.beginPath();
         g.arc(x, y, r, 0, Math.PI * 2);
         if (isOn) {
