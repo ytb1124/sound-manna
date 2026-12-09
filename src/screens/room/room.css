@@ -302,14 +302,18 @@
 @container roompage (min-width: 1204px) {
   .room-theater { --th-pad-x: 6%; padding-top: 62px; padding-bottom: 50px; }
   .room-theater .inst-art .inst-fig { max-width: clamp(96px, 14vh, 150px); margin-inline: auto; }
-  .room-theater .inst-plate { padding: 4px 10px 5px; max-width: 100%; }
+  .room-theater .inst-plate { padding: 4px 6px 5px; max-width: 100%; }
   .room-theater .inst-name { font-size: 17px; word-break: keep-all; }
   .room-theater .inst-state { font-size: 16px; }
 }
 /* 키 낮은 가로 화면의 작은 두 칸: 칸이 좁으므로 연주자 줄은 한 줄 그대로 두고 글자만 작은 칸 크기로 */
 @media (max-height: 559px) {
   @container roompage (min-width: 600px) and (max-width: 919px) {
-    .room-theater .inst-name { font-size: 14px; }
+    .room-page .room-modeseg { display: grid; grid-template-columns: 1fr 1fr 1.35fr; width: 100%; }
+    .room-page .room-modeseg button { padding: 0 6px; gap: 4px; font-size: 14px; }
+    .room-page .room-modeseg button svg { display: none; }
+    .room-page .room-modeseg .room-all[aria-pressed='true'] svg { display: block; flex: none; width: 16px; height: 16px; }
+    .room-theater .inst-name { font-size: 14px; overflow-wrap: anywhere; word-break: normal; }
     .room-theater .inst-state { font-size: 14px; gap: 2px; }
     .room-theater .inst-state svg { width: 14px; height: 14px; }
     .room-theater .inst-plate { padding: 3px 4px 4px; }
