@@ -1,0 +1,21 @@
+/* 밴드 연주자 일러스트(figuresBand.tsx) 움직임. 크기는 부모 svg의 --fi(0–1)를 따른다. 없으면 1. */
+.b-bob, .b-snd, .b-imp {
+  transform-box: view-box;
+  transition: transform 70ms ease-out, opacity 70ms ease-out;
+}
+.b-bob { transform-origin: 100px 130px; }
+
+/* 노래: 몸이 마이크 쪽으로 살짝 기운다 */
+.b-bob.b-vocal-sing { transform: rotate(calc(var(--fi, 1) * 3deg)) translateY(calc(var(--fi, 1) * -1px)); }
+.b-bob.b-backVocal-sing { transform: rotate(calc(var(--fi, 1) * 3.5deg)); }
+/* 드럼·피아노류: 몸이 박자에 맞춰 들썩 */
+.b-bob.b-drums-hit { transform: translateY(calc(var(--fi, 1) * 3px)); }
+.b-bob.b-elec-strum { transform: translateX(calc(var(--fi, 1) * -2px)); }
+.b-bob.b-keyboard-press { transform: translate(calc(var(--fi, 1) * -1px), calc(var(--fi, 1) * 2px)); }
+
+.b-snd { opacity: calc(0.45 + var(--fi, 1) * 0.55); }
+.b-imp { opacity: calc(0.35 + var(--fi, 1) * 0.65); transform-origin: 50% 60%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .b-bob, .b-snd, .b-imp { transition: none; }
+}
