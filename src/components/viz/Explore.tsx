@@ -5,7 +5,7 @@ import { effectiveInstGain, profileStore } from '../../store/profile';
 import { rmsAt } from '../../audio/timeline';
 import { Segmented } from '../ui/controls';
 import type { ExploreView, InstrumentId, ViewMode } from '../../types';
-import { INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT, isPercussion } from '../../types';
+import { INSTRUMENT_KIND, INSTRUMENT_LABEL, INSTRUMENT_SHORT } from '../../types';
 import { readColors, useFitCanvas, withAlpha, type VizColors } from './Lanes';
 import { ko, tx } from '../../i18n';
 import './viz.css';
@@ -39,25 +39,18 @@ export function Explore({ on, view }: { on: Record<InstrumentId, boolean>; view:
   );
 }
 
-const DASH: Record<InstrumentId, number[]> = {
-  piano: [6, 3, 1, 3], cajon: [], bass: [10, 5], trumpet: [2, 5],
-  vocal: [], elec: [2, 5], drums: [1, 3], keyboard: [6, 3, 1, 3],
-};
 function Legend() {
   const [c, setC] = useState<VizColors | null>(null);
   useEffect(() => {
     setC(readColors(document.documentElement));
   }, []);
   return (
-    <div className="viz-legend" aria-label={tx('악기 색과 선 모양', 'Instrument colors and line styles')}>
+    <div className="viz-legend" aria-label={tx('악기 이름과 색', 'Instrument names and colors')}>
       {engine.instruments().map((id) => (
         <span key={id} className="viz-legend-item">
           <span
             className="viz-swatch"
-            style={{
-              borderTopColor: c?.lane[id] ?? 'currentColor',
-              borderTopStyle: isPercussion(id) ? 'solid' : id === 'bass' ? 'dashed' : 'dotted',
-            }}
+            style={{ background: c?.lane[id] ?? 'currentColor' }}
           />
           {INSTRUMENT_SHORT[id]}
         </span>
@@ -180,11 +173,9 @@ function WaveView({ on }: { on: Record<InstrumentId, boolean> }) {
       if (!each) {
         g.beginPath();
         pts.forEach((v, i) => (i ? g.lineTo(i * 2, mid - v) : g.moveTo(0, mid - v)));
-        g.setLineDash(DASH[id]);
         g.lineWidth = INSTRUMENT_KIND[id] === 'wind' || INSTRUMENT_KIND[id] === 'voice' ? 3 : 2.5;
         g.strokeStyle = color;
         g.stroke();
-        g.setLineDash([]);
       } else {
         // 가운데 기준선과 줄 구분선
         g.strokeStyle = withAlpha(color, 0.35);
