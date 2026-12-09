@@ -3,14 +3,15 @@
 import { useId, type ReactNode } from 'react';
 import './figuresBand.css';
 
-export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'keyboard';
-export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'press';
+export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'elecBass' | 'keyboard';
+export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'pluck' | 'press';
 
 export const BAND_VALID: Record<BandInstrumentId, BandPose[]> = {
   vocal: ['idle', 'sing'],
   backVocal: ['idle', 'sing'],
   drums: ['idle', 'hit'],
   elec: ['idle', 'strum'],
+  elecBass: ['idle', 'pluck'],
   keyboard: ['idle', 'press'],
 };
 
@@ -368,6 +369,74 @@ function Elec({ p, pose }: { p: string; pose: BandPose }) {
   );
 }
 
+// ───────── 일렉베이스: 긴 목(위로 크게 기욺)·네 줄·P/J 몸통, 손가락으로 뜯는 손 ─────────
+function ElecBass({ p, pose }: { p: string; pose: BandPose }) {
+  const pluck = pose === 'pluck';
+  const body = 'M-24 -8 C-27 -20 -19 -28 -10 -22 C-4 -18 2 -20 8 -27 C18 -32 27 -20 25 -7 C33 3 31 19 19 24 C10 27 0 24 -9 26 C-22 29 -31 19 -24 9 Z';
+  return (
+    <>
+      <Shadow cx={106} rx={72} />
+      <Leg x={86} y={130} h={50} w={14} />
+      <Leg x={112} y={130} h={50} w={14} />
+      <g className={'b-bob b-elecBass-' + pose}>
+        <Torso p={p} x={84} y={70} w={50} h={62} />
+        <Head p={p} cx={110} cy={46} r={19} mouth="smile" />
+        {/* 어깨끈 */}
+        <Rod d="M99 72 Q118 90 134 112" w={3.4} />
+      </g>
+      {/* 베이스(몸통은 오른쪽 아래, 긴 목은 왼쪽 위로 가파르게) */}
+      <g transform="translate(112 134) rotate(24)">
+        {/* 헤드스톡(튜너 네 개가 한쪽에 나란히) */}
+        <path d="M-118 -8 H-100 V6 H-118 Q-122 -1 -118 -8 Z" fill={`url(#${p}-woodD)`} stroke={OUT} strokeWidth="2.6" strokeLinejoin="round" />
+        <g fill="#efe6d2" stroke={OUT} strokeWidth="1.2">
+          <circle cx="-116" cy="-10" r="1.9" /><circle cx="-111" cy="-10" r="1.9" /><circle cx="-106" cy="-10" r="1.9" /><circle cx="-101.5" cy="-10" r="1.9" />
+        </g>
+        {/* 목: 길고 지판이 넓다 */}
+        <rect x="-102" y="-5.5" width="86" height="11" rx="2" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="2.6" />
+        <path d="M-92 -5 V5 M-80 -5 V5 M-69 -5 V5 M-59 -5 V5 M-50 -5 V5 M-42 -5 V5 M-34 -5 V5 M-27 -5 V5" stroke="#efe6d2" strokeOpacity=".7" strokeWidth="1" />
+        <g fill="#efe6d2" stroke={OUT} strokeWidth=".8"><circle cx="-64" cy="0" r="1.4" /><circle cx="-46" cy="0" r="1.4" /></g>
+        {/* 몸통 */}
+        <path d={body} fill={`url(#${p}-woodL)`} stroke={OUT} strokeWidth="3.4" strokeLinejoin="round" />
+        <path d="M-8 -15 C0 -13 10 -13 16 -9 C24 -3 24 13 16 19 C8 23 -4 21 -10 17 C-4 8 -4 -4 -8 -14 Z" fill={`url(#${p}-ebony)`} stroke={OUT} strokeOpacity=".7" strokeWidth="1.6" />
+        {/* P(가운데)·J(브리지 쪽) 픽업 */}
+        <rect x="-4" y="-10" width="6" height="19" rx="1.6" fill="#efe6d2" stroke={OUT} strokeWidth="1.6" />
+        <rect x="8" y="-8" width="5" height="17" rx="1.6" fill="#efe6d2" stroke={OUT} strokeWidth="1.6" />
+        <rect x="17" y="-9" width="5" height="18" rx="1.6" fill={MID} stroke={OUT} strokeWidth="1.6" />
+        <circle cx="12" cy="17" r="2.4" fill="#efe6d2" stroke={OUT} strokeWidth="1.2" />
+        {/* 네 줄 */}
+        <g stroke="#efe6d2" strokeWidth=".9" strokeLinecap="round">
+          {[-3.6, -1.2, 1.2, 3.6].map((y) => <path key={y} d={`M-101 ${y * 0.7} L20 ${y * 1.4}`} />)}
+        </g>
+        <ellipse cx="-15" cy="-16" rx="5" ry="2" fill="#fff" opacity=".4" transform="rotate(-20 -15 -16)" />
+        {/* 케이블 단자 */}
+        <circle cx="4" cy="24.5" r="2.6" fill={MID} stroke={OUT} strokeWidth="1.4" />
+      </g>
+      {/* 케이블(앰프로) */}
+      <path d="M115 158 Q122 188 150 186 T184 178" fill="none" stroke={OUT} strokeOpacity=".6" strokeWidth="2" strokeLinecap="round" />
+      {/* 왼손: 지판 */}
+      <Limb d="M90 88 Q62 90 48 104" />
+      <Hand p={p} x={47} y={105} />
+      {/* 오른손: 손가락으로 뜯기 */}
+      {pluck ? (
+        <>
+          <Limb d="M130 88 Q150 118 120 137" />
+          <Hand p={p} x={119} y={137} />
+          <path d="M112 134 l7 3 M111 139 l8 1" stroke={OUT} strokeWidth="2.4" strokeLinecap="round" />
+          <g className="b-imp" fill="none" stroke={OUT} strokeWidth="2.4" strokeLinecap="round">
+            <path d="M98 128 Q92 140 99 152" />
+            <path d="M90 124 Q82 140 91 156" strokeOpacity=".55" />
+          </g>
+        </>
+      ) : (
+        <>
+          <Limb d="M130 88 Q150 106 122 126" />
+          <Hand p={p} x={121} y={127} />
+        </>
+      )}
+    </>
+  );
+}
+
 // ───────── 키보드(신디사이저): X자 스탠드, 정면 ─────────
 function Keyboard({ p, pose }: { p: string; pose: BandPose }) {
   const press = pose === 'press';
@@ -442,6 +511,7 @@ export function BandFigureArt({ id, pose }: { id: BandInstrumentId; pose: BandPo
     case 'backVocal': art = <BackVocal p={p} pose={shown} />; break;
     case 'drums': art = <Drums p={p} pose={shown} />; break;
     case 'elec': art = <Elec p={p} pose={shown} />; break;
+    case 'elecBass': art = <ElecBass p={p} pose={shown} />; break;
     case 'keyboard': art = <Keyboard p={p} pose={shown} />; break;
   }
   return (
