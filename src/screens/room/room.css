@@ -1,18 +1,33 @@
 .room-head {
   display: grid; align-items: center; gap: 12px 20px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'back title setup';
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title setup';
 }
-.room-head > :first-child { grid-area: back; }
-.room-head h1 { grid-area: title; font-size: 22px; margin: 0; letter-spacing: -0.3px; min-width: 0; }
+.room-head h1 { grid-area: title; font-size: 24px; margin: 0; letter-spacing: -0.3px; min-width: 0; }
 .room-head > :last-child { grid-area: setup; }
-@media (max-width: 599px) {
-  .room-head { grid-template-areas: 'back . setup' 'title title title'; column-gap: 8px; }
+
+/* 곡 고르기: 세 곡을 늘 보여 주는 칸. 지금 곡은 채운 칸 + 체크 + "지금 곡" 글자 */
+.room-songs { display: flex; flex-direction: column; gap: 6px; }
+.room-songs-label { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--body-strong); }
+.room-songs-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.room-song {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-width: 0; text-align: left;
+  min-height: 56px; padding: 8px 12px; font: inherit; cursor: pointer;
+  background: var(--surface-card); color: var(--body-strong); border: 1px solid var(--hairline-strong); border-radius: var(--r-control);
+  box-shadow: 0 2px 0 var(--hairline-strong);
+}
+.room-song:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--hairline-strong); }
+.room-song-no { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.room-song-title { font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+.room-song[aria-current='true'] { background: var(--primary); border-color: var(--primary); box-shadow: none; color: var(--on-primary); }
+.room-song[aria-current='true'] .room-song-no { color: var(--on-primary); }
+@media (max-width: 519px) {
+  .room-songs-list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .room-song { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+  .room-song-title { order: -1; }
 }
 .room-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .room-all { gap: 8px; }
-.room-songlist { display: flex; flex-direction: column; gap: 8px; }
-.room-songlist .btn { justify-content: space-between; }
 .room-viz { min-width: 0; overflow: hidden; }
 .room-see > .room-viz { flex-shrink: 0; }
 .room-viz-pending { min-height: 240px; border: 1px solid var(--hairline-strong); border-radius: var(--r-md); background: var(--surface-soft); }

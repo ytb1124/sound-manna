@@ -72,7 +72,6 @@ function RoomInner({ song }: { song: SongId }) {
   // 듣기 우선 안내를 보일지는 처음 그릴 때 정한다(곡을 받는 팝업이 안내 팝업으로 이어지므로 나중에 바뀌면 팝업이 깜빡인다)
   const [listenFirst, setListenFirst] = useState(() => profile.viz.listenFirst && !openedSongs.has(song));
   const [view, setViewState] = useState<ViewMode>(() => (listenFirstAtStart(profile.viz.listenFirst, song) ? 'off' : profile.viz.defaultView));
-  const [showSwitch, setShowSwitch] = useState(false);
   const [showCalib, setShowCalib] = useState(false);
   const [showRecalib, setShowRecalib] = useState(false);
   const [blind, setBlind] = useState(false);
@@ -261,7 +260,6 @@ function RoomInner({ song }: { song: SongId }) {
   const line3Note = SONGS[song].lines.find((l) => l.id === 'line3')?.note;
 
   const changeSong = (id: SongId) => {
-    setShowSwitch(false);
     if (id === song) return;
     recalibPending = true;
     nav(`/room/${id}`);
@@ -281,24 +279,25 @@ function RoomInner({ song }: { song: SongId }) {
     <main className="page room-page" inert={!ready}>
       <div className="stack-lg">
         <header className="room-head">
-          <button type="button" className="btn btn-sm" aria-expanded={showSwitch} onClick={() => setShowSwitch(!showSwitch)}>
-            <Icon name="chevronLeft" size={18} />{tx('곡 바꾸기', 'Change song')}
-          </button>
           <h1>{SONGS[song].title}</h1>
           <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
             <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
           </button>
         </header>
 
-        {showSwitch && (
-          <div className="card room-songlist" role="group" aria-label={tx('곡 고르기', 'Choose a song')}>
-            {SONG_IDS.map((id) => (
-              <button key={id} type="button" className="btn" aria-pressed={id === song} onClick={() => changeSong(id)}>
-                <span>{SONGS[id].title}</span>
+        {/* 곡 고르기: 세 곡을 늘 펼쳐 둔다. 지금 곡은 채운 칸 + 체크 + 글자로, 다른 곡은 누르면 바로 그 곡을 불러온다 */}
+        <nav className="room-songs" aria-label={tx('곡 고르기', 'Choose a song')}>
+          <p className="room-songs-label"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
+          <div className="room-songs-list">
+            {SONG_IDS.map((id, n) => (
+              <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
+                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}{id === song && <> · {tx('지금 곡', 'Now')}</>}</span>
+                <span className="room-song-title">{SONGS[id].title}</span>
               </button>
             ))}
           </div>
-        )}
+        </nav>
+
         {showCalib && (
           <div className="card stack" role="group" aria-label={tx('소리 맞추기 단계', 'Sound setup steps')}>
             <p style={{ margin: 0 }}>{tx('다시 맞출 단계를 골라 주세요.', 'Choose a step to set up again.')}</p>
