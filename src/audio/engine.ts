@@ -345,14 +345,19 @@ class AudioEngine {
     this.pausedAt = 0;
     this.loopRegion = null;
     try {
+      let reported = false;
       const data = await this.buildSongBuffers(this.song, shape, ctl.signal, (loadProgress) => {
+        reported = true;
         if (seq === this.loadSeq) this.patch({ loadProgress });
       });
       if (seq !== this.loadSeq) return;
       // 막대가 100%에 닿은 모습을 잠깐 보여 준 뒤 안내 내용으로 넘어가게 한다
-      this.patch({ loadProgress: { phase: 'decode', pct: 100, done: this.song.instruments.length, total: this.song.instruments.length } });
-      await new Promise((r) => setTimeout(r, 350));
-      if (seq !== this.loadSeq) return;
+      // (이미 풀어 둔 곡을 다시 열 때는 진행이 없었으므로 기다리지 않는다)
+      if (reported) {
+        this.patch({ loadProgress: { phase: 'decode', pct: 100, done: this.song.instruments.length, total: this.song.instruments.length } });
+        await new Promise((r) => setTimeout(r, 350));
+        if (seq !== this.loadSeq) return;
+      }
       for (const sid of ALL_STEMS) {
         this.stems[sid].buffer = data.buffers[sid] ?? null;
         this.stems[sid].timeline = data.timelines[sid] ?? null;
