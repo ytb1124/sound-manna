@@ -276,7 +276,9 @@ function RoomInner({ song }: { song: SongId }) {
     <main className="page room-page" inert={!ready}>
       <div className="stack-lg">
         <header className="room-head">
-          <h1>{SONGS[song].title}</h1>
+          <h1 className="room-title">{SONGS[song].title}</h1>
+          {/* 좁은 화면: 곡 이름은 아래 곡 고르기에서 이미 보이므로 제목은 읽어 주는 용도로만 두고, 이 자리에 "곡 바꾸기" 이름표를 둔다 */}
+          <p className="room-songs-label room-head-label" aria-hidden="true"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
           <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
             <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
           </button>
@@ -284,7 +286,7 @@ function RoomInner({ song }: { song: SongId }) {
 
         {/* 곡 고르기: 세 곡을 늘 펼쳐 둔다. 지금 곡은 채운 칸 + 체크 + 글자로, 다른 곡은 누르면 바로 그 곡을 불러온다 */}
         <nav className="room-songs" aria-label={tx('곡 고르기', 'Choose a song')}>
-          <p className="room-songs-label"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
+          <p className="room-songs-label room-nav-label"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
           <div className="room-songs-list">
             {SONG_IDS.map((id, n) => (
               <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
@@ -307,16 +309,6 @@ function RoomInner({ song }: { song: SongId }) {
             </div>
           </div>
         )}
-        {showRecalib && (
-          <div className="card card-tone peach stack" role="region" aria-label={tx('크기 다시 맞추기', 'Set volume again')}>
-            <p style={{ margin: 0, fontWeight: 600, fontSize: 18 }}>{tx('크기만 다시 맞출까요? (10초)', 'Set just the volume again? (10 seconds)')}</p>
-            <div className="row">
-              <Link className="btn btn-primary btn-sm" to={`/calibrate/2?only=1&next=/room/${song}`}>{tx('맞추기', 'Set up')}</Link>
-              <button type="button" className="btn btn-sm" onClick={() => setShowRecalib(false)}>{tx('건너뛰기', 'Skip')}</button>
-            </div>
-          </div>
-        )}
-
         {/* 곡을 받는 동안에도 무대·보기 칸은 처음부터 최종 배치로 그려 둔다(악기 목록은 곡 설정에서 이미 안다).
             받는 진행은 별도 화면이 아니라 안내 팝업 안에 나오고, 팝업이 떠 있는 동안 뒤 화면은 눌리지 않는다. */}
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
@@ -452,6 +444,16 @@ function RoomInner({ song }: { song: SongId }) {
         )}
         </section>
         <div className="room-more stack-lg">
+        {/* 곡을 바꾼 뒤 크기 다시 맞추기 권유: 무대·보기를 밀어내지 않도록 보기 아래의 얇은 띠로 둔다 */}
+        {showRecalib && (
+          <div className="room-recalib card card-tone peach" role="region" aria-label={tx('크기 다시 맞추기', 'Set volume again')}>
+            <p>{tx('크기만 다시 맞출까요? (10초)', 'Set just the volume again? (10 seconds)')}</p>
+            <div className="room-recalib-actions">
+              <Link className="btn btn-primary btn-sm" to={`/calibrate/2?only=1&next=/room/${song}`}>{tx('맞추기', 'Set up')}</Link>
+              <button type="button" className="btn btn-sm" onClick={() => setShowRecalib(false)}>{tx('건너뛰기', 'Skip')}</button>
+            </div>
+          </div>
+        )}
         {st.section?.id === 'line3' && line3Note && <p className="small muted" style={{ margin: 0 }}>{tx('3줄:', 'Line 3:')} {line3Note}</p>}
 
         <div className="room-tools">

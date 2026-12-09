@@ -487,3 +487,25 @@ body:has(.room-page) .topbar { position: static; }
 @container roompage (max-width: 479px) {
   .room-page:lang(en) .room-theater { padding-top: 56px; }
 }
+
+/* ───────── 크기 다시 맞추기 띠(곡을 바꾼 뒤): 한 줄로 얇게, 무대·보기 아래에 ───────── */
+.room-recalib { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; }
+.room-recalib p { margin: 0; font-weight: 600; font-size: 16px; }
+.room-recalib-actions { display: flex; gap: 8px; }
+
+/* ───────── 좁은 화면 머리 줄 압축: 무대와 보기가 한 화면에 더 가깝게 들어오도록 ─────────
+   곡 이름 제목은 화면에서 숨기고(곡 고르기 칸에 이미 크게 보임, 읽어 주는 프로그램은 그대로 읽음),
+   그 자리에 "곡 바꾸기" 이름표와 [소리 맞추기]를 한 줄로 둔다. */
+.room-head-label { display: none; }
+@container roompage (max-width: 519px) {
+  .room-stage { gap: 8px; }
+  .room-head { grid-template-areas: 'label setup'; gap: 0 12px; }
+  .room-head .room-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .room-head-label { display: flex; grid-area: label; }
+  .room-nav-label { display: none; }
+  .room-head .btn { min-height: 44px; height: 44px; }
+}
+@media (max-width: 519px) {
+  .room-page { padding-top: 8px; }
+  .room-page > .stack-lg { gap: 10px; }
+}

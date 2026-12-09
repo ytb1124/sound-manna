@@ -365,7 +365,7 @@ a { color: var(--ink); }
 .topbar nav a { white-space: nowrap; }
 /* 좁은 화면: 첫 줄에 이름·언어, 둘째 줄에 메뉴 세 항목을 나란히 */
 @media (max-width: 759px) {
-  .topbar { flex-wrap: wrap; row-gap: 0; }
+  .topbar { flex-wrap: wrap; row-gap: 0; padding-block: 4px; min-height: 0; }
   .topbar nav { order: 3; flex: 0 0 100%; flex-wrap: nowrap; gap: 2px; }
   .topbar nav a {
     flex: 1 1 auto; justify-content: center; padding: 4px 3px;
