@@ -46,11 +46,12 @@ export function useFitCanvas(heightFor: (w: number) => number) {
   hf.current = heightFor;
   // 캔버스가 나중에 생기는 경우(펼쳐야 보이는 박자 띠 등)에도 맞추도록, 그릴 때마다 지금 캔버스를 확인한다.
   // (예전에는 처음 한 번만 확인해서, 나중에 생긴 캔버스는 기본 크기 300×150이 늘어나 흐릿하고 크게 보였다)
-  const watched = useRef<{ el: HTMLCanvasElement | null; ro: ResizeObserver | null }>({ el: null, ro: null });
+  const watched = useRef<{ el: HTMLCanvasElement | null; ro: ResizeObserver | null; off?: () => void }>({ el: null, ro: null });
   useEffect(() => {
     const c = ref.current;
     if (c === watched.current.el) return;
     watched.current.ro?.disconnect();
+    watched.current.off?.();
     watched.current = { el: c, ro: null };
     if (!c) return;
     const fit = () => {
@@ -66,10 +67,14 @@ export function useFitCanvas(heightFor: (w: number) => number) {
     const ro = new ResizeObserver(fit);
     ro.observe(c);
     watched.current.ro = ro;
+    // 창 높이만 바뀌어도(휴대폰 가로·세로 전환 등) 높이를 다시 정한다
+    window.addEventListener('resize', fit);
+    watched.current.off = () => window.removeEventListener('resize', fit);
   });
   useEffect(() => () => {
     // 떼어질 때 감시를 끊고 기억도 비운다(다시 붙으면 처음부터 다시 맞춘다)
     watched.current.ro?.disconnect();
+    watched.current.off?.();
     watched.current = { el: null, ro: null };
   }, []);
   return { ref, size };
@@ -97,7 +102,15 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
   // 드럼 줄은 킥·스네어 두 칸이라 한 줄보다 높게 잡는다(DRUM_WEIGHT)
   const { ref, size } = useFitCanvas((w) => {
     const extra = engine.percussionId() === 'drums' ? 56 : 0;
-    return (window.matchMedia('(min-width: 1024px)').matches ? Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) : w < 520 ? 196 : 184) + extra;
+    if (window.matchMedia('(min-width: 1024px)').matches) return Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) + extra;
+    const base = (w < 520 ? 196 : 184) + extra;
+    // 한 칸 배치에서는 무대 칸이 위에 붙어 있으므로, 레인이 재생 막대 밑으로 들어가지 않게 남은 높이에 맞춘다
+    if (window.matchMedia('(max-height: 559px)').matches) return base;
+    const h = (s: string) => document.querySelector<HTMLElement>(s)?.offsetHeight ?? 0;
+    const dock = h('.room-dock');
+    if (!dock) return base;
+    const avail = window.innerHeight - h('.room-transport') - dock - h('.room-viewbar') - 24;
+    return Math.round(Math.max(150 + extra, Math.min(base, avail)));
   });
   const colors = useRef<VizColors | null>(null);
   const frameNo = useRef(0);
