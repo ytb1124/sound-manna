@@ -3,14 +3,15 @@
 import { useId, type ReactNode } from 'react';
 import './figuresBand.css';
 
-export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'keyboard';
-export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'press';
+export type BandInstrumentId = 'vocal' | 'backVocal' | 'drums' | 'elec' | 'elecBass' | 'keyboard';
+export type BandPose = 'idle' | 'sing' | 'hit' | 'strum' | 'pluck' | 'press';
 
 export const BAND_VALID: Record<BandInstrumentId, BandPose[]> = {
   vocal: ['idle', 'sing'],
   backVocal: ['idle', 'sing'],
   drums: ['idle', 'hit'],
   elec: ['idle', 'strum'],
+  elecBass: ['idle', 'pluck'],
   keyboard: ['idle', 'press'],
 };
 
@@ -368,14 +369,88 @@ function Elec({ p, pose }: { p: string; pose: BandPose }) {
   );
 }
 
+// ───────── 일렉베이스: 아주 긴 목(머리 높이까지)·굵은 네 줄·짙은 몸통, 손가락으로 뜯는 손 ─────────
+function ElecBass({ p, pose }: { p: string; pose: BandPose }) {
+  const pluck = pose === 'pluck';
+  const body = 'M-24 -8 C-27 -20 -19 -28 -10 -22 C-4 -18 2 -20 8 -27 C18 -32 27 -20 25 -7 C33 3 31 19 19 24 C10 27 0 24 -9 26 C-22 29 -31 19 -24 9 Z';
+  const frets = [-118, -106, -95, -85, -76, -68, -61, -54, -48, -42, -37];
+  return (
+    <>
+      <Shadow cx={108} rx={74} />
+      <Leg x={88} y={130} h={50} w={14} />
+      <Leg x={114} y={130} h={50} w={14} />
+      <g className={'b-bob b-elecBass-' + pose}>
+        <Torso p={p} x={86} y={70} w={50} h={62} />
+        <Head p={p} cx={112} cy={46} r={19} mouth="smile" />
+        {/* 어깨끈 */}
+        <Rod d="M101 72 Q124 90 142 122" w={3.4} />
+      </g>
+      {/* 베이스(낮게 메고, 긴 목이 왼쪽 위로 비스듬히) */}
+      <g transform="translate(126 142) rotate(34)">
+        {/* 큰 헤드스톡과 튜닝 페그 네 개 */}
+        <path d="M-146 -9 H-126 V9 H-146 Q-151 0 -146 -9 Z" fill={`url(#${p}-woodD)`} stroke={OUT} strokeWidth="2.8" strokeLinejoin="round" />
+        <g fill="#efe6d2" stroke={OUT} strokeWidth="1.4">
+          <circle cx="-143" cy="-13" r="3.2" /><circle cx="-136" cy="-13" r="3.2" /><circle cx="-129.5" cy="-13" r="3.2" /><circle cx="-123" cy="-13" r="3.2" />
+        </g>
+        {/* 목: 길고 지판이 넓다 */}
+        <rect x="-128" y="-6.5" width="106" height="13" rx="2" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="2.8" />
+        <g stroke="#efe6d2" strokeOpacity=".7" strokeWidth="1">
+          {frets.map((x) => <path key={x} d={`M${x} -6 V6`} />)}
+        </g>
+        <g fill="#efe6d2" stroke={OUT} strokeWidth=".8"><circle cx="-80" cy="0" r="1.5" /><circle cx="-57" cy="0" r="1.5" /></g>
+        {/* 몸통: 짙은 색 */}
+        <path d={body} fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="3.4" strokeLinejoin="round" />
+        <path d="M-20 4 C-24 14 -18 24 -8 22" fill="none" stroke="#efe6d2" strokeOpacity=".4" strokeWidth="1.8" strokeLinecap="round" />
+        {/* 밝은 픽가드 */}
+        <path d="M-8 -15 C0 -13 10 -13 16 -9 C24 -3 24 13 16 19 C8 23 -4 21 -10 17 C-4 8 -4 -4 -8 -14 Z" fill={CREAM} stroke={OUT} strokeWidth="1.8" />
+        {/* P(가운데)·J(브리지 쪽) 픽업 */}
+        <rect x="-4" y="-10" width="6" height="19" rx="1.6" fill={DARK} stroke={OUT} strokeWidth="1.6" />
+        <rect x="8" y="-8" width="5" height="17" rx="1.6" fill={DARK} stroke={OUT} strokeWidth="1.6" />
+        <rect x="17" y="-9" width="5" height="18" rx="1.6" fill={MID} stroke={OUT} strokeWidth="1.6" />
+        <circle cx="12" cy="17" r="2.4" fill={DARK} stroke={OUT} strokeWidth="1.2" />
+        {/* 굵은 네 줄 */}
+        <g stroke="#efe6d2" strokeWidth="1.7" strokeLinecap="round">
+          {[-4.5, -1.5, 1.5, 4.5].map((y) => <path key={y} d={`M-126 ${y * 0.75} L20 ${y * 1.4}`} />)}
+        </g>
+        <ellipse cx="-15" cy="-16" rx="5" ry="2" fill="#fff" opacity=".3" transform="rotate(-20 -15 -16)" />
+        <circle cx="4" cy="24.5" r="2.6" fill={MID} stroke={OUT} strokeWidth="1.4" />
+      </g>
+      {/* 케이블(앰프로) */}
+      <path d="M116 165 Q122 190 150 187 T186 180" fill="none" stroke={MID} strokeWidth="2" strokeLinecap="round" />
+      {/* 왼손: 멀리 뻗어 지판 위쪽을 잡음 */}
+      <Limb d="M92 88 Q66 86 46 98" />
+      <Hand p={p} x={45} y={99} />
+      {/* 오른손: 손가락으로 뜯기 */}
+      {pluck ? (
+        <>
+          <Limb d="M132 88 Q154 118 124 141" />
+          <Hand p={p} x={123} y={141} />
+          <path d="M114 137 l7 3 M113 142 l8 1" stroke={OUT} strokeWidth="2.4" strokeLinecap="round" />
+          <g className="b-imp" fill="none" stroke={OUT} strokeWidth="2.4" strokeLinecap="round">
+            <path d="M100 124 Q94 136 101 148" />
+            <path d="M92 120 Q84 136 93 152" strokeOpacity=".55" />
+          </g>
+        </>
+      ) : (
+        <>
+          <Limb d="M132 88 Q152 108 125 130" />
+          <Hand p={p} x={124} y={131} />
+        </>
+      )}
+    </>
+  );
+}
+
 // ───────── 키보드(신디사이저): X자 스탠드, 정면 ─────────
 function Keyboard({ p, pose }: { p: string; pose: BandPose }) {
   const press = pose === 'press';
-  const x0 = 33;
-  const kw = 8;
+  // 관객이 보는 쪽: 앞(아래)이 패널·뒷면, 안쪽(위, 연주자 배 앞)이 건반. 윗면은 원근으로 아래가 더 넓다.
   const n = 17;
+  const kwF = 132 / n; // 건반 안쪽 가장자리(y=94) 한 칸 너비
+  const kwN = 138 / n; // 건반 바깥쪽(y=105) 한 칸 너비
+  const down = press ? [6, 10] : [];
   const blacks: number[] = [];
-  for (let i = 0; i < n - 1; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) blacks.push(x0 + (i + 1) * kw - 2.5);
+  for (let i = 0; i < n - 1; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) blacks.push(i + 1);
   return (
     <>
       <Shadow cx={100} rx={80} />
@@ -388,45 +463,45 @@ function Keyboard({ p, pose }: { p: string; pose: BandPose }) {
         <Torso p={p} x={74} y={62} w={52} h={60} />
         <Head p={p} cx={100} cy={40} r={19} mouth="smile" />
       </g>
-      {/* 신디사이저 */}
-      <rect x="28" y="92" width="144" height="36" rx="6" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="3.4" />
-      <g fill="#efe6d2" stroke={OUT} strokeWidth="1.4">
-        <circle cx="44" cy="100" r="3.2" /><circle cx="56" cy="100" r="3.2" /><circle cx="68" cy="100" r="3.2" />
+      {/* 신디사이저: 앞면(관객 쪽, 뒷면 단자) */}
+      <rect x="28" y="115" width="144" height="15" rx="4" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="3.4" />
+      <g fill={MID} stroke={OUT} strokeWidth="1.2">
+        <circle cx="48" cy="123" r="2.4" /><circle cx="58" cy="123" r="2.4" /><circle cx="68" cy="123" r="2.4" />
       </g>
-      <path d="M84 100 H104" stroke="#efe6d2" strokeWidth="2" strokeLinecap="round" />
-      <rect x="92" y="97.5" width="4" height="5" rx="1" fill={`url(#${p}-brass)`} stroke={OUT} strokeWidth="1.2" />
-      <rect x="120" y="95.5" width="30" height="9" rx="2" fill="#f6efe0" fillOpacity=".92" stroke={OUT} strokeWidth="1.6" />
-      <path d="M124 100 h6 m3 0 h10" stroke={OUT} strokeOpacity=".5" strokeWidth="1.4" strokeLinecap="round" />
-      <rect x="158" y="97" width="8" height="6" rx="2" fill={`url(#${p}-brass)`} stroke={OUT} strokeWidth="1.2" />
+      <path d="M130 123 H156" stroke="#efe6d2" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round" />
+      {/* 윗면: 안쪽(연주자 쪽)이 건반, 바깥쪽(관객 쪽)이 조작 패널 */}
+      <path d="M28 117 L34 94 H166 L172 117 Z" fill={`url(#${p}-ebony)`} stroke={OUT} strokeWidth="3.4" strokeLinejoin="round" />
+      <g fill="#efe6d2" stroke={OUT} strokeWidth="1.2">
+        <circle cx="44" cy="111" r="2.6" /><circle cx="55" cy="111" r="2.6" /><circle cx="66" cy="111" r="2.6" />
+      </g>
+      <path d="M84 111 H104" stroke="#efe6d2" strokeWidth="2" strokeLinecap="round" />
+      <rect x="92" y="108.5" width="4" height="5" rx="1" fill={`url(#${p}-brass)`} stroke={OUT} strokeWidth="1.2" />
+      <rect x="120" y="107.5" width="28" height="7" rx="2" fill="#f6efe0" fillOpacity=".92" stroke={OUT} strokeWidth="1.4" />
+      <rect x="155" y="108.5" width="8" height="5" rx="2" fill={`url(#${p}-brass)`} stroke={OUT} strokeWidth="1.2" />
       {/* 건반 */}
-      <rect x={x0 - 1} y="108" width={n * kw + 2} height="17" rx="2.4" fill={CREAM} stroke={OUT} strokeWidth="2.4" />
-      <g stroke={OUT} strokeOpacity=".45" strokeWidth="1.2">
-        {Array.from({ length: n - 1 }, (_, i) => <path key={i} d={`M${x0 + (i + 1) * kw} 109 V124`} />)}
+      <path d="M31 105.5 L34 94 H166 L169 105.5 Z" fill={CREAM} stroke={OUT} strokeWidth="2.2" strokeLinejoin="round" />
+      <g stroke={OUT} strokeOpacity=".45" strokeWidth="1.1">
+        {Array.from({ length: n - 1 }, (_, i) => <path key={i} d={`M${34 + (i + 1) * kwF} 94.5 L${31 + (i + 1) * kwN} 105`} />)}
       </g>
-      {press && (
-        <>
-          <rect x={x0 + 6 * kw} y="111" width={kw} height="13" rx="1.6" fill="#e6cfa8" stroke={OUT} strokeOpacity=".7" strokeWidth="1.2" />
-          <rect x={x0 + 9 * kw} y="111" width={kw} height="13" rx="1.6" fill="#e6cfa8" stroke={OUT} strokeOpacity=".7" strokeWidth="1.2" />
-        </>
-      )}
-      {blacks.map((x) => <rect key={x} x={x} y="108.5" width="5" height={press && (x === x0 + 7 * kw - 2.5 || x === x0 + 10 * kw - 2.5) ? 7 : 9} rx="1.4" fill="#2a1a10" />)}
-      {/* 팔 */}
+      {down.map((i) => <path key={i} d={`M${34 + i * kwF} 94.5 H${34 + (i + 1) * kwF} L${31 + (i + 1) * kwN} 105 H${31 + i * kwN} Z`} fill="#e6cfa8" stroke={OUT} strokeOpacity=".7" strokeWidth="1.2" />)}
+      {blacks.map((b) => <rect key={b} x={34 + b * kwF - 2} y="94.8" width="4" height={down.includes(b) || down.includes(b - 1) ? 4.5 : 6.5} rx="1.2" fill="#2a1a10" />)}
+      {/* 팔: 몸 앞 건반 위로 */}
       {press ? (
         <>
-          <Limb d="M80 80 Q58 98 84 112" />
-          <Hand p={p} x={86} y={113} r={8} />
-          <Limb d="M120 80 Q142 98 116 112" />
-          <Hand p={p} x={114} y={113} r={8} />
+          <Limb d="M80 80 Q58 92 84 100" />
+          <Hand p={p} x={86} y={101} r={8} />
+          <Limb d="M120 80 Q142 92 116 100" />
+          <Hand p={p} x={114} y={101} r={8} />
           <g className="b-imp" fill="none" stroke={OUT} strokeWidth="2.4" strokeLinecap="round">
-            <path d="M66 100 L71 104 M100 98 V104 M134 100 L129 104" />
+            <path d="M72 91 L66 88 M72 98 L65 99 M128 91 L134 88 M128 98 L135 99" />
           </g>
         </>
       ) : (
         <>
-          <Limb d="M80 80 Q60 96 82 102" />
-          <Hand p={p} x={85} y={102} />
-          <Limb d="M120 80 Q140 96 118 102" />
-          <Hand p={p} x={115} y={102} />
+          <Limb d="M80 80 Q60 90 82 97" />
+          <Hand p={p} x={85} y={97} />
+          <Limb d="M120 80 Q140 90 118 97" />
+          <Hand p={p} x={115} y={97} />
         </>
       )}
     </>
@@ -442,6 +517,7 @@ export function BandFigureArt({ id, pose }: { id: BandInstrumentId; pose: BandPo
     case 'backVocal': art = <BackVocal p={p} pose={shown} />; break;
     case 'drums': art = <Drums p={p} pose={shown} />; break;
     case 'elec': art = <Elec p={p} pose={shown} />; break;
+    case 'elecBass': art = <ElecBass p={p} pose={shown} />; break;
     case 'keyboard': art = <Keyboard p={p} pose={shown} />; break;
   }
   return (

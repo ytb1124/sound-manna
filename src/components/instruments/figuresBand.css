@@ -11,6 +11,7 @@
 /* 드럼·피아노류: 몸이 박자에 맞춰 들썩 */
 .b-bob.b-drums-hit { transform: translateY(calc(var(--fi, 1) * 3px)); }
 .b-bob.b-elec-strum { transform: translateX(calc(var(--fi, 1) * -2px)); }
+.b-bob.b-elecBass-pluck { transform: translateX(calc(var(--fi, 1) * -2px)); }
 .b-bob.b-keyboard-press { transform: translate(calc(var(--fi, 1) * -1px), calc(var(--fi, 1) * 2px)); }
 
 .b-snd { opacity: calc(0.45 + var(--fi, 1) * 0.55); }
