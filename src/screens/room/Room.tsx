@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
@@ -11,7 +11,7 @@ import { logEvent } from '../../store/log';
 import { effectiveInstGain, gainRange, updateProfile, useProfile } from '../../store/profile';
 import { useProbeState } from '../../store/probe';
 import {
-  ALL_INSTRUMENTS, INSTRUMENT_LABEL,
+  ALL_INSTRUMENTS, INSTRUMENT_KIND, INSTRUMENT_LABEL,
   type InstrumentId, type RoomMode, type SongId, type ViewMode,
 } from '../../types';
 import { TransportBar } from './TransportBar';
@@ -19,7 +19,7 @@ import { AdvancedPanel } from './AdvancedPanel';
 import { GuideCards } from './GuideCards';
 import { BeatTap } from './BeatTap';
 import { ListenFirst } from './ListenFirst';
-import { SongLoading } from './SongLoading';
+import { SongLoadingModal, type SongLoadingInfo } from './SongLoading';
 import { ko, tx } from '../../i18n';
 import './room.css';
 
@@ -36,6 +36,19 @@ const calibSteps = () => [
   tx('악기 섞기', 'Instrument mix'),
   tx('저음 도움', 'Bass help'),
 ];
+
+/** 악기 5개 무대: 뒷줄 3(건반·드럼 가운데·베이스) + 앞줄 2(보컬·기타). 그 밖의 구성이면 null */
+function bandRows(list: InstrumentId[]): { back: InstrumentId[]; front: InstrumentId[] } | null {
+  if (list.length !== 5) return null;
+  const keys = list.find((i) => INSTRUMENT_KIND[i] === 'keys');
+  const drums = list.find((i) => INSTRUMENT_KIND[i] === 'percussion');
+  const bass = list.find((i) => i === 'bass');
+  if (!keys || !drums || !bass) return null;
+  const back = [keys, drums, bass];
+  return { back, front: list.filter((i) => !back.includes(i)) };
+}
+
+const listenFirstAtStart = (on: boolean, song: SongId) => on && !openedSongs.has(song);
 
 export default function Room() {
   const params = useParams();
@@ -56,14 +69,16 @@ function RoomInner({ song }: { song: SongId }) {
   const sections = engine.sections(song);
 
   const [mode, setMode] = useState<RoomMode>('solo');
-  const [view, setViewState] = useState<ViewMode>(profile.viz.defaultView);
-  const [listenFirst, setListenFirst] = useState(false);
-  const [showSwitch, setShowSwitch] = useState(false);
+  // 듣기 우선 안내를 보일지는 처음 그릴 때 정한다(곡을 받는 팝업이 안내 팝업으로 이어지므로 나중에 바뀌면 팝업이 깜빡인다)
+  const [listenFirst, setListenFirst] = useState(() => profile.viz.listenFirst && !openedSongs.has(song));
+  const [view, setViewState] = useState<ViewMode>(() => (listenFirstAtStart(profile.viz.listenFirst, song) ? 'off' : profile.viz.defaultView));
   const [showCalib, setShowCalib] = useState(false);
   const [showRecalib, setShowRecalib] = useState(false);
   const [blind, setBlind] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const instruments = SONGS[song].instruments;
+  const band = bandRows(instruments);
+  const stageOrder = band ? [...band.back, ...band.front] : instruments;
   const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(ALL_INSTRUMENTS.map((id) => [id, instruments.indexOf(id) + 1])) as Record<InstrumentId, number>);
   // 이 곡의 소리가 모두 준비됐을 때만 무대를 보여 준다. 그전에는 불러오는 화면
   const ready = st.songId === song && !st.loading && !st.error;
@@ -73,10 +88,6 @@ function RoomInner({ song }: { song: SongId }) {
   // 마운트: 곡 불러오기, 듣기 우선 흐름, 곡 바꾼 뒤 카드
   useEffect(() => {
     void engine.loadSong(song);
-    if (profile.viz.listenFirst && !openedSongs.has(song)) {
-      setListenFirst(true);
-      setViewState('off');
-    }
     openedSongs.add(song);
     if (recalibPending) {
       recalibPending = false;
@@ -104,23 +115,6 @@ function RoomInner({ song }: { song: SongId }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ready]);
-
-  // 두 칸(무대 | 보기)은 화면이 아니라 본문 칸의 실제 너비로 정한다. 화면은 넓어도 본문 칸이 좁으면(창 분할·확대 등)
-  // 보기 칸이 80px 안팎으로 눌리므로, 그럴 땐 한 칸으로 쌓는다(data-wide="0").
-  const pageRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = pageRef.current;
-    if (!el) return;
-    const apply = () => {
-      const cs = getComputedStyle(el);
-      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      el.dataset.wide = w >= 800 ? '1' : '0';
-    };
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // 스페이스 = 재생/일시정지
   useEffect(() => {
@@ -150,26 +144,33 @@ function RoomInner({ song }: { song: SongId }) {
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
       announce(() => `${INSTRUMENT_LABEL[id]} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
-    } else if (st.solo === id) {
-      engine.allOn();
-      logEvent({ type: 'unsolo', instrument: id, mode: 'solo', songPos: pos, song });
-      announce(() => tx('모두 함께 들려요', 'All together'));
     } else {
-      engine.solo(id);
-      logEvent({ type: 'solo', instrument: id, mode: 'solo', songPos: pos, song });
-      announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+      // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
+      const cur = st.soloSet;
+      const adding = !cur.includes(id);
+      const next = adding ? [...cur, id] : cur.filter((x) => x !== id);
+      engine.setSolo(next);
+      logEvent({ type: adding ? 'solo' : 'unsolo', instrument: id, mode: 'solo', songPos: pos, song, set: next });
+      announce(() => soloStatus(next));
     }
+  };
+  /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
+  const soloStatus = (set: InstrumentId[]) => {
+    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so everyone plays together');
+    if (set.length === 1) return tx(ko`${INSTRUMENT_LABEL[set[0]]}만 들려요`, `Only ${INSTRUMENT_LABEL[set[0]]} is playing`);
+    const names = set.map((i) => INSTRUMENT_LABEL[i]).join(', ');
+    return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
   const allTogether = () => {
     engine.allOn();
-    if (st.solo) logEvent({ type: 'unsolo', instrument: st.solo, mode, songPos: engine.position(), song });
+    if (st.soloSet.length) logEvent({ type: 'unsolo', instrument: null, mode, songPos: engine.position(), song, set: [] });
     announce(() => tx('모두 함께 들려요', 'All together'));
   };
   const soloFromCard = (id: InstrumentId) => {
     engine.stopAlternate();
-    engine.solo(id);
-    logEvent({ type: 'solo', instrument: id, mode, songPos: engine.position(), song });
-    announce(() => tx(ko`${INSTRUMENT_LABEL[id]}만 들려요`, `Only ${INSTRUMENT_LABEL[id]} is playing`));
+    engine.setSolo([id]); // 안내 카드·박자 맞추기는 그 악기 하나만 듣는다
+    logEvent({ type: 'solo', instrument: id, mode, songPos: engine.position(), song, set: [id] });
+    announce(() => soloStatus([id]));
     if (!engine.state.playing) engine.play();
   };
 
@@ -259,37 +260,44 @@ function RoomInner({ song }: { song: SongId }) {
   const line3Note = SONGS[song].lines.find((l) => l.id === 'line3')?.note;
 
   const changeSong = (id: SongId) => {
-    setShowSwitch(false);
     if (id === song) return;
     recalibPending = true;
     nav(`/room/${id}`);
+  };
+
+  const loadingInfo: SongLoadingInfo = {
+    title: SONGS[song].title,
+    progress: st.songId === song ? st.loadProgress : null,
+    error: st.error,
+    onRetry: () => void engine.loadSong(song),
   };
 
   const sets = probe.completedSets;
   const probeTarget = !sets.includes(1) ? '/probe/set1' : !sets.includes(2) ? '/probe/set2' : '/report';
 
   return (
-    <main className="page room-page" ref={pageRef}>
+    <main className="page room-page" inert={!ready}>
       <div className="stack-lg">
         <header className="room-head">
-          <button type="button" className="btn btn-sm" aria-expanded={showSwitch} onClick={() => setShowSwitch(!showSwitch)}>
-            <Icon name="chevronLeft" size={18} />{tx('곡 바꾸기', 'Change song')}
-          </button>
           <h1>{SONGS[song].title}</h1>
           <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
             <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
           </button>
         </header>
 
-        {showSwitch && (
-          <div className="card room-songlist" role="group" aria-label={tx('곡 고르기', 'Choose a song')}>
-            {SONG_IDS.map((id) => (
-              <button key={id} type="button" className="btn" aria-pressed={id === song} onClick={() => changeSong(id)}>
-                <span>{SONGS[id].title}</span>
+        {/* 곡 고르기: 세 곡을 늘 펼쳐 둔다. 지금 곡은 채운 칸 + 체크 + 글자로, 다른 곡은 누르면 바로 그 곡을 불러온다 */}
+        <nav className="room-songs" aria-label={tx('곡 고르기', 'Choose a song')}>
+          <p className="room-songs-label"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
+          <div className="room-songs-list">
+            {SONG_IDS.map((id, n) => (
+              <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
+                <span className="room-song-no">{id === song && <Icon name="check" size={16} />}{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}{id === song && <> · {tx('지금 곡', 'Now')}</>}</span>
+                <span className="room-song-title">{SONGS[id].title}</span>
               </button>
             ))}
           </div>
-        )}
+        </nav>
+
         {showCalib && (
           <div className="card stack" role="group" aria-label={tx('소리 맞추기 단계', 'Sound setup steps')}>
             <p style={{ margin: 0 }}>{tx('다시 맞출 단계를 골라 주세요.', 'Choose a step to set up again.')}</p>
@@ -312,21 +320,15 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
         )}
 
-        {!ready && (
-          <SongLoading
-            title={SONGS[song].title}
-            progress={st.songId === song ? st.loadProgress : null}
-            error={st.error}
-            onRetry={() => void engine.loadSong(song)}
-          />
-        )}
-
+        {/* 곡을 받는 동안에도 무대·보기 칸은 처음부터 최종 배치로 그려 둔다(악기 목록은 곡 설정에서 이미 안다).
+            받는 진행은 별도 화면이 아니라 안내 팝업 안에 나오고, 팝업이 떠 있는 동안 뒤 화면은 눌리지 않는다. */}
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
-        {ready && <div className="room-stage">
+        <div className="room-stage">
         {/* 듣기 순서 안내: 넓은 화면은 오른쪽(보기) 칸 맨 위, 좁은 화면은 무대 위. 무대를 밀어내지 않는다 */}
         {listenFirst && (
           <div className="room-guide">
           <ListenFirst
+            loading={ready ? null : loadingInfo}
             onView={(v) => setView(v)}
             onDone={() => {
               setListenFirst(false);
@@ -365,13 +367,17 @@ function RoomInner({ song }: { song: SongId }) {
                 ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
                 : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}
           </p>
-          <div className="room-cards" style={{ ['--cols' as string]: instruments.length }}>
-            {instruments.map((id) => (
+          <div className="room-cards" data-band={band ? '' : undefined} style={{ ['--cols' as string]: instruments.length }}>
+            {stageOrder.map((id) => (
+
               <InstrumentCard
                 key={id}
                 id={id}
+                figure={SONGS[song].figure?.[id]}
+                row={band ? (band.back.includes(id) ? 'back' : 'front') : undefined}
                 on={st.on[id]}
-                selected={st.solo === id}
+                selected={st.soloSet.includes(id)}
+                soloCount={st.soloSet.length}
                 mode={mode}
                 motion={motion}
                 blindNumber={blind ? blindNums[id] : undefined}
@@ -424,7 +430,9 @@ function RoomInner({ song }: { song: SongId }) {
 
         {view !== 'off' && !(blind && !revealed) ? (
           <div className="room-viz">
-            {view === 'lanes' ? (
+            {!ready ? (
+              <div className="room-viz-pending" aria-hidden="true" />
+            ) : view === 'lanes' ? (
               <Lanes on={st.on} pitchLines={profile.viz.pitchLines} bassEmphasis={profile.bassVizEmphasis} motion={motion} />
             ) : (
               <Explore on={st.on} view={view} />
@@ -461,9 +469,10 @@ function RoomInner({ song }: { song: SongId }) {
           )}
         </div>
         </div>
-        </div>}
+        </div>
       </div>
-      {ready && <TransportBar song={song} extra={sectionControls} />}
+      {!ready && !listenFirst && <SongLoadingModal {...loadingInfo} />}
+      <TransportBar song={song} extra={sectionControls} />
     </main>
   );
 }

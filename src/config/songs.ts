@@ -1,7 +1,7 @@
 // 곡 설정. 실제 녹음은 이 파일의 `url`로 가리킨다(README "실제 음원을 넣는 방법").
 //
 // - 곡마다 쓰는 악기(instruments)와 스템(stems)이 다르다. 곡 1은 piano·cajon·trumpet·bass(+ bassOct),
-//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 vocal(메인 보컬+코러스 합침)·drums·bass·keyboard.
+//   곡 2 「네모의 꿈」은 vocal·piano·bass·elec·drums, 곡 3 「Toward the Morning」은 vocal(메인 보컬과 코러스를 한 트랙으로 합침)·keyboard·bass·drums.
 // - url이 null이면 그 스템은 핑크노이즈 자리표시로 만든다(src/audio/placeholder.ts). 지금은 모든 곡이 실제 녹음이다.
 // - url을 넣으면 그 파일을 decodeAudioData로 읽는다. 파일은 public/audio/ 에 두고
 //   '/audio/hbd_stem_trumpet.flac' 처럼 /로 시작해 적는다(주소가 /room/hbd처럼 깊어도 같은 파일을 찾도록).
@@ -12,6 +12,9 @@
 
 import { tx } from '../i18n';
 import type { InstrumentId, SongId, StemId } from '../types';
+
+/** 곡마다 달리 쓰는 연주자 그림. 없으면 악기 기본 그림(베이스 = 콘트라베이스) */
+export type FigureKey = 'elecBass';
 
 export interface StemSource {
   url: string | null;
@@ -30,6 +33,8 @@ export interface SongConfig {
   placeholderDurationSec: number;
   /** 이 곡의 악기(카드·목록 순서). 스템은 악기마다 하나씩 있어야 한다 */
   instruments: InstrumentId[];
+  /** 악기 기본 그림 대신 쓸 그림(예: 곡 2·3의 베이스는 일렉 베이스) */
+  figure?: Partial<Record<InstrumentId, FigureKey>>;
   /** 좌우 펼침(설정에서 켰을 때)에서 악기 위치(−1 왼쪽 … 1 오른쪽). 없으면 가운데 */
   spreadPan: Partial<Record<InstrumentId, number>>;
   /** bassOct(저음 도움용 옥타브 위 테이크)는 곡 1에만 있다 */
@@ -95,6 +100,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: 0.0894,
     placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
+    figure: { bass: 'elecBass' },
     spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
       vocal: { url: '/audio/nemo_stem_vocal.flac', timelineUrl: '/audio/tl_nemo_vocal.json' },
@@ -132,6 +138,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: -0.0225,
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
+    figure: { bass: 'elecBass' },
     spreadPan: { vocal: 0, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
       vocal: { url: '/audio/morning_stem_vocal.flac', timelineUrl: '/audio/tl_morning_vocal.json' },
@@ -147,7 +154,7 @@ export const SONGS: Record<SongId, SongConfig> = {
       { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 26, endBeat: 34.5 },
       { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 34.5, endBeat: 38.5 },
     ],
-    // 박 96–112(4마디)는 다섯 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
+    // 박 96–112(4마디)는 네 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
     calibLoopBeats: [96, 112],
     bassLoopBeats: [96, 104],
   },

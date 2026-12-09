@@ -2,6 +2,7 @@
 // 포즈는 svg의 data-pose 속성으로 고르고, 변형 크기는 CSS 변수 --fi(0–1)로 정한다.
 import { useId, type ReactNode } from 'react';
 import type { InstrumentId } from '../../types';
+import type { FigureKey } from '../../config/songs';
 import { BAND_VALID, BandFigureArt, type BandInstrumentId, type BandPose } from './figuresBand';
 import './instruments.css';
 
@@ -326,15 +327,19 @@ export function InstrumentFigure({
   pose = 'idle',
   intensity = 1,
   size = 120,
+  figure,
 }: {
   id: InstrumentId;
   on: boolean;
   pose?: FigurePose;
   intensity?: number;
   size?: number;
+  /** 곡이 정한 다른 그림(예: 일렉 베이스) */
+  figure?: FigureKey;
 }) {
   const uid = 'f' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const shown: FigurePose = on && VALID[id].includes(pose) ? pose : 'idle';
+  const valid: FigurePose[] = figure ? BAND_VALID[figure] : VALID[id];
+  const shown: FigurePose = on && valid.includes(pose) ? pose : 'idle';
   const fi = on ? Math.max(0, Math.min(1, intensity)) : 0;
   return (
     <svg
@@ -351,9 +356,9 @@ export function InstrumentFigure({
       <Defs p={uid} />
       {id === 'piano' && <Piano p={uid} />}
       {id === 'cajon' && <Cajon p={uid} />}
-      {id === 'bass' && <Bass p={uid} />}
+      {id === 'bass' && !figure && <Bass p={uid} />}
       {id === 'trumpet' && <Trumpet p={uid} />}
-      {BAND_ART[id] && <BandFigureArt id={BAND_ART[id]!} pose={shown as BandPose} />}
+      {figure ? <BandFigureArt id={figure} pose={shown as BandPose} /> : BAND_ART[id] && <BandFigureArt id={BAND_ART[id]!} pose={shown as BandPose} />}
     </svg>
   );
 }
