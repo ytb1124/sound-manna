@@ -6,7 +6,8 @@ import type { OnsetKind } from './placeholder';
 export interface Onset {
   t: number; // 초
   strength: number; // 0–1
-  kind?: OnsetKind;
+  /** 드럼은 JSON 분석에서 'kick'(킥)·'snare'(스네어)로 나뉘어 온다 */
+  kind?: OnsetKind | 'kick' | 'snare';
   /** 음 길이(초, 알 때만) */
   dur?: number;
 }

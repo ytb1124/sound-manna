@@ -58,10 +58,10 @@ export const SONGS: Record<SongId, SongConfig> = {
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
     spreadPan: { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6 },
     stems: {
-      piano: { url: '/audio/hbd_stem_piano.flac' },
-      cajon: { url: '/audio/hbd_stem_cajon.flac' },
-      bass: { url: '/audio/hbd_stem_bass.flac' },
-      trumpet: { url: '/audio/hbd_stem_trumpet.flac' },
+      piano: { url: '/audio/hbd_stem_piano.flac', timelineUrl: '/audio/tl_hbd_piano.json' },
+      cajon: { url: '/audio/hbd_stem_cajon.flac', timelineUrl: '/audio/tl_hbd_cajon.json' },
+      bass: { url: '/audio/hbd_stem_bass.flac', timelineUrl: '/audio/tl_hbd_bass.json' },
+      trumpet: { url: '/audio/hbd_stem_trumpet.flac', timelineUrl: '/audio/tl_hbd_trumpet.json' },
       // 따로 녹음한 옥타브 테이크가 아직 없어서, 베이스 녹음을 한 옥타브 올린 임시 파일이다.
       bassOct: { url: '/audio/hbd_stem_bass_oct.flac' },
     },
@@ -97,11 +97,11 @@ export const SONGS: Record<SongId, SongConfig> = {
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
     spreadPan: { vocal: 0, piano: -0.25, bass: 0, elec: 0.6, drums: -0.5 },
     stems: {
-      vocal: { url: '/audio/nemo_stem_vocal.flac' },
-      piano: { url: '/audio/nemo_stem_piano.flac' },
-      bass: { url: '/audio/nemo_stem_bass.flac' },
-      elec: { url: '/audio/nemo_stem_elec.flac' },
-      drums: { url: '/audio/nemo_stem_drums.flac' },
+      vocal: { url: '/audio/nemo_stem_vocal.flac', timelineUrl: '/audio/tl_nemo_vocal.json' },
+      piano: { url: '/audio/nemo_stem_piano.flac', timelineUrl: '/audio/tl_nemo_piano.json' },
+      bass: { url: '/audio/nemo_stem_bass.flac', timelineUrl: '/audio/tl_nemo_bass.json' },
+      elec: { url: '/audio/nemo_stem_elec.flac', timelineUrl: '/audio/tl_nemo_elec.json' },
+      drums: { url: '/audio/nemo_stem_drums.flac', timelineUrl: '/audio/tl_nemo_drums.json' },
     },
     // 줄 = 1절 보컬 한 구절. 구절은 마디 첫 박 한 박 앞(못갖춘마디)에서 시작해 두 마디(8박) 이어진다:
     // 보컬 소리 구간이 3.70–7.50, 7.90–11.60, 11.85–16.20, 16.70–19.15초(박 6.9–14.2, 15.0–22.1, 22.5–30.9, 31.8–36.5)이고
@@ -134,10 +134,10 @@ export const SONGS: Record<SongId, SongConfig> = {
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     spreadPan: { vocal: 0, keyboard: -0.5, bass: 0, drums: 0.3 },
     stems: {
-      vocal: { url: '/audio/morning_stem_vocal.flac' },
-      drums: { url: '/audio/morning_stem_drums.flac' },
-      bass: { url: '/audio/morning_stem_bass.flac' },
-      keyboard: { url: '/audio/morning_stem_keyboard.flac' },
+      vocal: { url: '/audio/morning_stem_vocal.flac', timelineUrl: '/audio/tl_morning_vocal.json' },
+      drums: { url: '/audio/morning_stem_drums.flac', timelineUrl: '/audio/tl_morning_drums.json' },
+      bass: { url: '/audio/morning_stem_bass.flac', timelineUrl: '/audio/tl_morning_bass.json' },
+      keyboard: { url: '/audio/morning_stem_keyboard.flac', timelineUrl: '/audio/tl_morning_keyboard.json' },
     },
     // 줄 = 앞 구절. 메인 보컬 소리 구간이 1.55–4.70, 5.15–10.25, 12.40–15.70, 16.35–17.85초(박 3.4–10.1, 11.0–21.9, 26.4–33.5, 34.9–38.1)이다.
     // 경계는 구절 사이 쉬는 곳에 둔다.
