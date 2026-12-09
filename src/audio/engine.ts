@@ -349,6 +349,10 @@ class AudioEngine {
         if (seq === this.loadSeq) this.patch({ loadProgress });
       });
       if (seq !== this.loadSeq) return;
+      // 막대가 100%에 닿은 모습을 잠깐 보여 준 뒤 안내 내용으로 넘어가게 한다
+      this.patch({ loadProgress: { phase: 'decode', pct: 100, done: this.song.instruments.length, total: this.song.instruments.length } });
+      await new Promise((r) => setTimeout(r, 350));
+      if (seq !== this.loadSeq) return;
       for (const sid of ALL_STEMS) {
         this.stems[sid].buffer = data.buffers[sid] ?? null;
         this.stems[sid].timeline = data.timelines[sid] ?? null;
