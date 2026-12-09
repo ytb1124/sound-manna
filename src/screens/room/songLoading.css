@@ -1,6 +1,6 @@
 /* 곡 불러오기 화면: 종이 바탕 + 가는 선 + 강조색 하나(DESIGN.md 0.0). 퍼진 그림자·알약 모양 없음 */
-.song-loading { max-width: 640px; }
-.song-loading-title { margin: 0; font-family: var(--font-display, inherit); font-size: 20px; font-weight: 700; color: var(--ink); }
+.song-loading { display: flex; flex-direction: column; gap: var(--s-md); }
+.song-loading-title { margin: 0; font-family: var(--font-display, inherit); font-size: 24px; font-weight: 700; color: var(--ink); }
 .song-loading-status { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .song-gauge { position: relative; height: 24px; margin-bottom: 4px; }
 .song-gauge-track {

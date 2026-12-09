@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Chip } from '../../components/ui/controls';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { engine } from '../../audio/useEngine';
 import { logEvent } from '../../store/log';
+import { SongLoadingBody, type SongLoadingInfo } from './SongLoading';
 import { ko, tx } from '../../i18n';
 
 // 처음에는 안내를 따라 들을지 고르고, 듣는 동안에는 현재 단계를 보여 준다.
@@ -63,7 +64,10 @@ function Stepper({ step = -1 }: { step?: number }) {
   );
 }
 
-export function ListenFirst({ onView, onDone }: { onView: (v: 'off' | 'lanes') => void; onDone: () => void }) {
+/** loading이 있으면 같은 팝업이 먼저 곡을 불러오는 진행을 보여 주고, 다 받으면 아래 안내 내용으로 바뀐다 */
+export function ListenFirst({ onView, onDone, loading = null }: { onView: (v: 'off' | 'lanes') => void; onDone: () => void; loading?: SongLoadingInfo | null }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isLoading = !!loading;
   const [step, setStep] = useState<number | 'intro'>('intro');
   const [picked, setPicked] = useState<string[]>([]);
 
@@ -90,12 +94,28 @@ export function ListenFirst({ onView, onDone }: { onView: (v: 'off' | 'lanes') =
   useEffect(() => {
     if (!modal) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') skip();
+      if (e.key === 'Escape' && !isLoading) skip(); // 불러오는 동안에는 닫지 않는다(곡이 아직 없다)
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modal]);
+  }, [modal, isLoading]);
+
+  // 불러오는 동안에는 팝업 자체에 초점을 둔다(끝나면 [따라 듣기 시작]의 autoFocus가 이어받는다)
+  useEffect(() => {
+    if (isLoading) dialogRef.current?.focus();
+  }, [isLoading]);
+
+  if (step === 'intro' && loading) {
+    return createPortal(
+      <div className="lf-backdrop">
+        <div ref={dialogRef} tabIndex={-1} className="lf-modal card" role="dialog" aria-modal="true" aria-labelledby="lf-title" aria-describedby="lf-load-desc">
+          <SongLoadingBody {...loading} />
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   if (step === 'intro') {
     // 보기 칸(sticky) 안에 있으면 재생 막대 아래로 깔리므로 body에 띄운다

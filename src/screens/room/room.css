@@ -15,6 +15,7 @@
 .room-songlist .btn { justify-content: space-between; }
 .room-viz { min-width: 0; overflow: hidden; }
 .room-see > .room-viz { flex-shrink: 0; }
+.room-viz-pending { min-height: 240px; border: 1px solid var(--hairline-strong); border-radius: var(--r-md); background: var(--surface-soft); }
 
 .room-transport {
   --tp-bg: #1f1b16; --tp-fg: #f3ede1; --tp-soft: #d9d0bf; --tp-line: rgba(243, 237, 225, 0.45);

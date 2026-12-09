@@ -19,7 +19,7 @@ import { AdvancedPanel } from './AdvancedPanel';
 import { GuideCards } from './GuideCards';
 import { BeatTap } from './BeatTap';
 import { ListenFirst } from './ListenFirst';
-import { SongLoading } from './SongLoading';
+import { SongLoadingModal, type SongLoadingInfo } from './SongLoading';
 import { ko, tx } from '../../i18n';
 import './room.css';
 
@@ -36,6 +36,8 @@ const calibSteps = () => [
   tx('악기 섞기', 'Instrument mix'),
   tx('저음 도움', 'Bass help'),
 ];
+
+const listenFirstAtStart = (on: boolean, song: SongId) => on && !openedSongs.has(song);
 
 export default function Room() {
   const params = useParams();
@@ -56,8 +58,9 @@ function RoomInner({ song }: { song: SongId }) {
   const sections = engine.sections(song);
 
   const [mode, setMode] = useState<RoomMode>('solo');
-  const [view, setViewState] = useState<ViewMode>(profile.viz.defaultView);
-  const [listenFirst, setListenFirst] = useState(false);
+  // 듣기 우선 안내를 보일지는 처음 그릴 때 정한다(곡을 받는 팝업이 안내 팝업으로 이어지므로 나중에 바뀌면 팝업이 깜빡인다)
+  const [listenFirst, setListenFirst] = useState(() => profile.viz.listenFirst && !openedSongs.has(song));
+  const [view, setViewState] = useState<ViewMode>(() => (listenFirstAtStart(profile.viz.listenFirst, song) ? 'off' : profile.viz.defaultView));
   const [showSwitch, setShowSwitch] = useState(false);
   const [showCalib, setShowCalib] = useState(false);
   const [showRecalib, setShowRecalib] = useState(false);
@@ -73,10 +76,6 @@ function RoomInner({ song }: { song: SongId }) {
   // 마운트: 곡 불러오기, 듣기 우선 흐름, 곡 바꾼 뒤 카드
   useEffect(() => {
     void engine.loadSong(song);
-    if (profile.viz.listenFirst && !openedSongs.has(song)) {
-      setListenFirst(true);
-      setViewState('off');
-    }
     openedSongs.add(song);
     if (recalibPending) {
       recalibPending = false;
@@ -248,11 +247,18 @@ function RoomInner({ song }: { song: SongId }) {
     nav(`/room/${id}`);
   };
 
+  const loadingInfo: SongLoadingInfo = {
+    title: SONGS[song].title,
+    progress: st.songId === song ? st.loadProgress : null,
+    error: st.error,
+    onRetry: () => void engine.loadSong(song),
+  };
+
   const sets = probe.completedSets;
   const probeTarget = !sets.includes(1) ? '/probe/set1' : !sets.includes(2) ? '/probe/set2' : '/report';
 
   return (
-    <main className="page room-page">
+    <main className="page room-page" inert={!ready}>
       <div className="stack-lg">
         <header className="room-head">
           <button type="button" className="btn btn-sm" aria-expanded={showSwitch} onClick={() => setShowSwitch(!showSwitch)}>
@@ -295,21 +301,15 @@ function RoomInner({ song }: { song: SongId }) {
           </div>
         )}
 
-        {!ready && (
-          <SongLoading
-            title={SONGS[song].title}
-            progress={st.songId === song ? st.loadProgress : null}
-            error={st.error}
-            onRetry={() => void engine.loadSong(song)}
-          />
-        )}
-
+        {/* 곡을 받는 동안에도 무대·보기 칸은 처음부터 최종 배치로 그려 둔다(악기 목록은 곡 설정에서 이미 안다).
+            받는 진행은 별도 화면이 아니라 안내 팝업 안에 나오고, 팝업이 떠 있는 동안 뒤 화면은 눌리지 않는다. */}
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
-        {ready && <div className="room-stage">
+        <div className="room-stage">
         {/* 듣기 순서 안내: 넓은 화면은 오른쪽(보기) 칸 맨 위, 좁은 화면은 무대 위. 무대를 밀어내지 않는다 */}
         {listenFirst && (
           <div className="room-guide">
           <ListenFirst
+            loading={ready ? null : loadingInfo}
             onView={(v) => setView(v)}
             onDone={() => {
               setListenFirst(false);
@@ -407,7 +407,9 @@ function RoomInner({ song }: { song: SongId }) {
 
         {view !== 'off' && !(blind && !revealed) ? (
           <div className="room-viz">
-            {view === 'lanes' ? (
+            {!ready ? (
+              <div className="room-viz-pending" aria-hidden="true" />
+            ) : view === 'lanes' ? (
               <Lanes on={st.on} pitchLines={profile.viz.pitchLines} bassEmphasis={profile.bassVizEmphasis} motion={motion} />
             ) : (
               <Explore on={st.on} view={view} />
@@ -444,9 +446,10 @@ function RoomInner({ song }: { song: SongId }) {
           )}
         </div>
         </div>
-        </div>}
+        </div>
       </div>
-      {ready && <TransportBar song={song} extra={sectionControls} />}
+      {!ready && !listenFirst && <SongLoadingModal {...loadingInfo} />}
+      <TransportBar song={song} extra={sectionControls} />
     </main>
   );
 }
