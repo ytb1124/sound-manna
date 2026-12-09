@@ -5,7 +5,7 @@ import { effectiveInstGain, profileStore } from '../../store/profile';
 import type { InstrumentId, MotionLevel } from '../../types';
 import { ALL_INSTRUMENTS, INSTRUMENT_KIND, isPercussion } from '../../types';
 import { DEFAULT_RING } from '../../audio/timeline';
-import { labelOf, shortLabelOf } from '../../config/songs';
+import { labelOf } from '../../config/songs';
 import { ko, tx } from '../../i18n';
 import './viz.css';
 
@@ -77,8 +77,9 @@ export function useFitCanvas(heightFor: (w: number) => number) {
 
 const AHEAD = 4;
 const MOTION_K: Record<MotionLevel, number> = { off: 0, calm: 0.35, normal: 0.7, vivid: 1.1 };
-const LABEL_W_WIDE = 92;
-const LABEL_W_NARROW = 82;
+// 이름 칸: '콘트라베이스'(14px 6글자)가 한 줄에 들어가야 한다
+const LABEL_W_WIDE = 124;
+const LABEL_W_NARROW = 110;
 /** 드럼 줄 높이는 다른 줄의 이 배수. 위 칸 스네어, 아래 칸 킥 */
 const DRUM_WEIGHT = 2;
 const DRUM_SNARE_Y = 0.42;
@@ -157,7 +158,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       }
       // 이름 + 아이콘
       g.fillStyle = base;
-      glyph(g, 14, drumRows ? y0 + 12 : cy, 7);
+      glyph(g, 12, drumRows ? y0 + 12 : cy, 6);
       if (isOn) g.fill();
       else {
         g.lineWidth = 2;
@@ -167,15 +168,15 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       g.font = `700 ${w < 420 ? 14 : 15}px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
       g.textBaseline = 'middle';
       g.fillStyle = isOn ? col.body : col.muted;
-      g.fillText(shortLabelOf(st.songId, id), 28, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
+      g.fillText(labelOf(st.songId, id), 24, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
       if (drumRows) {
         // 칸 이름은 이름 칸 안에, 점이 놓이는 높이에 맞춰 쓴다
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
         g.fillStyle = isOn ? col.body : col.muted;
         if (isOn) {
-          g.fillText(tx('스네어', 'Snare'), 28, y0 + laneH * DRUM_SNARE_Y);
-          g.fillText(tx('킥', 'Kick'), 28, y0 + laneH * DRUM_KICK_Y);
-        } else g.fillText(tx('꺼짐', 'Off'), 28, y0 + laneH * 0.62);
+          g.fillText(tx('스네어', 'Snare'), 24, y0 + laneH * DRUM_SNARE_Y);
+          g.fillText(tx('킥', 'Kick'), 24, y0 + laneH * DRUM_KICK_Y);
+        } else g.fillText(tx('꺼짐', 'Off'), 24, y0 + laneH * 0.62);
         g.strokeStyle = withAlpha(col.hair, 0.5);
         g.lineWidth = 1;
         g.setLineDash([2, 4]);
@@ -189,7 +190,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       }
       if (!isOn && !drumRows) {
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
-        g.fillText(tx('꺼짐', 'Off'), 28, cy + 10);
+        g.fillText(tx('꺼짐', 'Off'), 24, cy + 10);
       }
       if (!tl) return;
 
