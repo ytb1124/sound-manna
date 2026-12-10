@@ -52,7 +52,7 @@ export function SongLoadingBody({ title, progress, error, onRetry }: SongLoading
           <button type="button" className="btn btn-primary" autoFocus onClick={onRetry}>{tx('다시 시도', 'Try again')}</button>
         </div>
       ) : (
-        <p id="lf-load-desc" className="small muted" style={{ margin: 0 }}>{tx('악기별 소리 파일을 받고 있어요. 다 받으면 바로 들을 수 있어요.', 'We are downloading the sound file for each instrument. You can listen as soon as it finishes.')}</p>
+        <p id="lf-load-desc" className="small muted" style={{ margin: 0 }}>{tx('악기별 소리 파일을 받고 있어요. 다 받으면 바로 들을 수 있어요.', "We're downloading the sound for each instrument. You can listen as soon as it's done.")}</p>
       )}
     </div>
   );

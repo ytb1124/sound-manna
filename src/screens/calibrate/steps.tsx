@@ -44,8 +44,8 @@ const ROUTE_REC: Partial<Record<DeviceConfig, Route>> = {
 const ROUTE_REC_TEXT: Record<DeviceConfig, string> = {
   get ssd() { return tx('스피커로 양쪽 귀로 함께 듣는 쪽을 더 좋아한 분이 많았어요. 직접 연결과 비교해 봐도 좋아요.', 'Many people like listening through speakers with both ears. You can also compare it with streaming.'); },
   get bimodal() { return tx('스피커로 양쪽 귀로 함께 듣는 쪽을 더 좋아한 분이 많았어요. 직접 연결과 비교해 봐도 좋아요. 보청기도 함께 끼고 들어 보세요.', 'Many people like listening through speakers with both ears. You can also compare it with streaming. Try wearing your hearing aid too.'); },
-  get unilateral() { return tx('이런 분들은 직접 연결을 조금 더 좋아하거나, 차이를 크게 느끼지 않았어요.', 'People like you often liked streaming a little more, or did not notice much difference.'); },
-  get bilateral() { return tx('이런 분들은 직접 연결을 조금 더 좋아하거나, 차이를 크게 느끼지 않았어요.', 'People like you often liked streaming a little more, or did not notice much difference.'); },
+  get unilateral() { return tx('이런 분들은 직접 연결을 조금 더 좋아하거나, 차이를 크게 느끼지 않았어요.', "People like you often liked streaming a little more, or didn't notice much difference."); },
+  get bilateral() { return tx('이런 분들은 직접 연결을 조금 더 좋아하거나, 차이를 크게 느끼지 않았어요.', "People like you often liked streaming a little more, or didn't notice much difference."); },
   get unknown() { return tx('지금 듣는 방식 그대로 시작해요.', 'We will start with the way you listen now.'); },
 };
 export const recRoute = (c: DeviceConfig | null) => (c ? ROUTE_REC[c] ?? null : null);
@@ -61,7 +61,7 @@ function Choice({ selected, onClick, children }: { selected: boolean; onClick: (
 
 /** 이 단계의 루프 재생/정지 */
 export function LoopPlayer({ label }: { label?: string }) {
-  const shown = label ?? tx('합주 4마디 반복', 'band, 4 bars on loop');
+  const shown = label ?? tx('합주 4마디 반복', 'whole band, 4-bar loop');
   const st = useEngineState();
   return (
     <button
@@ -84,10 +84,10 @@ export function Step1({ d, set }: StepProps) {
   const makers: NonNullable<Maker>[] = ['cochlear', 'medel', 'ab', 'oticon', 'unknown'];
   return (
     <div className="stack-lg">
-      <p className="cal-note">{tx('처음 소리를 정하는 데만 써요. 시험이 아니에요.', 'This is only used to set up your first sound. It is not a test.')}</p>
+      <p className="cal-note">{tx('처음 소리를 정하는 데만 써요. 시험이 아니에요.', "This is only used to set up your first sound. It isn't a test.")}</p>
       <MusicProgramNote maker={d.maker} />
       <div className="stack" role="group" aria-labelledby="cal-q-config">
-        <h3 className="cal-group-title" id="cal-q-config">{tx('어떻게 듣고 있나요?', 'How do you hear?')}</h3>
+        <h3 className="cal-group-title" id="cal-q-config">{tx('어떻게 듣고 있나요?', 'What do you hear with?')}</h3>
         <div className="cal-choices">
           {configs.map((c) => (
             <Choice
@@ -101,7 +101,7 @@ export function Step1({ d, set }: StepProps) {
         </div>
       </div>
       <div className="stack" role="group" aria-labelledby="cal-q-route">
-        <h3 className="cal-group-title" id="cal-q-route">{tx('소리는 어디로 들어가나요?', 'Where does the sound go?')}</h3>
+        <h3 className="cal-group-title" id="cal-q-route">{tx('소리는 어디로 들어가나요?', 'How does the sound reach you?')}</h3>
         <div className="cal-choices">
           {routes.map((r) => (
             <Choice key={r} selected={d.route === r} onClick={() => set({ route: r })}>
@@ -203,7 +203,7 @@ function LoudnessRating() {
     <div className="stack card cal-loud" role="group" aria-labelledby="cal-loud-title">
       <div className="stack" style={{ gap: 4 }}>
         <h3 className="cal-group-title" id="cal-loud-title">{tx('지금 소리는 몇 정도인가요?', 'How loud is it right now?')}</h3>
-        <p className="small muted" style={{ margin: 0 }}>{tx('매핑 때 보던 0–10 크기 표와 같아요. 6(가장 편안함)이 되도록 맞춰 보세요.', 'This is the same 0–10 loudness chart used at your mapping. Try to reach 6 (Most comfortable).')}</p>
+        <p className="small muted" style={{ margin: 0 }}>{tx('매핑 때 보던 0–10 크기 표와 같아요. 6(가장 편안함)이 되도록 맞춰 보세요.', 'This is the same 0–10 loudness scale you saw at your mapping. Try to reach 6 (Most comfortable).')}</p>
       </div>
       <div className="cal-loud-chart">
         {steps.map((s) => (
@@ -216,7 +216,7 @@ function LoudnessRating() {
           >
             <span className={'cal-loud-num is-' + loudnessZone(s.n)}>{s.n}</span>
             <span className="cal-loud-word">{s.word}</span>
-            {s.n === 6 && <span className="tag">{tx('이쯤이 편해요', 'Comfy around here')}</span>}
+            {s.n === 6 && <span className="tag">{tx('이쯤이 편해요', 'Comfortable around here')}</span>}
             {pick === s.n && <Icon name="check" size={20} />}
           </button>
         ))}
@@ -315,11 +315,11 @@ function Tone({
       />
       {pick === 'B' && (
         <div className="stack" style={{ gap: 8 }} aria-live="polite">
-          <p style={{ margin: 0, fontWeight: 600 }}>{tx('한 단계 더 해 볼까요?', 'Try one step more?')}</p>
+          <p style={{ margin: 0, fontWeight: 600 }}>{tx('한 단계 더 해 볼까요?', 'Want to try one more step?')}</p>
           <ABChoice<Two>
             options={[
               { value: 'A', label: tx('지금 정도', 'As it is now') },
-              { value: 'B', label: tx('한 단계 더', 'One step more') },
+              { value: 'B', label: tx('한 단계 더', 'One more step') },
             ]}
             value={pick2}
             playing={playing2}
@@ -342,12 +342,12 @@ export function Step4({ d, set, onHzTest }: StepProps & { onHzTest: () => void }
   const sub = (k: string) => (active?.startsWith(k) ? (Number(active.slice(-1)) as 1 | 2) : null);
   return (
     <div className="stack-lg">
-      <p className="lead" style={{ margin: 0 }}>{tx('두 소리를 번갈아 들어 보세요. 어느 쪽이 더 편하게 들리나요?', 'Listen to the two sounds in turn. Which one is more comfortable?')}</p>
+      <p className="lead" style={{ margin: 0 }}>{tx('두 소리를 번갈아 들어 보세요. 어느 쪽이 더 편하게 들리나요?', 'Listen to the two sounds, one after the other. Which one is more comfortable?')}</p>
       <LoopPlayer />
       <Tone title={`1. ${tx('저음', 'Bass')}`} field="eqLowDb" moreLabel={tx('저음 조금 더', 'A little more bass')} d={d} set={set} active={sub('low')} onActivate={(n) => setActive(`low${n}`)} />
       <Tone title={`2. ${tx('또렷함', 'Clarity')}`} field="eqMidDb" moreLabel={tx('조금 더 또렷하게', 'A little clearer')} d={d} set={set} active={sub('mid')} onActivate={(n) => setActive(`mid${n}`)}>
         <details>
-          <summary className="btn btn-sm" style={{ cursor: 'pointer' }}>{tx('다른 또렷함도 비교해 보기 (약 3 kHz)', 'Compare another clarity (about 3 kHz)')}</summary>
+          <summary className="btn btn-sm" style={{ cursor: 'pointer' }}>{tx('다른 또렷함도 비교해 보기 (약 3 kHz)', 'Compare a different clarity setting (about 3 kHz)')}</summary>
           <div className="stack" style={{ gap: 8, marginTop: 8 }}>
             <p className="small muted">{tx('시험 운영을 위한 비교예요. 더 또렷하게 들리는 쪽을 골라 보세요.', 'This comparison is for the pilot. Pick the one that sounds clearer.')}</p>
             <ABChoice<Two>
@@ -368,7 +368,7 @@ export function Step4({ d, set, onHzTest }: StepProps & { onHzTest: () => void }
           </div>
         </details>
       </Tone>
-      <p className="small muted">{tx('몇 번이든 다시 들어도 돼요. 잘 모르겠으면 그대로 두세요.', 'You can listen again as many times as you like. If you are not sure, leave it as it is.')}</p>
+      <p className="small muted">{tx('몇 번이든 다시 들어도 돼요. 잘 모르겠으면 그대로 두세요.', "You can listen again as many times as you like. If you aren't sure, leave it as it is.")}</p>
     </div>
   );
 }
@@ -411,7 +411,7 @@ export function Step6({ d, set, pick, setPick }: StepProps & { pick: BassAssist 
   const opts: { v: BassAssist; l: string }[] = [
     { v: 'none', l: tx('원래 소리', 'Original sound') },
     { v: 'boost', l: tx('저음 키우기', 'Boost bass') },
-    { v: 'octaveUp', l: tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') },
+    { v: 'octaveUp', l: tx('베이스를 높게 겹쳐 듣기', 'Add higher bass') },
   ];
   const listen = (v: BassAssist) => {
     set({ bassAssist: v, bassVizEmphasis: false });
@@ -421,7 +421,7 @@ export function Step6({ d, set, pick, setPick }: StepProps & { pick: BassAssist 
   return (
     <div className="stack-lg">
       <p className="lead" style={{ margin: 0 }}>{tx('베이스만 연주해요. 줄을 튕기는 소리나 박자가 느껴지나요?', 'Only the bass is playing. Can you feel the plucked strings or the beat?')}</p>
-      <LoopPlayer label={tx('베이스 2마디 반복', 'bass, 2 bars on loop')} />
+      <LoopPlayer label={tx('베이스 2마디 반복', 'bass, 2-bar loop')} />
       <div className="cal-choices cal-3" role="group" aria-label={tx('저음 비교', 'Compare bass')}>
         {opts.map((o, i) => (
           <Choice key={o.v} selected={pick === o.v} onClick={() => listen(o.v)}>
@@ -444,7 +444,7 @@ export function Step6({ d, set, pick, setPick }: StepProps & { pick: BassAssist 
       {pick === 'unsure' && (
         <p className="cal-note">{tx('괜찮아요. 소리는 그대로 두고, 합주실 그림에서 저음의 박을 조금 더 눈에 띄게 보여 드릴게요.', 'That is fine. We will keep the sound as it is and make the bass beat easier to see in the room.')}</p>
       )}
-      <p className="small muted">{tx('지금 선택:', 'Current choice:')} {d.bassAssist === 'none' ? tx('원래 소리', 'Original sound') : d.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up')}</p>
+      <p className="small muted">{tx('지금 선택:', 'Current choice:')} {d.bassAssist === 'none' ? tx('원래 소리', 'Original sound') : d.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : tx('베이스를 높게 겹쳐 듣기', 'Add higher bass')}</p>
     </div>
   );
 }

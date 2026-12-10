@@ -150,7 +150,7 @@ export function BeatTap({ song, onSolo }: { song: SongId; onSolo: (id: Instrumen
             </div>
           )}
           <p style={{ margin: 0 }}>
-            {tx('곡을 들으며 동그라미가 세로선에 닿을 때마다 [탁]을 눌러 보세요. 누른 순간은 아래에 검은 막대로 남아요.', 'While listening, press [Tap] each time a circle reaches the vertical line. Each tap leaves a black bar below.')}
+            {tx('곡을 들으며 동그라미가 세로선에 닿을 때마다 [탁]을 눌러 보세요. 누른 순간은 아래에 검은 막대로 남아요.', 'While listening, tap [Tap] each time a circle reaches the vertical line. Each tap leaves a black bar below.')}
           </p>
           <div className="viz-canvas-box">
             <canvas

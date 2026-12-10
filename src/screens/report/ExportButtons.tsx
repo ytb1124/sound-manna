@@ -14,7 +14,7 @@ export function ExportButtons() {
           className="btn"
           onClick={() => {
             downloadJSON();
-            setDone(tx('JSON 파일을 내려받았어요.', 'The JSON file is downloaded.'));
+            setDone(tx('JSON 파일을 내려받았어요.', 'The JSON file was downloaded.'));
           }}
         >
           <Icon name="download" /> {tx('JSON으로 내보내기', 'Export as JSON')}
@@ -24,7 +24,7 @@ export function ExportButtons() {
           className="btn"
           onClick={() => {
             downloadCSV();
-            setDone(tx('CSV 파일을 내려받았어요.', 'The CSV file is downloaded.'));
+            setDone(tx('CSV 파일을 내려받았어요.', 'The CSV file was downloaded.'));
           }}
         >
           <Icon name="download" /> {tx('CSV로 내보내기', 'Export as CSV')}
@@ -33,7 +33,7 @@ export function ExportButtons() {
       <p className="small muted">
         {tx(
           '이름이나 연락처는 들어 있지 않아요. 파일은 버튼을 누를 때만 이 기기에 저장되고, 어디로도 자동으로 보내지 않아요.',
-          'Files do not include your name or contact details. A file is saved to this device only when you press a button, and nothing is sent anywhere automatically.',
+          "Files don't include your name or contact details. A file is saved to this device only when you tap a button, and nothing is sent anywhere automatically.",
         )}
       </p>
       <p className="small" role="status" aria-live="polite" style={{ minHeight: 20, margin: 0 }}>

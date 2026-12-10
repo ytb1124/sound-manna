@@ -34,7 +34,7 @@ export function OffsetStepper({ value, onChange, label }: { value: number; onCha
           </button>
         ))}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{tx('그림이 소리보다 먼저 움직이면 [늦추기], 소리보다 늦게 움직이면 [앞당기기]를 눌러요. 한 번에 0.01초(10 ms) 또는 0.05초(50 ms)씩 바뀌어요.', 'If pictures move before the sound, press [later]. If they move after it, press [earlier]. Each press changes 0.01 s (10 ms) or 0.05 s (50 ms).')}</p>
+      <p className="small muted" style={{ margin: 0 }}>{tx('그림이 소리보다 먼저 움직이면 [늦추기], 소리보다 늦게 움직이면 [앞당기기]를 눌러요. 한 번에 0.01초(10 ms) 또는 0.05초(50 ms)씩 바뀌어요.', 'If pictures move before the sound, tap [later]. If they move after it, tap [earlier]. Each tap changes 0.01 s (10 ms) or 0.05 s (50 ms).')}</p>
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function SyncCard({ onClose }: { onClose: () => void }) {
         <h3 style={{ margin: 0, letterSpacing: 0 }}>{tx('화면과 소리 맞추기', 'Sync picture and sound')}</h3>
         <p style={{ margin: '4px 0 0' }}>
           {tapping
-            ? tx(ko`'탁' 소리가 들릴 때마다 아래 [들렸어요]를 눌러 주세요. 화면은 보지 말고 소리만 듣고 눌러요. (${errs.length} / ${TAPS_NEEDED})`, `Press [I heard it] each time you hear the 'tak' sound. Listen only; don't watch the screen. (${errs.length} / ${TAPS_NEEDED})`)
+            ? tx(ko`'탁' 소리가 들릴 때마다 아래 [들렸어요]를 눌러 주세요. 화면은 보지 말고 소리만 듣고 눌러요. (${errs.length} / ${TAPS_NEEDED})`, `Tap [I heard it] each time you hear the 'tak' sound. Listen only; don't watch the screen. (${errs.length} / ${TAPS_NEEDED})`)
             : tx('누른 박자로 맞췄어요. 이제 동그라미가 깜빡이는 순간과 소리가 맞는지 보세요. 어긋나면 아래 버튼으로 조금씩 고쳐요.', 'Set from your taps. Now check that the circle flashes with the sound. If not, fix it a little with the buttons below.')}
         </p>
       </div>

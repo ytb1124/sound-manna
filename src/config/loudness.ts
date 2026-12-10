@@ -10,15 +10,15 @@ export interface LoudnessStep {
 
 export function loudnessScale(): LoudnessStep[] {
   return [
-    { n: 0, word: tx('안 들림', 'Nothing') },
-    { n: 1, word: tx('겨우 들림', 'Just noticeable') },
+    { n: 0, word: tx('안 들림', 'Hear nothing') },
+    { n: 1, word: tx('겨우 들림', 'Barely hear it') },
     { n: 2, word: tx('아주 작음', 'Very soft') },
     { n: 3, word: tx('작음', 'Soft') },
     { n: 4, word: tx('편하지만 너무 작음', 'Comfortable but too soft') },
     { n: 5, word: tx('편하지만 조금 작음', 'Comfortable but slightly soft') },
     { n: 6, word: tx('가장 편안함', 'Most comfortable') },
     { n: 7, word: tx('크지만 편안함', 'Loud but comfortable') },
-    { n: 8, word: tx('참을 수 있는 가장 큰 소리', 'Upper loudness limit') },
+    { n: 8, word: tx('참을 수 있는 가장 큰 소리', 'Loudest I can stand') },
     { n: 9, word: tx('너무 큼', 'Too loud') },
     { n: 10, word: tx('아플 만큼 큼', 'Painfully loud') },
   ];

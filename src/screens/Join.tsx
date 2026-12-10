@@ -15,7 +15,7 @@ const questions = (): Q[] => [
   { key: 'ageGroup', title: tx('나이대', 'Age group'), options: [['u19', tx('10대 이하', '19 or under')], ['20s', tx('20대', '20s')], ['30s', tx('30대', '30s')], ['40s', tx('40대', '40s')], ['50s', tx('50대', '50s')], ['60p', tx('60대 이상', '60 or over')]] },
   {
     key: 'wearing',
-    title: tx('어떻게 듣고 있나요?', 'How do you hear?'),
+    title: tx('어떻게 듣고 있나요?', 'What do you hear with?'),
     options: [
       ['bilateral', tx('양쪽 인공와우', 'CIs in both ears')],
       ['unilateral', tx('한쪽 인공와우', 'CI in one ear')],
@@ -36,8 +36,8 @@ const questions = (): Q[] => [
     ],
   },
   { key: 'maker', title: tx('인공와우 회사', 'CI manufacturer'), options: [['cochlear', tx('코클리어', 'Cochlear')], ['medel', tx('메드엘', 'MED-EL')], ['ab', tx('어드밴스드 바이오닉스', 'Advanced Bionics')], ['oticon', tx('오티콘', 'Oticon')], ['unknown', tx('잘 모르겠어요', 'Not sure')]] },
-  { key: 'music', title: tx('음악 경험', 'Music experience'), options: [['none', tx('배운 적 없어요', 'Never learned music')], ['some', tx('조금 배웠어요', 'Learned a little')], ['regular', tx('꾸준히 하거나 했어요', 'Play or played regularly')]] },
-  { key: 'route', title: tx('이 앱을 주로 듣는 방법', 'How you mostly listen to this app'), options: [['direct', tx('프로세서에 직접 연결', 'Streamed to your processor')], ['speaker', tx('스피커', 'Speakers')], ['headphones', tx('이어폰·헤드폰', 'Earphones or headphones')]] },
+  { key: 'music', title: tx('음악 경험', 'Music experience'), options: [['none', tx('배운 적 없어요', 'Never learned music')], ['some', tx('조금 배웠어요', 'Learned a little')], ['regular', tx('꾸준히 하거나 했어요', 'Play, or used to play, regularly')]] },
+  { key: 'route', title: tx('이 앱을 주로 듣는 방법', 'How you usually listen to this app'), options: [['direct', tx('프로세서에 직접 연결', 'Streamed to your processor')], ['speaker', tx('스피커', 'Speakers')], ['headphones', tx('이어폰·헤드폰', 'Earphones or headphones')]] },
 ];
 
 export default function Join() {
@@ -56,7 +56,7 @@ export default function Join() {
     return (
       <main className="page page-narrow stack-lg">
         <h1>{tx('연구 참여', 'Join the study')}</h1>
-        <p>{tx('아직 연구 서버가 연결되지 않았어요. 앱은 그대로 쓸 수 있어요.', 'The study server is not connected yet. You can still use the app as usual.')}</p>
+        <p>{tx('아직 연구 서버가 연결되지 않았어요. 앱은 그대로 쓸 수 있어요.', "The study server isn't connected yet. You can still use the app as usual.")}</p>
         <Link to={next} className="btn">{tx('돌아가기', 'Go back')}</Link>
       </main>
     );
@@ -84,7 +84,7 @@ export default function Join() {
           <p className="lead" style={{ margin: 0 }}>
             {tx(
               '인공와우로 음악을 듣는 사람마다 무엇이 잘 들리는지 알아보려고 해요. 참여하지 않아도 앱은 똑같이 쓸 수 있어요.',
-              'We want to learn what each person hears well when listening to music with a cochlear implant. You can use the app the same way even if you do not join.',
+              "We want to learn what each person hears well when listening to music with a cochlear implant. You can use the app the same way even if you don't join.",
             )}
           </p>
         )}
@@ -95,13 +95,13 @@ export default function Join() {
           <h2 id="join-what" style={{ margin: 0 }}>{tx('무엇을 모으나요?', 'What do we collect?')}</h2>
           <ul className="stack" style={{ margin: 0, paddingLeft: 20, gap: 6 }}>
             <li>{tx('소리 맞추기에서 고른 값(크기, 소리 색, 저음 추가 등)', 'The values you picked in Sound setup (volume, tone, added bass, and so on)')}</li>
-            <li>{tx('합주실에서 누른 기록(골라 듣기, 빼고 듣기, 크기 바꾸기)', 'What you pressed in the Ensemble Room (Solo, Mute, volume changes)')}</li>
+            <li>{tx('합주실에서 누른 기록(골라 듣기, 빼고 듣기, 크기 바꾸기)', 'What you tapped in the Ensemble Room (hearing one instrument, leaving one out, volume changes)')}</li>
             <li>{tx('잠깐 질문의 답', 'Your answers to Quick questions')}</li>
             <li>{tx('아래 배경 질문의 답(인공와우 사용 정보 포함)', 'Your answers to the background questions below (including information about your CI use)')}</li>
           </ul>
           <p style={{ margin: 0 }}>{tx('참여하기 전에 이 기기에 쌓인 기록도 함께 보내요.', 'Records saved on this device before you join are sent too.')}</p>
-          <h2 style={{ margin: 0 }}>{tx('모으지 않는 것', 'What we do not collect')}</h2>
-          <p style={{ margin: 0 }}>{tx('이름, 연락처, 이메일, 목소리 녹음은 받지 않아요. 무작위 번호로만 구분해요.', 'We do not collect your name, contact details, email, or voice recordings. You are identified only by a random number.')}</p>
+          <h2 style={{ margin: 0 }}>{tx('모으지 않는 것', "What we don't collect")}</h2>
+          <p style={{ margin: 0 }}>{tx('이름, 연락처, 이메일, 목소리 녹음은 받지 않아요. 무작위 번호로만 구분해요.', "We don't collect your name, contact details, email, or voice recordings. You are identified only by a random number.")}</p>
           <h2 style={{ margin: 0 }}>{tx('보관과 그만두기', 'Storage and leaving')}</h2>
           <p style={{ margin: 0 }}>
             {getLang() === 'en' ? (
@@ -121,7 +121,7 @@ export default function Join() {
       <section className="card stack-lg" aria-labelledby="join-survey">
         <div className="stack" style={{ gap: 4 }}>
           <h2 id="join-survey" style={{ margin: 0 }}>{tx('배경 질문 (1분)', 'Background questions (1 min)')}</h2>
-          <p className="small muted" style={{ margin: 0 }}>{tx('답하고 싶지 않은 질문은 건너뛰어도 돼요. 고른 답을 한 번 더 누르면 선택이 풀려요.', 'You can skip any question you do not want to answer. Press a chosen answer again to unselect it.')}</p>
+          <p className="small muted" style={{ margin: 0 }}>{tx('답하고 싶지 않은 질문은 건너뛰어도 돼요. 고른 답을 한 번 더 누르면 선택이 풀려요.', "You can skip any question you don't want to answer. Tap a chosen answer again to unselect it.")}</p>
         </div>
         {questions().map((q) => (
           <div className="stack" key={q.key} role="group" aria-label={q.title} style={{ gap: 8 }}>
@@ -157,7 +157,7 @@ export default function Join() {
 
       {rs.error && (
         <p role="alert" style={{ color: 'var(--error)', fontWeight: 600, margin: 0 }}>
-          {tx('보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', 'Could not send. Please check your internet connection and press again.')} ({rs.error})
+          {tx('보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', "Couldn't send. Please check your internet connection and tap again.")} ({rs.error})
         </p>
       )}
       {saved && <p role="status" style={{ fontWeight: 600, margin: 0 }}>{tx('저장했어요.', 'Saved.')}</p>}

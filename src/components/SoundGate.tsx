@@ -37,7 +37,7 @@ export function SoundOnButton({
       )}
       {failed && (
         <p role="alert" style={{ color: 'var(--error)', fontWeight: 600 }}>
-          {tx('소리를 켜지 못했어요. 한 번 더 눌러 주세요.', 'Could not turn on the sound. Please press again.')}
+          {tx('소리를 켜지 못했어요. 한 번 더 눌러 주세요.', "Couldn't turn on the sound. Please tap again.")}
         </p>
       )}
     </div>
@@ -51,7 +51,7 @@ export function SoundGate({ children }: { children: ReactNode }) {
     <main className="page page-narrow">
       <div className="card stack-lg" style={{ alignItems: 'center', textAlign: 'center', marginTop: 32 }}>
         <h2>{tx('먼저 소리를 켜 주세요', 'Please turn on the sound first')}</h2>
-        <p>{tx('브라우저에서는 버튼을 한 번 눌러야 소리가 나요.', 'In a browser, you need to press a button once to hear sound.')}</p>
+        <p>{tx('브라우저에서는 버튼을 한 번 눌러야 소리가 나요.', 'Your browser needs one tap before it can play sound.')}</p>
         <SoundOnButton />
         <InAppNotice />
       </div>

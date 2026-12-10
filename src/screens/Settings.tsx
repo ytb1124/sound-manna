@@ -183,10 +183,10 @@ export default function Settings() {
       <section className="card stack" aria-labelledby="set-sound">
         <h2 id="set-sound">{tx('소리', 'Sound')}</h2>
         <Switch
-          label={tx('혼자 들어도 같은 크기로', 'Same volume when solo')}
+          label={tx('혼자 들어도 같은 크기로', 'Same volume when alone')}
           checked={p.soloLoudnessMatch}
           onChange={(v) => updateProfile({ soloLoudnessMatch: v })}
-          hint={tx('한 악기만 골라 들을 때도 함께 들을 때와 비슷한 크기로 들려요.', 'When you solo one instrument, it sounds about as loud as when all play together.')}
+          hint={tx('한 악기만 골라 들을 때도 함께 들을 때와 비슷한 크기로 들려요.', 'When you hear just one instrument, it plays about as loud as when all play together.')}
         />
         <Switch
           label={tx('더 크게 키울 수 있게 (+12 dB)', 'Allow louder (+12 dB)')}
@@ -209,17 +209,17 @@ export default function Settings() {
         />
         <div className="set-row">
           <span className="set-label">
-            {tx('임시 소리 모양', 'Placeholder sound type')}
+            {tx('임시 소리 모양', 'Temporary sound type')}
             <span className="small muted" style={{ display: 'block', fontWeight: 400 }}>
-              {tx('두 번째 곡의 합주실에서 쓸 임시 소리를 골라요.', 'Choose the placeholder sound for the second song’s ensemble room.')}
+              {tx('두 번째 곡의 합주실에서 쓸 임시 소리를 골라요.', 'Choose the temporary sound for the second song’s Ensemble Room.')}
             </span>
           </span>
           <Segmented<PlaceholderShape>
-            label={tx('임시 소리 모양', 'Placeholder sound type')}
+            label={tx('임시 소리 모양', 'Temporary sound type')}
             hideLabel
             value={p.placeholderShape}
             options={[
-              { value: 'rhythm', label: tx('박자에 맞춰 끊기는 잡음 (기본)', 'Noise that stops and starts with the beat (default)') },
+              { value: 'rhythm', label: tx('박자에 맞춰 끊기는 잡음 (기본)', 'Noise that pulses with the beat (default)') },
               { value: 'steady', label: tx('계속 나는 잡음', 'Steady noise') },
             ]}
             onChange={(v) => {
@@ -238,14 +238,14 @@ export default function Settings() {
           <p role="status" style={{ fontWeight: 600 }}>
             {tx(
               '이 기기에서는 기록이 남지 않아요. 창을 닫으면 설정과 응답이 사라져요. 필요하면 아래 [내보내기]로 파일을 받아 두세요.',
-              'Records are not saved on this device. When you close the window, your settings and answers will be lost. If needed, save a file with [Export] below.',
+              "Records aren't saved on this device. When you close the window, your settings and answers will be lost. If needed, save a file with [Export] below.",
             )}
           </p>
         )}
         <p className="small muted">
           {tx(
             '이름이나 연락처는 받지 않아요. 연구에 참여하지 않았다면 모든 기록은 이 기기 안에만 있어요. 아래 [지우기]는 이 기기의 기록만 지워요. 연구팀에 보낸 기록은 위 [연구 참여]에서 지울 수 있어요.',
-            'We do not ask for your name or contact details. If you have not joined the study, all records stay only on this device. [Delete] below deletes only the records on this device. Records sent to the research team can be deleted in [Study participation] above.',
+            "We don't ask for your name or contact details. If you haven't joined the study, all records stay only on this device. [Delete] below deletes only the records on this device. Records sent to the research team can be deleted in [Study participation] above.",
           )}
         </p>
         <ExportButtons />

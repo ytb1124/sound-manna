@@ -49,7 +49,7 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
     get placeholderNote() {
       return tx(
         '지금은 이 소리를 만들지 않아요(트럼펫을 따로 녹음한 소리가 있어야 해요). 이 설명은 예전 기록에만 나와요.',
-        'This sound is not made right now (it needs a separately recorded trumpet). This note only appears in older records.',
+        "This sound isn't made right now (it needs a separately recorded trumpet). This note only appears in older records.",
       );
     },
   },
@@ -59,7 +59,7 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
     get placeholderNote() {
       return tx(
         '지금은 이 소리를 만들지 않아요(트럼펫을 따로 녹음한 소리가 있어야 해요). 이 설명은 예전 기록에만 나와요.',
-        'This sound is not made right now (it needs a separately recorded trumpet). This note only appears in older records.',
+        "This sound isn't made right now (it needs a separately recorded trumpet). This note only appears in older records.",
       );
     },
   },

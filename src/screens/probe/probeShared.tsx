@@ -147,12 +147,12 @@ export function ClipFailure({ error, onRetry }: { error: ClipError; onRetry: () 
   return (
     <div className="card stack" role="alert" style={{ gap: 8 }}>
       <p style={{ margin: 0, fontWeight: 600 }}>
-        {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please press [Try again].")}
+        {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please tap [Try again].")}
       </p>
       <p className="small" style={{ margin: 0 }}>
         {error.reason === 'decode'
           ? tx('이 브라우저에서는 소리 파일을 읽지 못해요. 사파리나 크롬에서 열어 주세요.', "This browser can't read the sound file. Please open the page in Safari or Chrome.")
-          : tx('계속 안 되면 [넘어가기]를 눌러도 돼요. 소리를 못 불러온 질문으로 따로 기록돼요.', 'If it keeps failing, you can press [Skip]. It is saved as a question whose sound could not be loaded.')}
+          : tx('계속 안 되면 [넘어가기]를 눌러도 돼요. 소리를 못 불러온 질문으로 따로 기록돼요.', "If it keeps failing, you can tap [Skip]. It is saved as a question whose sound couldn't be loaded.")}
       </p>
       <div>
         <button type="button" className="btn btn-primary" style={{ minHeight: 48 }} onClick={onRetry}>

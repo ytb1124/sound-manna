@@ -13,7 +13,7 @@ const STEPS: { icon: IconName; title: string; short: string; text: string; view:
     icon: 'headphones',
     get title() { return tx('① 소리만 듣기', '① Sound only'); },
     get short() { return tx('소리만', 'Sound only'); },
-    get text() { return tx('그림 없이 소리만 들어 보세요. 어떤 소리가 나는지 귀 기울여 보세요.', 'Listen without the picture. Pay attention to what you hear.'); },
+    get text() { return tx('그림 없이 소리만 들어 보세요. 어떤 소리가 나는지 귀 기울여 보세요.', 'Listen without the picture. Notice what you hear.'); },
     view: 'off',
   },
   {
@@ -27,7 +27,7 @@ const STEPS: { icon: IconName; title: string; short: string; text: string; view:
     icon: 'headphones',
     get title() { return tx('③ 다시 소리만 듣기', '③ Sound only again'); },
     get short() { return tx('다시 소리만', 'Sound again'); },
-    get text() { return tx('다시 소리만 들어 보세요. 그림에서 본 것이 들리나요?', 'Listen to the sound only again. Can you hear what you saw in the picture?'); },
+    get text() { return tx('다시 소리만 들어 보세요. 그림에서 본 것이 들리나요?', 'Listen again, with sound only. Can you hear what you saw in the picture?'); },
     view: 'off',
   },
   {
@@ -155,7 +155,7 @@ export function ListenFirst({ onView, onDone, onFloat, loading = null }: { onVie
         <div className="lf-modal card" role="dialog" aria-modal="true" aria-labelledby="lf-title">
           <Stepper step={step} />
           <h2 id="lf-title">{s.text}</h2>
-          <p className="lf-desc">{tx('들린 것을 모두 골라 주세요. 없으면 그냥 끝내도 돼요.', 'Pick everything you heard. If nothing, you can just finish.')}</p>
+          <p className="lf-desc">{tx('들린 것을 모두 골라 주세요. 없으면 그냥 끝내도 돼요.', 'Pick everything you heard. If you heard nothing, just tap Finish.')}</p>
           <div className="row" role="group" aria-label={tx('들린 것', 'What you heard')}>
             {CHIPS.map((c) => (
               <Chip key={c} pressed={picked.includes(c)} onClick={() => setPicked(picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c])}>

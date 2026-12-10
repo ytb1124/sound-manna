@@ -54,11 +54,11 @@ function liveList(items: (() => string)[]): string[] {
 export const RULE_TEXT: string[] = liveList([
   () => tx(
     ko`차이가 들렸나요: 원본끼리 비교한 기준 쌍에 표시한 값의 평균이 "기준값"이에요. 포인트값 = 그 포인트를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 포인트값이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
-    `Did I hear a difference: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
+    `Could you hear a difference?: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
   ),
   () => tx(
     ko`흔들림: 같은 포인트에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 포인트는 "한 번만 들었어요"라고 적어요.`,
-    `Varies: if your two ratings for the same point differ by ${RULES.shaky} or more, we write "Still varies". If you heard a point only once, we write "Heard only once".`,
+    `Not steady: if your two ratings for the same point differ by ${RULES.shaky} or more, we write "Not steady yet". If you heard a point only once, we write "Heard only once".`,
   ),
   () => tx(
     ko`주의문: 기준값이 ${RULES.refCaution} 이상이면 "차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요."를 보여 줘요.`,
@@ -78,7 +78,7 @@ export const RULE_TEXT: string[] = liveList([
   ),
   () => tx(
     '합주실에서 한 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 포인트로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
-    'What I did in the room: from your Ensemble Room record, we only name instruments. We do not turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
+    "What I did in the room: from your Ensemble Room record, we only name instruments. We don't turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).",
   ),
   () => tx(
     ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 포인트를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 포인트가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
@@ -86,7 +86,7 @@ export const RULE_TEXT: string[] = liveList([
   ),
   () => tx(
     '다음에 해 볼 것: "아직 흔들려요" 포인트가 있으면 그 질문 다시 듣기, 없으면 엇갈린 포인트의 안내 카드, 둘 다 없으면 세트 2 해 보기 순으로 하나만 골라요.',
-    'Try next: we pick just one, in this order: listen again to a question that "Still varies"; if none, open the guide card for a point that differed; if neither, try Set 2.',
+    'Try next: we pick just one, in this order: listen again to a question that "Not steady yet"; if none, open the guide card for a point that differed; if neither, try Set 2.',
   ),
 ]);
 
@@ -98,11 +98,11 @@ export const LIMIT_TEXT: string[] = liveList([
   ),
   () => tx(
     '내가 말한 것과 실제로 쓴 포인트가 얼마나 일치하는지도 인공와우 음악에서는 연구된 적이 없어요.',
-    'How well what you say matches the points you actually use has not been studied for music with cochlear implants (CI).',
+    "How well what you say matches the points you actually use hasn't been studied for music with cochlear implants (CI).",
   ),
   () => tx(
     '"같은 소리를 다시 들었을 때"는 표시가 얼마나 비슷했는지 보여 줄 뿐이에요. 포인트 결과가 믿을 만하다는 보증은 아니에요.',
-    '"Hearing the same sound again" only shows how similar your ratings were. It does not prove that the point results are reliable.',
+    "\"Hearing the same sound again\" only shows how similar your ratings were. It doesn't prove that the point results are reliable.",
   ),
   () => tx(
     '바꾼 소리의 처리 강도에 따라 결과가 달라져요. 너무 약하게 바꾼 포인트는 "거의 못 느낌"으로 나올 수 있고, 그건 내 귀 때문이 아닐 수 있어요. 무엇을 얼마나 바꿨는지는 아래 표와 내보내기 파일에 적어 두었어요.',
@@ -614,7 +614,7 @@ const ROUTE_LABEL: Record<string, string> = {
 const ASSIST_LABEL: Record<string, string> = {
   get none() { return tx('원래 소리', 'Original sound'); },
   get boost() { return tx('저음 키우기', 'Boost bass'); },
-  get octaveUp() { return tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up'); },
+  get octaveUp() { return tx('베이스를 높게 겹쳐 듣기', 'Add higher bass'); },
 };
 const SIGNED = (v: number) => `${v > 0 ? '+' : ''}${v} dB`;
 
@@ -656,7 +656,7 @@ const HISTORY_KEY_LABEL: Record<string, string> = {
   get masterGainDb() { return tx('앱 음량', 'App volume'); },
   get stereo() { return tx('모노/스테레오', 'Mono/stereo'); },
   get balance() { return tx('좌우', 'Left/right'); },
-  get spread() { return tx('넓게 펼침', 'Spread wide'); },
+  get spread() { return tx('넓게 펼침', 'Wide stereo'); },
   get eqLowDb() { return tx('저음', 'Bass (low sounds)'); },
   get eqMidDb() { return tx('또렷함', 'Clarity'); },
   get eqMidHz() { return tx('또렷함 대역', 'Clarity range'); },
@@ -664,7 +664,7 @@ const HISTORY_KEY_LABEL: Record<string, string> = {
   get allowPlus12() { return tx('더 크게 키울 수 있게(+12 dB)', 'Allow louder (+12 dB)'); },
   get bassAssist() { return tx('저음 추가', 'Add bass'); },
   get bassVizEmphasis() { return tx('그림에서 베이스 박자 강조', 'Show the bass beat in the picture'); },
-  get soloLoudnessMatch() { return tx('혼자 들어도 같은 크기로', 'Same loudness in Solo'); },
+  get soloLoudnessMatch() { return tx('혼자 들어도 같은 크기로', 'Same volume when alone'); },
   get songOverrides() { return tx('곡별 섞기', 'Mix for each song'); },
 };
 

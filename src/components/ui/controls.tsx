@@ -130,7 +130,7 @@ export function ABChoice<T extends string>({
           <button
             key={o.value}
             type="button"
-            className={`btn btn-lg${value === o.value ? ' is-selected' : ''}`}
+            className={`btn btn-lg ab-btn${value === o.value ? ' is-selected' : ''}`}
             aria-pressed={value === o.value}
             onClick={() => {
               onListen?.(o.value);

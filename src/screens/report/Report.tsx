@@ -79,7 +79,7 @@ export default function Report() {
             <p style={{ margin: 0 }}>
               {tx(
                 ko`소리를 불러오지 못한 질문이 ${data.counts.failed}개 있었어요. 다른 브라우저(사파리·크롬)에서 다시 해 보시면 좋아요.`,
-                `${data.counts.failed} ${data.counts.failed === 1 ? 'question' : 'questions'} could not load their sounds. Please try again in another browser (Safari or Chrome).`,
+                `${data.counts.failed} ${data.counts.failed === 1 ? 'question' : 'questions'} couldn't load their sounds. Please try again in another browser (Safari or Chrome).`,
               )}
             </p>
           )}
@@ -133,7 +133,7 @@ export default function Report() {
             )}
           </p>
         </div>
-        {!storageAvailable() && <p className="small" role="status">{tx('이 기기에서는 기록이 남지 않아요. 창을 닫으면 사라져요.', 'Records are not kept on this device. They disappear when you close the window.')}</p>}
+        {!storageAvailable() && <p className="small" role="status">{tx('이 기기에서는 기록이 남지 않아요. 창을 닫으면 사라져요.', "Records aren't kept on this device. They disappear when you close the window.")}</p>}
       </div>
 
       {!data.hasResponses && (
@@ -147,7 +147,7 @@ export default function Report() {
           </p>
           <div className="row">
             <Link to="/probe/set1" className="btn btn-primary btn-lg">{tx('잠깐 질문 하러 가기', 'Go to Quick questions')}</Link>
-            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'To the Ensemble Room')}</Link>
+            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
           </div>
         </section>
       )}
@@ -159,7 +159,7 @@ export default function Report() {
             <p className="small muted">
               {tx(
                 '점수나 순위는 없어요. "차이가 들렸나요"는 두 소리가 얼마나 다르게 느껴졌는지, "더 잘 들린 것"은 어느 쪽을 더 또렷하다고 골랐는지, "내가 선택한 것"은 구별할 때 무엇을 들었는지 직접 고른 것이에요. 자세한 내용은 "자세히 보기"에서 볼 수 있어요.',
-                'There are no scores or rankings. "Did I hear a difference" is how different the two sounds felt. "What sounded clearer" is which one you picked as clearer. "What I chose" is what you chose as what you listened for to tell them apart. Open "See details" to read more.',
+                'There are no scores or rankings. "Could you hear a difference?" is how different the two sounds felt. "What sounded clearer" is which one you picked as clearer. "What you chose" is what you chose as what you listened for to tell them apart. Open "See details" to read more.',
               )}
             </p>
             {data.ref.n === 0 && (
@@ -194,7 +194,7 @@ export default function Report() {
       )}
 
       <section className="stack" aria-labelledby="rep-did">
-        <h2 id="rep-did">{tx('합주실에서 한 것', 'What I did in the room')}</h2>
+        <h2 id="rep-did">{tx('합주실에서 한 것', 'What you did in the room')}</h2>
         {data.log.any ? (
           <>
             <ul className="rep-list">
@@ -213,7 +213,7 @@ export default function Report() {
           <p className="muted">
             {tx(
               '아직 합주실 기록이 많지 않아요. 악기 그림을 눌러 혼자 들어 보면 여기에 나타나요.',
-              "There aren't many Ensemble Room records yet. Press an instrument picture to hear it solo, and it will show up here.",
+              "There aren't many Ensemble Room records yet. Tap an instrument picture to hear it alone, and it will show up here.",
             )}
           </p>
         )}
@@ -236,7 +236,7 @@ export default function Report() {
           <p className="small muted">
             {tx(
               '같은 두 소리를 한 번 더 들었을 때 표시가 얼마나 비슷했는지 보여 드려요. 좋고 나쁨을 뜻하지 않아요.',
-              'This shows how similar your ratings were when you heard the same two sounds once more. It does not mean good or bad.',
+              "This shows how similar your ratings were when you heard the same two sounds once more. It doesn't mean good or bad.",
             )}
           </p>
           <ul className="rep-list">
@@ -317,7 +317,7 @@ export default function Report() {
           <Link to={`/probe/set${nextSet}`} className="btn btn-lg">
             <Icon name="refresh" /> {tx(ko`다시 해 보기 (세트 ${nextSet})`, `Try again (Set ${nextSet})`)}
           </Link>
-          <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'To the Ensemble Room')}</Link>
+          <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
         </div>
         <ExportButtons />
       </section>
@@ -329,7 +329,7 @@ export default function Report() {
             <p className="small muted">
               {tx(
                 ko`아래 기준값(예: ${RULES.feelSome}, ${RULES.feelBig}, ${RULES.shaky})은 모두 설계하면서 정한 값이에요. 연구로 확인된 값은 아니에요.`,
-                `The cutoff values below (e.g., ${RULES.feelSome}, ${RULES.feelBig}, ${RULES.shaky}) were all chosen while designing this app. They have not been confirmed by research.`,
+                `The cutoff values below (e.g., ${RULES.feelSome}, ${RULES.feelBig}, ${RULES.shaky}) were all chosen while designing this app. They haven't been confirmed by research.`,
               )}
             </p>
             <h3>{tx('이렇게 계산했어요', 'How we worked it out')}</h3>

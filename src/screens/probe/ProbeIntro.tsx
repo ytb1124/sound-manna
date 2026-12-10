@@ -87,10 +87,10 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
           )}
           {failed && (
             <p role="alert" style={{ margin: 0, fontWeight: 600 }}>
-              {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please press [Try again].")}
+              {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please tap [Try again].")}
             </p>
           )}
-          {!busy && !playing && !finished && !failed && <p style={{ margin: 0 }}>{tx('준비되면 눌러 주세요.', "Press when you're ready.")}</p>}
+          {!busy && !playing && !finished && !failed && <p style={{ margin: 0 }}>{tx('준비되면 눌러 주세요.', "Tap when you're ready.")}</p>}
           {finished && <p style={{ margin: 0 }}>{tx('모두 들었어요. 다시 들어도 되고, 바로 시작해도 돼요.', 'You heard them all. You can listen again or start now.')}</p>}
           <div className="probe-actions">
             {!playing && (

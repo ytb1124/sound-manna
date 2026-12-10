@@ -47,3 +47,9 @@
 .cal-loud-num.is-comfy { background: var(--loud-comfy); }
 .cal-loud-num.is-loud { background: var(--loud-loud); }
 .cal-why { margin: -4px 0 0; text-align: right; font-size: 0.9375rem; font-weight: 600; }
+
+/* 영어는 글자가 길어서 "이쯤이 편해요" 표시를 다음 줄로 내리고, 줄이 카드 밖으로 나가지 않게 한다 */
+.cal-loud-chart { grid-template-columns: minmax(0, 1fr); }
+.cal-loud-row { min-width: 0; }
+:lang(en) .cal-loud-row.is-target { flex-wrap: wrap; row-gap: 2px; }
+:lang(en) .cal-loud-row.is-target .tag { margin-left: 46px; }
