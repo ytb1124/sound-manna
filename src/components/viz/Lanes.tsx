@@ -5,6 +5,7 @@ import { effectiveInstGain, profileStore } from '../../store/profile';
 import type { InstrumentId, MotionLevel } from '../../types';
 import { ALL_INSTRUMENTS, INSTRUMENT_KIND, isPercussion } from '../../types';
 import { DEFAULT_RING } from '../../audio/timeline';
+import { Icon } from '../ui/Icon';
 import { labelOf } from '../../config/songs';
 import { ko, tx } from '../../i18n';
 import './viz.css';
@@ -111,6 +112,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
   const frameNo = useRef(0);
   const st = useEngineState();
   const [hasPitch, setHasPitch] = useState(false);
+  const [howto, setHowto] = useState(false); // 좁은 화면에서만 쓰는 "보는 법" 펼침(넓은 화면은 늘 보인다)
   const props = useRef(p);
   props.current = p;
 
@@ -310,12 +312,17 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
           aria-label={laneLabel}
         />
       </div>
+      <button type="button" className="viz-howto-btn" aria-expanded={howto} aria-controls="viz-howto" onClick={() => setHowto(!howto)}>
+        <Icon name="info" size={18} />{tx('보는 법', 'How to read')}<Icon name="chevronDown" size={18} />
+      </button>
+      <div className="viz-howto" id="viz-howto" data-open={howto ? '1' : '0'}>
       <div className="viz-legend">
         {perc === 'cajon' && <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>}
         {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리, 위는 짧고 높은 소리. 하이햇·심벌은 표시하지 않아요', 'Drums row: bottom is the low, heavy hit; top is the short, sharp hit. Hi-hat and cymbals are not shown')}</span>}
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
       {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}
+      </div>
     </div>
   );
 }

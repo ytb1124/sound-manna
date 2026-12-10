@@ -13,7 +13,7 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: ReactNode; icon?: ReactNode }[];
+  options: { value: T; label: ReactNode; icon?: ReactNode; ariaLabel?: string }[];
   onChange: (v: T) => void;
   hideLabel?: boolean;
 }) {
@@ -30,6 +30,8 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={value === o.value}
+            aria-label={o.ariaLabel}
+            title={o.ariaLabel}
             onClick={() => onChange(o.value)}
           >
             {o.icon}

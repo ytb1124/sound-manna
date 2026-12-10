@@ -69,7 +69,7 @@ async function fetchLines(song: SongId): Promise<LyricLine[]> {
   }
 }
 
-/** 지금 시각의 (현재 줄, 다음 줄). 현재 줄이 없으면 -1 */
+/** 지금 시각의 (현재 줄, 다음 줄). 현재 줄이 없으면 -1. 화면에는 현재 줄만 쓴다 */
 function locate(lines: LyricLine[], t: number): [number, number] {
   let i = -1;
   for (let k = 0; k < lines.length; k++) {
@@ -117,7 +117,7 @@ export function Lyrics({ song }: { song: SongId }) {
 
   if (!lines.length || !on) return null;
 
-  const [cur, nxt] = pos;
+  const [cur] = pos;
   return (
     <div className="lyr" role="group" aria-label={tx('가사 자막', 'Lyrics subtitles')}>
       <div className="lyr-text" aria-live="off">
@@ -126,7 +126,6 @@ export function Lyrics({ song }: { song: SongId }) {
         ) : (
           <p className="lyr-now lyr-rest" aria-hidden="true">♪</p>
         )}
-        <p className="lyr-next">{lines[nxt]?.text ?? ''}</p>
       </div>
     </div>
   );

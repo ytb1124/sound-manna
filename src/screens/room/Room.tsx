@@ -75,6 +75,9 @@ function RoomInner({ song }: { song: SongId }) {
   const [guideFloat, setGuideFloat] = useState(false); // 떠 있는 안내 카드가 보이는 중(두 칸 배치에 안내 칸을 만든다)
   const [view, setViewState] = useState<ViewMode>(() => (listenFirstAtStart(profile.viz.listenFirst, song) ? 'off' : profile.viz.defaultView));
   const [showCalib, setShowCalib] = useState(false);
+  const [songsOpen, setSongsOpenState] = useState(() => { try { return localStorage.getItem('room-songs-open') === '1'; } catch { return false; } });
+  const setSongsOpen = (v: boolean) => { setSongsOpenState(v); try { localStorage.setItem('room-songs-open', v ? '1' : '0'); } catch { /* 저장 못 해도 동작은 한다 */ } };
+  const songBarRef = useRef<HTMLButtonElement>(null);
   const [showRecalib, setShowRecalib] = useState(false);
   const [blind, setBlind] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -300,6 +303,7 @@ function RoomInner({ song }: { song: SongId }) {
   const changeSong = (id: SongId) => {
     if (id === song) return;
     recalibPending = true;
+    setSongsOpen(false);
     nav(`/room/${id}`);
   };
 
@@ -318,8 +322,6 @@ function RoomInner({ song }: { song: SongId }) {
       <div className="stack-lg">
         <header className="room-head">
           <h1 className="room-title">{SONGS[song].title}</h1>
-          {/* 좁은 화면: 곡 이름은 아래 곡 고르기에서 이미 보이므로 제목은 읽어 주는 용도로만 두고, 이 자리에 "곡 바꾸기" 이름표를 둔다 */}
-          <p className="room-songs-label room-head-label" aria-hidden="true"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
           <div className="room-head-actions">
             <LyricsToggle song={song} />
             <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
@@ -329,9 +331,16 @@ function RoomInner({ song }: { song: SongId }) {
         </header>
 
         {/* 곡 고르기: 세 곡을 늘 펼쳐 둔다. 지금 곡은 채운 칸 + 체크 + 글자로, 다른 곡은 누르면 바로 그 곡을 불러온다 */}
-        <nav className="room-songs" aria-label={tx('곡 고르기', 'Choose a song')}>
-          <p className="room-songs-label room-nav-label"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
-          <div className="room-songs-list">
+        <nav className="room-songs" aria-label={tx('곡 고르기', 'Choose a song')} onKeyDown={(e) => {
+          if (e.key === 'Escape' && songsOpen) { e.stopPropagation(); setSongsOpen(false); songBarRef.current?.focus(); }
+        }}>
+          <button ref={songBarRef} type="button" className="room-songs-bar" aria-expanded={songsOpen} aria-controls="room-songs-list" onClick={() => setSongsOpen(!songsOpen)}>
+            <Icon name="music" size={18} />
+            <span className="room-songs-bar-label">{tx('곡 바꾸기', 'Change song')}</span>
+            <span className="room-songs-bar-now"><span className="room-songs-bar-no">{tx(ko`곡 ${SONG_IDS.indexOf(song) + 1}`, `Song ${SONG_IDS.indexOf(song) + 1}`)}</span> · {SONGS[song].title}</span>
+            <Icon name="chevronDown" size={18} className="room-songs-bar-chev" />
+          </button>
+          <div className="room-songs-list" id="room-songs-list" hidden={!songsOpen}>
             {SONG_IDS.map((id, n) => (
               <button key={id} type="button" className="room-song" aria-current={id === song ? 'true' : undefined} onClick={() => changeSong(id)}>
                 <span className="room-song-no">{id === song && <Icon name="check" size={16} />}<span className="room-song-n">{tx(ko`곡 ${n + 1}`, `Song ${n + 1}`)}</span>{id === song && <span className="room-song-now"> · {tx('지금 곡', 'Now')}</span>}</span>
@@ -390,7 +399,7 @@ function RoomInner({ song }: { song: SongId }) {
             </div>
           </div>
         {/* 소극장 무대: 연주자를 누르면 듣는다 */}
-        <div className="room-theater">
+        <div className="room-theater" data-hint={announcement?.text() ? undefined : '1'}>
           <div className="room-th-back" aria-hidden="true" />
           <div className="room-th-floor" aria-hidden="true" />
           <div className="room-th-curtain is-l" aria-hidden="true" />

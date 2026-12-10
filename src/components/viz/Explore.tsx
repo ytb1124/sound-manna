@@ -1,5 +1,5 @@
 // 탐색 보기(구성안 7.1, 7.5 (5)): 파형/엔벨로프, 스펙트럼 막대, 스펙트로그램.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { effectiveInstGain, profileStore } from '../../store/profile';
 import { rmsAt } from '../../audio/timeline';
@@ -11,13 +11,18 @@ import { readColors, useFitCanvas, withAlpha, type VizColors } from './Lanes';
 import { ko, tx } from '../../i18n';
 import './viz.css';
 
+/** 좁은 화면(CSS)에서는 짧은 이름(v-short)만 보이고, 읽어 주는 이름은 늘 긴 이름이다 */
+const tab = (long: string, short: string): { label: ReactNode; ariaLabel: string } => ({
+  label: (<><span className="v-long">{long}</span><span className="v-short" aria-hidden="true">{short}</span></>),
+  ariaLabel: long,
+});
 export const viewOptions = () => [
-  { value: 'off', label: tx('소리만 듣기', 'Listen') },
-  { value: 'lanes', label: tx('박자 보기', 'Beat') },
-  { value: 'wave', label: tx('파형 보기', 'Waveform') },
-  { value: 'spec', label: tx('높낮이 보기', 'Pitch') },
-  { value: 'sgram', label: tx('모두 보기', 'Full') },
-] satisfies { value: ViewMode; label: string }[];
+  { value: 'off', ...tab(tx('소리만 듣기', 'Listen'), tx('소리만', 'Listen')) },
+  { value: 'lanes', ...tab(tx('박자 보기', 'Beat'), tx('박자', 'Beat')) },
+  { value: 'wave', ...tab(tx('파형 보기', 'Waveform'), tx('파형', 'Wave')) },
+  { value: 'spec', ...tab(tx('높낮이 보기', 'Pitch'), tx('높낮이', 'Pitch')) },
+  { value: 'sgram', ...tab(tx('모두 보기', 'Full'), tx('모두', 'Full')) },
+] satisfies { value: ViewMode; label: ReactNode; ariaLabel: string }[];
 
 const HELP: Record<ExploreView, string> = {
   get wave() { return tx('악기마다 한 줄씩 보여요. 띠가 두꺼울수록 큰 소리예요. 세로선이 지금 들리는 순간이에요.', 'Each instrument has its own row. The thicker the band, the louder the sound. The vertical line is what you hear now.'); },

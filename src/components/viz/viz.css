@@ -18,3 +18,17 @@
 .viz-sync-dot.is-on { background: var(--primary); color: var(--on-primary); }
 .viz-sync-dot.is-square { border-radius: var(--r-md); }
 .viz-sync-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* "보는 법": 넓은 화면은 설명을 늘 보여 주고(버튼 없음), 좁은 화면(합주실 519px 이하)은 버튼 뒤에 접어 둔다 */
+.viz-howto-btn { display: none; }
+@container roompage (max-width: 519px) {
+  .viz-howto-btn {
+    display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; padding: 0 12px;
+    font: inherit; font-size: 15px; font-weight: 700; color: var(--body-strong); cursor: pointer;
+    background: transparent; border: 1px solid var(--hairline-strong); border-radius: var(--r-control);
+  }
+  .viz-howto-btn svg:last-child { transition: transform .15s; }
+  .viz-howto-btn[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+  .viz-howto[data-open='0'] { display: none; }
+  .viz-howto { display: grid; gap: 8px; }
+}
