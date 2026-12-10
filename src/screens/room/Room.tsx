@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
@@ -116,6 +116,27 @@ function RoomInner({ song }: { song: SongId }) {
     return () => ro.disconnect();
   }, [ready]);
 
+  // 안내 팝업이 닫히고(또는 곡이 준비되고) 나면 좁은 화면에서는 무대 칸이 화면 맨 위에 오도록 한 번 부드럽게 올린다.
+  // 무대 칸이 붙어 있으므로 아래의 보기가 함께 보인다. 사용자가 직접 스크롤하면 더 건드리지 않는다.
+  const autoScrolled = useRef(false);
+  useEffect(() => {
+    if (!ready || listenFirst || autoScrolled.current) return;
+    let userMoved = false;
+    const mark = () => { userMoved = true; };
+    const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    evs.forEach((e) => window.addEventListener(e, mark, { passive: true, once: true }));
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
+      autoScrolled.current = true;
+      const dock = document.querySelector<HTMLElement>('.room-dock');
+      if (userMoved || !dock || getComputedStyle(dock).position !== 'sticky') return;
+      const top = dock.getBoundingClientRect().top;
+      if (top <= 4) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: window.scrollY + top, behavior: reduce ? 'auto' : 'smooth' });
+    }));
+    return () => { cancelAnimationFrame(raf); evs.forEach((e) => window.removeEventListener(e, mark)); };
+  }, [ready, listenFirst]);
+
   // 스페이스 = 재생/일시정지
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,6 +157,14 @@ function RoomInner({ song }: { song: SongId }) {
   }, []);
 
   // ───────── 연주자 ─────────
+  /** 멈춘 상태에서 누른 결과가 들리는 것이면 지금 위치에서 재생을 시작한다(누른 손짓 안에서 불러야 아이폰에서도 소리가 난다) */
+  const startIfPaused = (audible: boolean) => {
+    if (!audible || !ready || engine.state.playing) return false;
+    logEvent({ type: 'play', songPos: engine.position(), song });
+    engine.play();
+    return true;
+  };
+  const playingNote = (started: boolean) => (started ? ` ${tx('재생해요', 'Playing now')}` : '');
   const press = (id: InstrumentId, asToggle: boolean) => {
     engine.stopAlternate();
     const pos = engine.position();
@@ -143,7 +172,9 @@ function RoomInner({ song }: { song: SongId }) {
       const on = !st.on[id];
       engine.setOn(id, on);
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
-      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`);
+      // 켠 악기가 실제로 들릴 때만(고른 악기가 따로 있으면 그 악기만 들린다) 재생을 시작한다
+      const started = startIfPaused(on && (st.soloSet.length === 0 || st.soloSet.includes(id)));
+      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}${playingNote(started)}`);
     } else {
       // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
       const cur = st.soloSet;
@@ -151,7 +182,8 @@ function RoomInner({ song }: { song: SongId }) {
       const next = adding ? [...cur, id] : cur.filter((x) => x !== id);
       engine.setSolo(next);
       logEvent({ type: adding ? 'solo' : 'unsolo', instrument: id, mode: 'solo', songPos: pos, song, set: next });
-      announce(() => soloStatus(next));
+      const started = startIfPaused(adding); // 빼는 누름은 재생을 시작하지 않는다
+      announce(() => soloStatus(next) + playingNote(started));
     }
   };
   /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
