@@ -1,10 +1,12 @@
 .room-head {
-  display: grid; align-items: center; gap: 12px 20px;
+  display: grid; align-items: start; gap: 12px 20px;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'title setup';
+  grid-template-areas: 'songs setup';
 }
-.room-head h1 { grid-area: title; font-size: 24px; margin: 0; letter-spacing: -0.3px; min-width: 0; }
-.room-head > :last-child { grid-area: setup; }
+/* 곡 이름은 곡 고르기 막대에 크게 보이므로 제목은 화면에서 숨긴다(읽기 프로그램은 그대로 읽음) */
+.room-head .room-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.room-head .room-songs { grid-area: songs; min-width: 0; }
+.room-head .room-head-actions { grid-area: setup; min-height: 48px; }
 .room-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
 /* 곡 고르기: 세 곡을 늘 보여 주는 칸. 지금 곡은 채운 칸 + 체크 + "지금 곡" 글자 */
@@ -505,8 +507,8 @@ body:has(.room-page) .topbar { position: static; }
    그 자리에 "곡 바꾸기" 이름표와 [소리 맞추기]를 한 줄로 둔다. */
 @container roompage (max-width: 519px) {
   .room-stage { gap: 8px; }
-  .room-head { grid-template-areas: 'setup'; grid-template-columns: minmax(0, 1fr); gap: 0 12px; }
-  .room-head .room-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .room-head { grid-template-areas: 'setup' 'songs'; grid-template-columns: minmax(0, 1fr); gap: 8px 12px; }
+  .room-head .room-head-actions { min-height: 0; }
   .room-head .btn { min-height: 44px; height: 44px; }
 }
 @media (max-width: 519px) {
