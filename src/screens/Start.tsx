@@ -33,6 +33,14 @@ export default function Start() {
     tx('4. 나의 청취 단서', '4. My Listening Cues'),
   ];
 
+  const cta = st.unlocked ? (
+    <button type="button" className="btn btn-primary btn-lg" onClick={start}>
+      {startLabel} <Icon name="chevronRight" />
+    </button>
+  ) : (
+    <SoundOnButton label={startLabel} onDone={start} endIcon={<Icon name="chevronRight" />} showHint={false} />
+  );
+
   return (
     <main className="page start-page">
       <div className="start-hero">
@@ -45,6 +53,8 @@ export default function Start() {
             )}
           </p>
           <p className="start-song">{songIntro}</p>
+          {/* 좁은 화면에서는 첫 화면에서 바로 누를 수 있게 소개 바로 아래에 둔다(넓은 화면에서는 숨김) */}
+          <div className="start-cta start-cta-narrow">{cta}</div>
         </header>
 
         <div className="start-stage" aria-hidden="true">
@@ -75,15 +85,7 @@ export default function Start() {
         </ol>
         <p style={{ margin: 0 }}>{tx('모두 해서 15–20분쯤 걸려요.', 'It takes about 15–20 minutes in total.')}</p>
         <div className="start-actions">
-          <div className="start-cta">
-            {st.unlocked ? (
-              <button type="button" className="btn btn-primary btn-lg" onClick={start}>
-                {startLabel} <Icon name="chevronRight" />
-              </button>
-            ) : (
-              <SoundOnButton label={startLabel} onDone={start} endIcon={<Icon name="chevronRight" />} showHint={false} />
-            )}
-          </div>
+          <div className="start-cta start-cta-wide">{cta}</div>
           <Link to="/about" className="btn btn-ghost btn-sm start-about">
             {tx('이 앱에 대해 더 알아보기', 'Learn more about this app')}
           </Link>

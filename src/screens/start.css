@@ -19,6 +19,10 @@
 .start-cta .btn { width: 100%; min-height: 60px; gap: 10px; font-size: 20px; font-weight: 700; }
 .start-cta .btn svg { flex: none; }
 .start-about { padding-left: 0; text-decoration: underline; }
+/* 버튼은 두 군데에 있고 한 번에 하나만 보인다(display:none은 화면 낭독기에서도 빠진다) */
+.start-cta-narrow { margin-top: 4px; }
+@media (max-width: 879px) { .start-cta-wide { display: none; } }
+@media (min-width: 880px) { .start-cta-narrow { display: none; } }
 @media (min-width: 640px) {
   .start-actions { flex-direction: row-reverse; justify-content: space-between; align-items: center; }
   .start-cta { width: 240px; }
