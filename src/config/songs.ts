@@ -200,10 +200,12 @@ export const SONGS: Record<SongId, SongConfig> = {
     // 브리지 134.07초 · 마지막 코러스 157.05초 · 후주 184.24초. 경계 근거: 보컬이 쉬는 곳(RMS가 크게 떨어지는 곳), 베이스가 박 68·박 99.5에서 들어오는 것,
     // 코러스 둘의 보컬 리듬이 거의 같은 것(겹침 0.83–0.86), 브리지에서 베이스가 빠지고 박 316–335는 드럼도 멈추는 것.
     lines: [
-      { id: 'verse', label: 'A', startBeat: 27, endBeat: 58 },
-      { id: 'prechorus', label: 'B', startBeat: 58, endBeat: 99 },
-      { id: 'chorus', label: 'C', startBeat: 99, endBeat: 156 },
-      { id: 'bridge', label: 'D', startBeat: 286, endBeat: 334.5 },
+      // 2026-12 가사를 귀로 탭해 맞춘 시각(public/lyrics/morning.json)에 맞췄다: 벌스 첫 줄 16.2초, 프리코러스 31.0초,
+      // 코러스 46.1초, 브리지 134.2초, 마지막 코러스 149.9초. 시작은 첫 줄보다 반 박쯤 앞(못갖춘박)에 둔다.
+      { id: 'verse', label: 'A', startBeat: 34, endBeat: 65.5 },
+      { id: 'prechorus', label: 'B', startBeat: 65.5, endBeat: 98 },
+      { id: 'chorus', label: 'C', startBeat: 98, endBeat: 156 },
+      { id: 'bridge', label: 'D', startBeat: 286, endBeat: 319.5 },
     ],
     // 박 96–112(4마디)는 네 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
     calibLoopBeats: [96, 112],
