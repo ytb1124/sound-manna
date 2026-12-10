@@ -94,7 +94,7 @@ export default function Join() {
         <section className="card stack" aria-labelledby="join-what">
           <h2 id="join-what" style={{ margin: 0 }}>{tx('무엇을 모으나요?', 'What do we collect?')}</h2>
           <ul className="stack" style={{ margin: 0, paddingLeft: 20, gap: 6 }}>
-            <li>{tx('소리 맞추기에서 고른 값(크기, 소리 색, 저음 도움 등)', 'The values you picked in Sound setup (volume, tone, bass help, and so on)')}</li>
+            <li>{tx('소리 맞추기에서 고른 값(크기, 소리 색, 저음 추가 등)', 'The values you picked in Sound setup (volume, tone, added bass, and so on)')}</li>
             <li>{tx('합주실에서 누른 기록(골라 듣기, 빼고 듣기, 크기 바꾸기)', 'What you pressed in the Ensemble Room (Solo, Mute, volume changes)')}</li>
             <li>{tx('잠깐 질문의 답', 'Your answers to Quick questions')}</li>
             <li>{tx('아래 배경 질문의 답(인공와우 사용 정보 포함)', 'Your answers to the background questions below (including information about your CI use)')}</li>

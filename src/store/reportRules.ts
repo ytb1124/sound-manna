@@ -645,7 +645,7 @@ export function profileLines(p: Profile): { label: string; value: string }[] {
         : orig,
     },
     { label: tx('악기 섞기', 'Instrument mix'), value: INSTRUMENTS.map((i) => `${labelOf('hbd', i)} ${SIGNED(p.instGainDb[i])}`).join(' · ') },
-    { label: tx('저음 도움', 'Bass help'), value: ASSIST_LABEL[p.bassAssist] ?? p.bassAssist },
+    { label: tx('저음 추가', 'Add bass'), value: ASSIST_LABEL[p.bassAssist] ?? p.bassAssist },
   ];
 }
 
@@ -662,7 +662,7 @@ const HISTORY_KEY_LABEL: Record<string, string> = {
   get eqMidHz() { return tx('또렷함 대역', 'Clarity range'); },
   get instGainDb() { return tx('악기 섞기', 'Instrument mix'); },
   get allowPlus12() { return tx('더 크게 키울 수 있게(+12 dB)', 'Allow louder (+12 dB)'); },
-  get bassAssist() { return tx('저음 도움', 'Bass help'); },
+  get bassAssist() { return tx('저음 추가', 'Add bass'); },
   get bassVizEmphasis() { return tx('그림에서 베이스 박자 강조', 'Show the bass beat in the picture'); },
   get soloLoudnessMatch() { return tx('혼자 들어도 같은 크기로', 'Same loudness in Solo'); },
   get songOverrides() { return tx('곡별 섞기', 'Mix for each song'); },

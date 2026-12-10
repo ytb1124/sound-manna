@@ -186,7 +186,7 @@ export default function Calibrate() {
       { n: 3, label: tx('좌우', 'Left/right'), value: profile.stereo ? `${profile.balance === -1 ? tx('왼쪽', 'Left') : profile.balance === 1 ? tx('오른쪽', 'Right') : tx('가운데', 'Center')}${profile.spread ? tx(' · 넓게 펼침', ' · Wide stereo') : ''}` : tx('양쪽 같은 소리(모노)', 'Same sound on both sides (mono)') },
       { n: 4, label: tx('소리 색', 'Tone'), value: `${tx('저음', 'Bass')} ${profile.eqLowDb ? sign(profile.eqLowDb) : tx('원래 소리', 'Original sound')} · ${tx('또렷함', 'Clarity')} ${profile.eqMidDb ? `${sign(profile.eqMidDb)}${profile.eqMidHz === 3000 ? tx(' (약 3 kHz)', ' (about 3 kHz)') : ''}` : tx('원래 소리', 'Original sound')}` },
       { n: 5, label: tx('악기 섞기', 'Instrument mix'), value: INSTRUMENTS.map((i) => `${INSTRUMENT_SHORT[i]} ${sign(profile.instGainDb[i], '')}`.trim()).join(' · ') },
-      { n: 6, label: tx('저음 도움', 'Bass help'), value: profile.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : profile.bassAssist === 'octaveUp' ? tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') : profile.bassVizEmphasis ? tx('원래 소리 (그림에서 베이스 박자를 더 눈에 띄게)', 'Original sound (bass beat easier to see in the picture)') : tx('원래 소리', 'Original sound') },
+      { n: 6, label: tx('저음 추가', 'Add bass'), value: profile.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : profile.bassAssist === 'octaveUp' ? tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') : profile.bassVizEmphasis ? tx('원래 소리 (그림에서 베이스 박자를 더 눈에 띄게)', 'Original sound (bass beat easier to see in the picture)') : tx('원래 소리', 'Original sound') },
     ];
     return (
       <main className="page page-narrow stack-lg">

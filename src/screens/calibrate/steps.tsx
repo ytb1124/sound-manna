@@ -422,7 +422,7 @@ export function Step6({ d, set, pick, setPick }: StepProps & { pick: BassAssist 
     <div className="stack-lg">
       <p className="lead" style={{ margin: 0 }}>{tx('베이스만 연주해요. 줄을 튕기는 소리나 박자가 느껴지나요?', 'Only the bass is playing. Can you feel the plucked strings or the beat?')}</p>
       <LoopPlayer label={tx('베이스 2마디 반복', 'bass, 2 bars on loop')} />
-      <div className="cal-choices cal-3" role="group" aria-label={tx('저음 도움 비교', 'Compare bass help')}>
+      <div className="cal-choices cal-3" role="group" aria-label={tx('저음 비교', 'Compare bass')}>
         {opts.map((o, i) => (
           <Choice key={o.v} selected={pick === o.v} onClick={() => listen(o.v)}>
             {['A', 'B', 'C'][i]} {o.l}

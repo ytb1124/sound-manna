@@ -35,7 +35,7 @@ const calibSteps = () => [
   tx('좌우', 'Left/right'),
   tx('소리 색', 'Tone'),
   tx('악기 섞기', 'Instrument mix'),
-  tx('저음 도움', 'Bass help'),
+  tx('저음 추가', 'Add bass'),
 ];
 
 /** 악기 5개 무대: 뒷줄 3(건반·드럼 가운데·베이스) + 앞줄 2(보컬·기타). 그 밖의 구성이면 null */

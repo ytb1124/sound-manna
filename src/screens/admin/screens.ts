@@ -9,7 +9,7 @@ export interface Screen {
   route: string;
 }
 
-const STEP_NAMES = ['기기와 듣는 방법', '전체 크기', '좌우 균형', '음색(저음·또렷함)', '악기별 크기', '저음 도움'];
+const STEP_NAMES = ['기기와 듣는 방법', '전체 크기', '좌우 균형', '음색(저음·또렷함)', '악기별 크기', '저음 추가'];
 
 // 위에서부터 처음 맞는 것. 순서가 곧 관리자 화면의 묶음 순서다
 const RULES: [RegExp, Screen][] = [
