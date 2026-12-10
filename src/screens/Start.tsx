@@ -19,13 +19,13 @@ export default function Start() {
   const start = () => nav(profile.calibrated ? '/room/hbd' : '/calibrate');
   const startLabel = tx('시작하기', 'Start');
 
-  // 진행 순서에서 지금 단계(0: 소리 맞추기, 1: 합주실, 2: 잠깐 질문, 3: 나의 청취 단서)
+  // 진행 순서에서 지금 단계(0: 소리 맞추기, 1: 합주실, 2: 잠깐 질문, 3: 나의 청취 포인트)
   const now = !profile.calibrated ? 0 : probe.completedSets.length > 0 ? 3 : 1;
-  // 곡 제목 뒤에 바로 붙은 조사는 제목과 같은 줄에 둔다.
+  // 줄바꿈(\n)은 그대로 보이게 한다(start-lines: white-space: pre-line).
   const songIntro = tx(
-    '만나 합주실에서 「생일 축하합니다」, 「네모의 꿈」, 「Toward the Morning」을 들을 수 있어요.',
-    'In the Manna Ensemble Room, you can listen to “Happy Birthday to You,” “Nemo’s Dream,” and “Toward the Morning.”',
-  ).replace(/」(?=[가-힣])/g, '」\u2060');
+    '만나 합주실에서 세 곡을 골라 들어 보세요.\n「생일 축하합니다」 · 「네모의 꿈」 · 「Toward the Morning」',
+    'Pick any of three songs in the Manna Ensemble Room.\n“Happy Birthday to You” · “Nemo’s Dream” · “Toward the Morning”',
+  ).replace(/「[^」]*」|“[^”]*”/g, (m) => m.replace(/ /g, '\u00a0')); // 곡 제목 안에서는 줄을 바꾸지 않는다
   const steps = [
     tx('1. 소리 맞추기', '1. Sound setup'),
     tx('2. 만나 합주실', '2. Manna Ensemble Room'),
@@ -46,13 +46,13 @@ export default function Start() {
       <div className="start-hero">
         <header className="start-intro stack">
           <h1 className="start-title">{tx('소리와 만나', 'Sound Manna')}</h1>
-          <p className="lead">
+          <p className="lead start-lines">
             {tx(
-              '정답을 맞히는 곳이 아니라, 나에게 잘 들리는 소리를 찾아보는 곳이에요.',
-              "This isn't about getting answers right. It's a place to find the sounds you hear best.",
+              '음악을 잘 듣는지 테스트하는 곳이 아니라,\n나만의 청취 포인트를\n함께 찾아보는 곳이에요.',
+              "This isn't a test of how well you hear music.\nIt's a place to find\nyour own listening points together.",
             )}
           </p>
-          <p className="start-song">{songIntro}</p>
+          <p className="start-song start-lines">{songIntro}</p>
           {/* 좁은 화면에서는 첫 화면에서 바로 누를 수 있게 소개 바로 아래에 둔다(넓은 화면에서는 숨김) */}
           <div className="start-cta start-cta-narrow">{cta}</div>
         </header>

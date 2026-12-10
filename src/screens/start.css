@@ -56,3 +56,9 @@
 .start-steps li:first-child { border-top-color: var(--hairline-strong); }
 .start-steps li.is-done { color: var(--body-strong); border-top-color: var(--ink); }
 .start-steps li.is-now { color: var(--ink); font-weight: 800; border-top: 4px solid var(--ink); padding-top: 8px; }
+
+/* 소개 문구: 문구 안의 줄바꿈을 그대로 보여 주고, 낱말 중간에서 끊지 않는다 */
+.start-lines {
+  white-space: pre-line;
+  word-break: keep-all;
+}
