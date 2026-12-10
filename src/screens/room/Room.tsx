@@ -82,8 +82,16 @@ function RoomInner({ song }: { song: SongId }) {
   const [blindNums, setBlindNums] = useState<Record<InstrumentId, number>>(() => Object.fromEntries(ALL_INSTRUMENTS.map((id) => [id, instruments.indexOf(id) + 1])) as Record<InstrumentId, number>);
   // 이 곡의 소리가 모두 준비됐을 때만 무대를 보여 준다. 그전에는 불러오는 화면
   const ready = st.songId === song && !st.loading && !st.error;
-  const [announcement, setAnnouncement] = useState<{ text: () => string } | null>(null);
-  const announce = (text: () => string) => setAnnouncement({ text });
+  // started: 누른 손짓으로 재생을 시작했다. 보이는 안내판은 상태만 쓰고, 이 사실은 화면 읽기용 글에만 덧붙인다
+  const [announcement, setAnnouncement] = useState<{ text: () => string; started: boolean } | null>(null);
+  const announce = (text: () => string, started = false) => setAnnouncement({ text, started });
+
+  // 직접 멈추면 "재생을 시작했어요" 알림을 거둔다(다시 재생해도 되살아나지 않게)
+  const wasPlaying = useRef(false);
+  useEffect(() => {
+    if (wasPlaying.current && !st.playing) setAnnouncement((a) => (a?.started ? { ...a, started: false } : a));
+    wasPlaying.current = st.playing;
+  }, [st.playing]);
 
   // 마운트: 곡 불러오기, 듣기 우선 흐름, 곡 바꾼 뒤 카드
   useEffect(() => {
@@ -164,7 +172,6 @@ function RoomInner({ song }: { song: SongId }) {
     engine.play();
     return true;
   };
-  const playingNote = (started: boolean) => (started ? ` ${tx('재생해요', 'Playing now')}` : '');
   const press = (id: InstrumentId, asToggle: boolean) => {
     engine.stopAlternate();
     const pos = engine.position();
@@ -174,7 +181,7 @@ function RoomInner({ song }: { song: SongId }) {
       logEvent({ type: 'toggle', instrument: id, mode: 'toggle', songPos: pos, song, on });
       // 켠 악기가 실제로 들릴 때만(고른 악기가 따로 있으면 그 악기만 들린다) 재생을 시작한다
       const started = startIfPaused(on && (st.soloSet.length === 0 || st.soloSet.includes(id)));
-      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}${playingNote(started)}`);
+      announce(() => `${labelOf(song, id)} ${on ? tx('켜짐', 'on') : tx('꺼짐', 'off')}`, started);
     } else {
       // 골라 듣기는 더해 가는 방식: 누르면 듣는 악기에 더하고, 다시 누르면 뺀다. 모두 빠지면 모두 함께 듣는다.
       const cur = st.soloSet;
@@ -183,13 +190,13 @@ function RoomInner({ song }: { song: SongId }) {
       engine.setSolo(next);
       logEvent({ type: adding ? 'solo' : 'unsolo', instrument: id, mode: 'solo', songPos: pos, song, set: next });
       const started = startIfPaused(adding); // 빼는 누름은 재생을 시작하지 않는다
-      announce(() => soloStatus(next) + playingNote(started));
+      announce(() => soloStatus(next), started);
     }
   };
   /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
   const soloStatus = (set: InstrumentId[]) => {
-    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so everyone plays together');
-    if (set.length === 1) return tx(ko`${labelOf(song, set[0])}만 들려요`, `Only ${labelOf(song, set[0])} is playing`);
+    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'None picked: all play together');
+    if (set.length === 1) return tx(ko`${labelOf(song, set[0])}만 들려요`, `${labelOf(song, set[0])} only`);
     const names = set.map((i) => labelOf(song, i)).join(', ');
     return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
   };
@@ -222,7 +229,7 @@ function RoomInner({ song }: { song: SongId }) {
 
   const changeMode = (m: RoomMode) => {
     setMode(m);
-    announce(() => m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'));
+    announce(() => m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: hear only what you tap') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: tap to turn off or on'));
   };
 
   const toggleBlind = (v: boolean) => {
@@ -239,7 +246,7 @@ function RoomInner({ song }: { song: SongId }) {
   const sectionControls = (
     <details className="room-sections">
       <summary className="room-pill">
-        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('전체', 'Whole song')}
+        {sections.find((s) => s.id === st.section?.id)?.label ?? tx('전체', 'Whole')}
         {st.repeat && <Icon name="repeat" size={16} />}
         <Icon name="chevronDown" size={16} />
       </summary>
@@ -269,7 +276,7 @@ function RoomInner({ song }: { song: SongId }) {
             if (st.repeat && st.section) repeatLog(null);
           }}
         >
-          {tx('전체', 'Whole song')}
+          {tx('전체', 'Whole')}
         </button>
         <button
           type="button"
@@ -385,12 +392,20 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-th-curtain is-l" aria-hidden="true" />
           <div className="room-th-curtain is-r" aria-hidden="true" />
           <div className="room-th-valance" aria-hidden="true" />
-          <p className="room-live" role="status" aria-live="polite">
-            {announcement?.text() ||
+          {(() => {
+            const status = announcement?.text() ||
               (mode === 'solo'
-                ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: you hear only the instrument you press')
-                : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: press an instrument to turn it off or on'))}
-          </p>
+                ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: hear only what you tap')
+                : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: tap to turn off or on'));
+            // 재생 시작 알림은 실제로 재생 중일 때만(직접 멈추면 사라진다)
+            const note = announcement?.started && st.playing ? tx('재생을 시작했어요', 'Playback started') : '';
+            return (
+              <>
+                <p className="room-live" aria-hidden="true">{status}</p>
+                <p className="sr-only" role="status" aria-live="polite">{note ? `${status}. ${note}` : status}</p>
+              </>
+            );
+          })()}
           <div className="room-cards" data-band={band ? '' : undefined} style={{ ['--cols' as string]: instruments.length }}>
             {stageOrder.map((id) => (
 

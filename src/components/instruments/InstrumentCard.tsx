@@ -250,7 +250,8 @@ export function InstrumentCard(p: InstrumentCardProps) {
         <span className="inst-name" aria-hidden="true">{name}</span>
         <span className={'inst-state' + (on ? '' : ' is-off')} aria-hidden="true">
           <Icon name={on ? 'on' : 'off'} size={18} />
-          {onTxt}
+          {/* 켜진 악기는 무대에서 체크 아이콘만(글자는 꺼짐일 때만). 읽어 주는 이름표(aria-label)에는 그대로 있다 */}
+          <span className={on ? 'inst-state-txt is-quiet' : 'inst-state-txt'}>{onTxt}</span>
         </span>
       </span>
       <span className="inst-tags" aria-hidden="true">

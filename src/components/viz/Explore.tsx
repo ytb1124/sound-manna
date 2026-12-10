@@ -12,11 +12,11 @@ import { ko, tx } from '../../i18n';
 import './viz.css';
 
 export const viewOptions = () => [
-  { value: 'off', label: tx('소리만 듣기', 'Listen only') },
-  { value: 'lanes', label: tx('박자 보기', 'Beat view') },
-  { value: 'wave', label: tx('크기 보기', 'Loudness view') },
-  { value: 'spec', label: tx('높낮이 보기', 'Pitch view') },
-  { value: 'sgram', label: tx('모두 보기', 'Full view') },
+  { value: 'off', label: tx('소리만 듣기', 'Listen') },
+  { value: 'lanes', label: tx('박자 보기', 'Beat') },
+  { value: 'wave', label: tx('크기 보기', 'Volume') },
+  { value: 'spec', label: tx('높낮이 보기', 'Pitch') },
+  { value: 'sgram', label: tx('모두 보기', 'Full') },
 ] satisfies { value: ViewMode; label: string }[];
 
 const HELP: Record<ExploreView, string> = {
