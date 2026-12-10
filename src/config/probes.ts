@@ -4,6 +4,12 @@ import type { ChipId, CueId, EmphId, ProbeItem } from '../types';
 
 export const CUES: CueId[] = ['attack', 'bright', 'contour', 'rhythm'];
 
+/**
+ * 지금 편집본을 만들 수 있는 A 단서. 높낮이(contour)·리듬(rhythm)은 트럼펫 다른 테이크가 있어야 하고
+ * 음높이를 옮겨서 만들지 않으므로 빠져 있다. 테이크가 생기면 여기에 더한다(CueId 형식은 그대로라 옛 저장 기록도 읽힌다).
+ */
+export const AVAILABLE_A_CUES: CueId[] = ['attack', 'bright'];
+
 export const SET_B_PAIRS: Record<1 | 2, [EmphId, EmphId][]> = {
   1: [
     ['melody', 'rhythm'],
@@ -25,18 +31,18 @@ function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
 }
 
 /**
- * 세트 문항 만들기: A 5문항(단서 4 + 기준 쌍 1) + A 반복 1문항(떨어진 위치) + B 2쌍 = 8문항.
+ * 세트 문항 만들기: A 3문항(만들 수 있는 단서 2 + 기준 쌍 1) + A 반복 1문항(떨어진 위치) + B 2쌍 = 6문항.
  * 세트 2의 반복 단서는 세트 1과 다르게 고른다.
  */
 export function buildSet(set: 1 | 2, avoidRepeatCue?: CueId): ProbeItem[] {
-  const aItems: ProbeItem[] = shuffle<CueId | 'ref'>([...CUES, 'ref']).map((cue) => ({
+  const aItems: ProbeItem[] = shuffle<CueId | 'ref'>([...AVAILABLE_A_CUES, 'ref']).map((cue) => ({
     kind: 'A' as const,
     id: `s${set}_a_${cue}`,
     cue,
   }));
-  const repeatCue = shuffle(CUES.filter((c) => c !== avoidRepeatCue))[0];
+  const repeatCue = shuffle(AVAILABLE_A_CUES.filter((c) => c !== avoidRepeatCue))[0];
   const bItems: ProbeItem[] = SET_B_PAIRS[set].map((pair) => ({ kind: 'B' as const, id: `s${set}_b_${pair.join('_')}`, pair }));
-  // A 5개 + B 2개를 섞되, 반복 문항은 원래 문항에서 최소 3칸 떨어진 뒤쪽에 둔다
+  // A 3개 + B 2개를 섞되, 반복 문항은 원래 문항에서 최소 3칸 떨어진 뒤쪽에 둔다
   const items = shuffle([...aItems, ...bItems]);
   const origIdx = items.findIndex((x) => x.kind === 'A' && x.cue === repeatCue);
   const repeat: ProbeItem = { kind: 'A', id: `s${set}_a_${repeatCue}_rep`, cue: repeatCue, repeatOf: `s${set}_a_${repeatCue}` };

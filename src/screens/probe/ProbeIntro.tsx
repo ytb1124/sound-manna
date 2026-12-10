@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine } from '../../audio/engine';
 import { getProbeClip, type ClipId } from '../../audio/probeAudio';
+import { AVAILABLE_A_CUES } from '../../config/probes';
 import { Icon } from '../../components/ui/Icon';
-import { tx } from '../../i18n';
+import { ko, tx } from '../../i18n';
 import './probe.css';
 
-const ORDER: ClipId[] = ['orig', 'attack', 'bright', 'contour', 'rhythm'];
+const ORDER: ClipId[] = ['orig', ...AVAILABLE_A_CUES];
 
 export default function ProbeIntro({ onDone }: { onDone: () => void }) {
   const [pos, setPos] = useState<number | null>(null); // 지금 몇 번째(0~4), null = 재생 안 함
@@ -53,7 +54,7 @@ export default function ProbeIntro({ onDone }: { onDone: () => void }) {
       <div className="stack-lg">
         <h1 style={{ margin: 0, fontSize: 24 }}>{tx('먼저 소리를 들어 볼게요', "First, let's listen to the sounds")}</h1>
         <p className="lead" style={{ margin: 0 }}>
-          {tx('질문에 나올 소리 5개를 한 번씩 이어서 들려 드려요. 30초쯤 걸려요.', "We'll play the 5 sounds from the questions, one after another. It takes about 30 seconds.")}
+          {tx(ko`질문에 나올 소리 ${ORDER.length}개를 한 번씩 이어서 들려 드려요. 30초쯤 걸려요.`, `We'll play the ${ORDER.length} sounds from the questions, one after another. It takes about 30 seconds.`)}
         </p>
         <div className="card stack" aria-live="polite">
           {busy && <p style={{ margin: 0 }}>{tx('소리를 준비하고 있어요…', 'Getting the sounds ready…')}</p>}

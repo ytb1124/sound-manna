@@ -1,12 +1,12 @@
-// 단서 질문 편집본(구성안 6.2절)을 핑크노이즈 자리표시로 만든다.
-// 재료: 곡 1의 3–4줄 구간(옥타브 도약 포함). 모든 편집본은 단서 하나만 바꾸고 같은 크기로 맞춘다(로빙 없음).
-// 실제 편집본이 준비되면 PROBE_FILES에 경로를 넣으면 그 파일을 쓴다.
+// 단서 질문 편집본(구성안 6.2–6.3절). 곡 1의 3–4줄 구간(옥타브 도약 포함)을 실제 스템으로 브라우저에서 만든다.
+// 모든 편집본은 단서 하나만 바꾸고 원본과 같은 크기로 맞춘다(로빙 없음).
+// 높낮이(contour)·리듬(rhythm) 편집본은 트럼펫 다른 테이크가 있어야 해서(음높이를 옮기는 처리는 쓰지 않는다) 아직 만들 수 없다.
+// 실제 편집 파일이 생기면 PROBE_FILES에 경로를 넣으면 그 파일을 쓴다.
 
 import { SONGS, beatToSec } from '../config/songs';
 import { tx } from '../i18n';
 import type { CueId, EmphId, StemId } from '../types';
-import { normalizeTo } from './engine';
-import { renderStem, type RenderStemOpts } from './placeholder';
+import { fetchTimeline } from './timeline';
 
 export type ClipId = 'orig' | CueId | `emph_${EmphId}`;
 
@@ -48,24 +48,30 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
     get change() { return tx('멜로디의 큰 도약을 작은 음정으로 바꿨어요', 'Changed the big jump in the melody into a small step'); },
     get placeholderNote() {
       return tx(
-        '임시 소리: 지금 잡음에는 음높이가 없어서 트럼펫 소리를 조금 낮게만 바꿨어요. 실제로는 트럼펫을 따로 녹음한 소리를 써요.',
-        'Placeholder sound: the current noise has no pitch, so we only made the trumpet sound a little lower. The real version uses a separately recorded trumpet.',
+        '지금은 이 소리를 만들지 않아요(트럼펫을 따로 녹음한 소리가 있어야 해요). 이 설명은 예전 기록에만 나와요.',
+        'This sound is not made right now (it needs a separately recorded trumpet). This note only appears in older records.',
       );
     },
   },
   rhythm: {
     get label() { return tx('리듬', 'Rhythm'); },
     get change() { return tx('"따-단" 하고 튀는 리듬을 고르게 바꿨어요(박자는 그대로)', 'Made the bouncy "da-dum" rhythm even (the beat stays the same)'); },
+    get placeholderNote() {
+      return tx(
+        '지금은 이 소리를 만들지 않아요(트럼펫을 따로 녹음한 소리가 있어야 해요). 이 설명은 예전 기록에만 나와요.',
+        'This sound is not made right now (it needs a separately recorded trumpet). This note only appears in older records.',
+      );
+    },
   },
   emph_melody: { get label() { return tx('멜로디 강조', 'Melody boost'); }, get change() { return tx('트럼펫 +6 dB', 'Trumpet +6 dB'); } },
   emph_rhythm: { get label() { return tx('박 강조', 'Beat boost'); }, get change() { return tx('카혼 +6 dB', 'Cajon +6 dB'); } },
   emph_bass: {
     get label() { return tx('저음 강조', 'Bass boost'); },
-    get change() { return tx('베이스 +6 dB, 한 옥타브 위 소리를 작게 겹침', 'Bass +6 dB, plus a quiet copy one octave up'); },
+    get change() { return tx('베이스 +6 dB, 한 옥타브 위 베이스를 −6 dB로 겹침', 'Bass +6 dB, plus the bass one octave up at −6 dB'); },
   },
   emph_attack: {
     get label() { return tx('시작 소리 강조', 'Note start boost'); },
-    get change() { return tx('모든 악기의 시작 소리를 더 또렷하게', 'Sharper note starts on all instruments'); },
+    get change() { return tx('모든 악기의 음이 시작된 직후 약 30 ms를 +6 dB 키움', 'First ~30 ms of every note on all instruments +6 dB'); },
   },
   emph_clarity: {
     get label() { return tx('또렷함 강조', 'Clarity boost'); },
@@ -73,96 +79,190 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
   },
 };
 
-// 모든 편집본을 같은 RMS로 맞춘다. 가장 뾰족한 편집본(박 강조)도 피크가 약 −5 dBFS에 머무는 값(실측).
-const CLIP_LOUDNESS_DB = -28;
+// 모든 편집본을 원본(orig)과 같은 크기(RMS)로 맞추고, 가장 뾰족한 편집본도 피크가 −1 dBFS 아래에 머물게 하는 값(실측).
+export const CLIP_LOUDNESS_DB = -26;
+const PEAK_LIMIT_DB = -1;
+
+type RenderStemId = Extract<StemId, 'piano' | 'cajon' | 'trumpet' | 'bass' | 'bassOct'>;
+const STEM_URLS: Record<RenderStemId, { audio: string; tl?: string }> = {
+  piano: { audio: '/audio/hbd_stem_piano.flac', tl: '/audio/tl_hbd_piano.json' },
+  cajon: { audio: '/audio/hbd_stem_cajon.flac', tl: '/audio/tl_hbd_cajon.json' },
+  trumpet: { audio: '/audio/hbd_stem_trumpet.flac', tl: '/audio/tl_hbd_trumpet.json' },
+  bass: { audio: '/audio/hbd_stem_bass.flac', tl: '/audio/tl_hbd_bass.json' },
+  bassOct: { audio: '/audio/hbd_stem_bass_oct.flac' },
+};
+const MIX_STEMS: RenderStemId[] = ['piano', 'cajon', 'trumpet', 'bass'];
 
 interface Recipe {
-  opts?: Partial<RenderStemOpts>;
-  stemOpts?: Partial<Record<StemId, Partial<RenderStemOpts>>>;
-  gainDb?: Partial<Record<StemId, number>>;
-  /** 전체에 거는 필터 */
+  /** 스템별 가감(dB). 방 기본 균형(모두 0 dB)에서 더한다 */
+  gainDb?: Partial<Record<RenderStemId, number>>;
+  /** 합에 거는 필터 */
   filter?: BiquadFilterOptions;
-  /** 트럼펫에만 거는 필터(높낮이 자리표시) */
-  trumpetFilter?: BiquadFilterOptions;
+  /** 음 시작마다 소리가 커지는 데 걸리는 시간(초). 스템별 */
+  softAttackSec?: Partial<Record<RenderStemId, number>>;
+  /** 음 시작 직후 이 시간(초) 동안만 +dB 더하는 스템 */
+  sharpAttack?: { stems: RenderStemId[]; db: number; sec: number };
 }
 
-const RECIPES: Record<ClipId, Recipe> = {
+const RECIPES: Partial<Record<ClipId, Recipe>> = {
   orig: {},
-  attack: { opts: { softAttack: true } },
-  bright: { filter: { type: 'lowpass', frequency: 1500, Q: 0.707 } },
-  contour: { trumpetFilter: { type: 'lowpass', frequency: 900, Q: 0.707 } },
-  rhythm: { stemOpts: { trumpet: { evenRhythm: true } } },
+  attack: { softAttackSec: { trumpet: 0.05, bass: 0.05, cajon: 0.025 } },
+  bright: { filter: { type: 'lowpass', frequency: 1500, Q: Math.SQRT1_2 } }, // 2차 = 12 dB/옥타브
   emph_melody: { gainDb: { trumpet: 6 } },
   emph_rhythm: { gainDb: { cajon: 6 } },
-  emph_bass: { gainDb: { bass: 6, bassOct: 0 } },
-  emph_attack: { opts: { sharpAttack: true } },
+  emph_bass: { gainDb: { bass: 6, bassOct: -6 } },
+  // 소리 맞추기 ④ "또렷하게"와 같은 처리(엔진의 eqMid: 1.7 kHz 중심 peaking, Q 0.9)를 +6 dB로
   emph_clarity: { filter: { type: 'peaking', frequency: 1700, Q: 0.9, gain: 6 } },
+  emph_attack: { sharpAttack: { stems: ['piano', 'cajon', 'trumpet', 'bass'], db: 6, sec: 0.03 } },
 };
 
-const cache = new Map<string, AudioBuffer>();
+/** 단서 편집본으로 만들 수 있는 클립 */
+export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'attack', 'bright', 'emph_melody', 'emph_rhythm', 'emph_bass', 'emph_attack', 'emph_clarity'];
 
-/** 곡 1의 3–4줄 구간(초) */
-function region() {
+const cache = new Map<string, Promise<AudioBuffer>>();
+const stemCache = new Map<string, Promise<{ data: Float32Array<ArrayBuffer>; onsets: number[] }>>();
+
+/** 곡 1의 3–4줄 구간(초). 끝에 0.4초 여음을 더한다 */
+export function probeRegion() {
   const s = SONGS.hbd;
   const l3 = s.lines.find((l) => l.id === 'line3')!;
   const l4 = s.lines.find((l) => l.id === 'line4')!;
-  return { start: beatToSec(s, l3.startBeat), end: beatToSec(s, l4.endBeat) };
+  return { start: beatToSec(s, l3.startBeat), end: beatToSec(s, l4.endBeat) + 0.4 };
 }
 
-export async function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
+export function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
   const key = `${id}:${ctx.sampleRate}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  let buf: AudioBuffer;
+  let hit = cache.get(key);
+  if (!hit) {
+    hit = makeClip(ctx, id);
+    cache.set(key, hit);
+    hit.catch(() => cache.delete(key)); // 실패는 기억하지 않는다
+  }
+  return hit;
+}
+
+async function makeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
   const url = PROBE_FILES[id];
   if (url) {
     const res = await fetch(url);
-    buf = await ctx.decodeAudioData(await res.arrayBuffer());
-  } else {
-    buf = await renderPlaceholderClip(ctx.sampleRate, id);
+    return ctx.decodeAudioData(await res.arrayBuffer());
   }
-  cache.set(key, buf);
-  return buf;
+  if (!RECIPES[id]) throw new Error(`probe clip "${id}" is not available (needs a separate trumpet take)`);
+  return renderClip(ctx.sampleRate, id);
 }
 
-async function renderPlaceholderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> {
-  const r = RECIPES[id];
-  const song = SONGS.hbd;
-  const { start, end } = region();
-  const i0 = Math.round(start * sampleRate);
-  const len = Math.round((end - start + 0.4) * sampleRate);
-  const off = new OfflineAudioContext(1, len, sampleRate);
-  const bus = off.createGain();
-  let tail: AudioNode = bus;
-  if (r.filter) {
-    const f = new BiquadFilterNode(off, r.filter);
-    bus.connect(f);
-    tail = f;
+/** 한 스템의 구간 조각과 그 안의 음 시작 시각(조각 처음 = 0초) */
+function loadStem(sampleRate: number, sid: RenderStemId) {
+  const key = `${sid}:${sampleRate}`;
+  let hit = stemCache.get(key);
+  if (!hit) {
+    hit = (async () => {
+      const { start, end } = probeRegion();
+      const u = STEM_URLS[sid];
+      const [bytes, tl] = await Promise.all([
+        fetch(u.audio).then((r) => {
+          if (!r.ok) throw new Error(`${u.audio}: ${r.status}`);
+          return r.arrayBuffer();
+        }),
+        u.tl ? fetchTimeline(u.tl) : Promise.resolve(null),
+      ]);
+      // 디코딩용 문맥(소리는 내지 않는다). 스템은 모노
+      const dec = await new OfflineAudioContext(1, 1, sampleRate).decodeAudioData(bytes);
+      const all = dec.getChannelData(0);
+      const i0 = Math.round(start * dec.sampleRate);
+      const len = Math.round((end - start) * dec.sampleRate);
+      const data = new Float32Array(len);
+      data.set(all.subarray(i0, i0 + len));
+      const onsets = (tl?.onsets ?? []).map((o) => o.t - start).filter((t) => t > -0.05 && t < end - start);
+      return { data, onsets };
+    })();
+    stemCache.set(key, hit);
+    hit.catch(() => stemCache.delete(key));
   }
-  tail.connect(off.destination);
-  const stems: StemId[] = id === 'emph_bass' ? ['piano', 'cajon', 'bass', 'trumpet', 'bassOct'] : ['piano', 'cajon', 'bass', 'trumpet'];
-  for (const sid of stems) {
-    const data = renderStem(sid, song, sampleRate, { shape: 'rhythm', ...r.opts, ...r.stemOpts?.[sid] });
-    normalizeTo(data, -24);
-    const slice = data.slice(i0, i0 + len);
-    // 시작 10 ms 페이드인, 끝 10 ms 페이드아웃(클립 경계 잡음 방지)
-    const f = Math.round(0.01 * sampleRate);
-    for (let i = 0; i < f && i < slice.length; i++) {
-      slice[i] *= i / f;
-      slice[slice.length - 1 - i] *= i / f;
+  return hit;
+}
+
+/** 음 시작마다 소리를 0에서 rise초 동안 올린다(길이·리듬은 그대로, 시작 부분만 부드럽게) */
+function softAttack(g: AudioParam, onsets: number[], rise: number) {
+  g.setValueAtTime(1, 0);
+  for (const t of onsets) {
+    if (t < 0.02) continue;
+    // 시작 직전 8 ms에 걸쳐 내렸다가 시작 시각부터 rise 동안 올린다(앞 음의 끝과 겹치지 않게 앞 음이 가까우면 짧게)
+    g.setValueAtTime(1, Math.max(0, t - 0.012));
+    g.linearRampToValueAtTime(0.0, t - 0.003);
+    g.linearRampToValueAtTime(1, t - 0.003 + rise);
+  }
+}
+
+/** 음 시작 직후 sec 동안만 db만큼 더 키운다(5 ms 올림 + 부드럽게 내림, 클릭 없음) */
+function sharpAttack(g: AudioParam, onsets: number[], db: number, sec: number) {
+  const peak = Math.pow(10, db / 20);
+  g.setValueAtTime(1, 0);
+  for (const t of onsets) {
+    if (t < 0.01) continue;
+    g.setValueAtTime(1, t - 0.008);
+    g.linearRampToValueAtTime(peak, t + 0.004);
+    g.setValueAtTime(peak, t + 0.004);
+    g.linearRampToValueAtTime(1, t + sec);
+  }
+}
+
+/** 소리 크기 재기(엔진 normalizeTo와 같은 방식): 무음 제외 RMS(dBFS) */
+export function rmsDb(data: Float32Array): number {
+  let s = 0;
+  let n = 0;
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i] * data[i];
+    if (v > 1e-7) {
+      s += v;
+      n++;
     }
-    const b = off.createBuffer(1, slice.length, sampleRate);
-    b.copyToChannel(slice, 0);
-    const src = new AudioBufferSourceNode(off, { buffer: b });
-    const g = new GainNode(off, { gain: Math.pow(10, ((r.gainDb?.[sid] ?? 0) + (sid === 'bassOct' ? -6 : 0)) / 20) });
-    let node: AudioNode = src.connect(g);
-    if (sid === 'trumpet' && r.trumpetFilter) node = node.connect(new BiquadFilterNode(off, r.trumpetFilter));
-    node.connect(bus);
-    src.start();
   }
+  return n ? 10 * Math.log10(s / n) : -Infinity;
+}
+
+export function peakDb(data: Float32Array): number {
+  let m = 0;
+  for (let i = 0; i < data.length; i++) m = Math.max(m, Math.abs(data[i]));
+  return 20 * Math.log10(m || 1e-9);
+}
+
+async function renderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> {
+  const r = RECIPES[id]!;
+  const sids: RenderStemId[] = r.gainDb?.bassOct != null ? [...MIX_STEMS, 'bassOct'] : MIX_STEMS;
+  const stems = await Promise.all(sids.map((s) => loadStem(sampleRate, s)));
+  const len = stems[0].data.length;
+  const off = new OfflineAudioContext(1, len, sampleRate);
+  const bus = new GainNode(off);
+  let tail: AudioNode = bus;
+  if (r.filter) tail = bus.connect(new BiquadFilterNode(off, r.filter));
+  tail.connect(off.destination);
+  sids.forEach((sid, k) => {
+    const { data, onsets } = stems[k];
+    const b = off.createBuffer(1, len, sampleRate);
+    b.copyToChannel(data, 0);
+    const src = new AudioBufferSourceNode(off, { buffer: b });
+    const trim = new GainNode(off, { gain: Math.pow(10, (r.gainDb?.[sid] ?? 0) / 20) });
+    const env = new GainNode(off, { gain: 1 });
+    const rise = r.softAttackSec?.[sid];
+    if (rise) softAttack(env.gain, onsets, rise);
+    if (r.sharpAttack?.stems.includes(sid)) sharpAttack(env.gain, onsets, r.sharpAttack.db, r.sharpAttack.sec);
+    src.connect(env).connect(trim).connect(bus);
+    src.start();
+  });
   const rendered = await off.startRendering();
   const d = rendered.getChannelData(0);
-  normalizeTo(d, CLIP_LOUDNESS_DB); // 같은 크기로 재정규화("더 큰 쪽이 이기는" 일 방지)
+  // 시작·끝 20 ms 페이드(구간 경계 잡음 방지)
+  const f = Math.round(0.02 * sampleRate);
+  for (let i = 0; i < f && i < d.length; i++) {
+    const w = i / f;
+    d[i] *= w;
+    d[d.length - 1 - i] *= w;
+  }
+  // 모두 같은 크기로(원본과 같은 RMS). 피크가 한도를 넘으면 한도에 맞추지 말고 CLIP_LOUDNESS_DB를 낮춰야 한다(테스트로 확인)
+  const g = Math.pow(10, (CLIP_LOUDNESS_DB - rmsDb(d)) / 20);
+  for (let i = 0; i < d.length; i++) d[i] *= g;
+  if (peakDb(d) > PEAK_LIMIT_DB) console.warn(`probe clip ${id}: peak ${peakDb(d).toFixed(2)} dBFS`);
   return rendered;
 }
 
