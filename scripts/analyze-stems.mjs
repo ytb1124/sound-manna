@@ -10,7 +10,8 @@
 //     가까운 둘은 더 큰 쪽만 남긴다 → 한 음이 두 번 찍히는 것을 막는다.
 //  4. 시각은 상승이 시작되는 곳(피크의 35%)으로 당긴다. 타악기는 파형에서 첫 큰 표본까지 한 번 더 당긴다.
 //  5. 타악기가 아닌 스템은 온셋마다 여음 길이 d(초)도 쓴다(addRing: 대역 엔벨로프가 시작 최대치보다 22 dB 아래로 내려가거나 다음 온셋까지, 최대 4초).
-//  6. 드럼은 킥(40–120 Hz 낮은 대역)과 스네어(150–500 Hz + 1.5–5 kHz)를 따로 찾는다. 하이햇·심벌은 넣지 않는다.
+//  6. 드럼: 네모의 꿈은 여섯 대역 상승분의 피크를 후보로 잡고, 시작 뒤 30 ms의 40–120 / 120–250 / 250–700 / 7k+ Hz 세기로 킥·스네어를 가른다(하이햇·심벌 제외).
+//     모닝(drumsLegacy)은 킥(40–120 Hz)과 스네어(150–500 Hz + 1.5–5 kHz)를 따로 찾는 옛 방식. 하이햇·심벌은 넣지 않는다.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +28,7 @@ const FH = SR / FR;
 const SONGS = {
   hbd: { bpm: 100, start: 0.6, stems: [['piano', 'keys'], ['cajon', 'cajon'], ['bass', 'bass'], ['trumpet', 'wind']] },
   nemo: { bpm: 115, start: 0.0894, stems: [['vocal', 'voice'], ['piano', 'keys'], ['bass', 'bass'], ['elec', 'guitar'], ['drums', 'drums']] },
-  morning: { bpm: 128, start: -0.0225, stems: [['vocal', 'voice'], ['keyboard', 'keys'], ['bass', 'bass'], ['drums', 'drums']] },
+  morning: { bpm: 128, start: -0.0225, stems: [['vocal', 'voice'], ['keyboard', 'keys'], ['bass', 'bass'], ['drums', 'drumsLegacy']] },
 };
 
 // 악기 종류별 설정. bands: 대역(Hz), win: 에너지 창(ms), lag: 상승을 재는 간격(ms), smooth: 평활(프레임),
@@ -227,7 +228,43 @@ function detectCajon(x, beat) {
   return on;
 }
 
+/** 네모의 꿈 드럼: 후보를 모두 찾고 대역 세기로 킥/스네어를 가른다(하이햇·심벌·킥 꼬리는 버린다). */
 function detectDrums(x, beat) {
+  // 후보: 여섯 대역의 dB 상승을 합친 흐름의 피크(킥·스네어·하이햇 모두 후보). 종류는 시작 뒤 30 ms의 대역 세기(만점 대비 dB)로 가른다.
+  const fullDb = energyDb(x, 10);
+  let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, x[i] * x[i]);
+  const gdb = db(pk);
+  const B = { sub: [40, 120], low: [120, 250], body: [250, 700], air: [7000, 18000] };
+  const E = {};
+  for (const k in B) E[k] = energyDb(bandpass(x, B[k][0], B[k][1]), 10).map((v) => v - gdb);
+  const full = fullDb.map((v) => v - gdb);
+  const flBands = [[40, 120], [120, 250], [250, 700], [700, 2000], [2000, 6000], [7000, 18000]].map(([lo, hi]) => energyDb(bandpass(x, lo, hi), 6));
+  const F = (s) => Math.round(s * FR);
+  const cand = pickPeaks(smooth(flux(flBands, 4, gdb - 70), 3), { peakFrames: F(0.03), ctxFrames: F(0.3), delta: 6, refrFrames: F(0.05), minVal: 10 });
+  const mx = (a, f) => { let m = -200; for (let i = f; i < Math.min(a.length, f + 15); i++) m = Math.max(m, a[i]); return m; };
+  const out = [];
+  for (const o of cand) {
+    const f = o.foot;
+    const [fu, su, lo, bo, ai] = [mx(full, f), mx(E.sub, f), mx(E.low, f), mx(E.body, f), mx(E.air, f)];
+    let kind = null;
+    // 킥: 아주 낮은 대역(40–120 Hz)이 그 위(120–250 Hz)보다 센 소리. 스네어 몸통이 낮은 대역에 새는 것(sub가 low보다 약함)은 킥이 아니다.
+    if (su > -30 && su > lo + 3 && fu > -26) kind = 'kick';
+    // 스네어: 250–700 Hz 몸통이 있고 7 kHz 이상이 몸통보다 크게 세지 않음(하이햇·심벌 제외). 전체 -42 dB 아래의 아주 작은 소리도 뺀다.
+    else if (fu > -42 && bo > -55 && ai - bo < 3 && su < lo) kind = 'snare';
+    if (kind) out.push({ t: snapToAttack(x, frameSec(f)), strength: strengthOf(fullDb, f), kind });
+  }
+  // 한 번 친 소리가 두 번 찍히는 것 방지: 70 ms 안에 둘이면 센 쪽만
+  const res = [];
+  for (const o of out) {
+    const l = res[res.length - 1];
+    if (l && o.t - l.t < 0.07) { if (o.strength > l.strength) res[res.length - 1] = o; continue; }
+    res.push(o);
+  }
+  return res;
+}
+
+/** 옛 방식(대역별로 킥·스네어를 따로 찾음). 「Toward the Morning」은 이 방식 결과가 더 맞아서 그대로 쓴다. */
+function detectDrumsLegacy(x, beat) {
   const fullDb = energyDb(x, 10);
   let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, x[i] * x[i]);
   const gdb = db(pk);
@@ -252,6 +289,7 @@ function detectDrums(x, beat) {
 
 function detect(x, kind, beat) {
   if (kind === 'drums') return detectDrums(x, beat);
+  if (kind === 'drumsLegacy') return detectDrumsLegacy(x, beat);
   if (kind === 'cajon') return detectCajon(x, beat);
   return detectRinging(x, kind, beat);
 }
