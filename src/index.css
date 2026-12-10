@@ -179,6 +179,9 @@ html {
 }
 body {
   margin: 0;
+  /* 한국어는 낱말(어절) 단위로만 줄을 바꾼다. 너무 긴 낱말만 칸 끝에서 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   background: var(--canvas);
   color: var(--body);
   font-family: var(--font-body);
@@ -200,6 +203,9 @@ h1 { font-size: clamp(28px, 6vw, 40px); }
 h2 { font-size: clamp(22px, 4.5vw, 28px); font-weight: 500; }
 h3 { font-family: var(--font-body); font-weight: 600; font-size: 18px; line-height: 1.4; letter-spacing: -0.01em; }
 p { margin: 0; word-break: keep-all; }
+/* 줄넘김: 제목은 줄 길이를 고르게, 문단·목록은 마지막 줄에 한두 낱말만 남지 않게(지원하는 브라우저에서) */
+h1, h2, h3, h4, .balance { text-wrap: balance; }
+p, li, dd, label { text-wrap: pretty; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--ink); }
 :focus-visible {

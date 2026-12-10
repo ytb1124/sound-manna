@@ -41,6 +41,8 @@
   .room-song { min-height: 52px; padding: 6px 8px; }
   .room-song-no { font-size: 14px; }
   .room-song-title { font-size: 15px; line-height: 1.25; word-break: keep-all; overflow-wrap: normal; }
+  /* 좁은 칸에서는 "· 지금 곡"이 따로 한 줄을 차지해 어색하다. 채운 칸과 체크로 충분하니 화면에서는 숨기고 읽기 프로그램에는 남긴다 */
+  .room-song-now { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .room-mode-row { display: flex; justify-content: center; }
 .room-viz { min-width: 0; overflow: hidden; }

@@ -114,7 +114,7 @@ export function GuideCards({ song, onSolo }: { song: SongId; onSolo: (id: Instru
   return (
     <section className={`card card-tone ${card.tone} stack`} aria-label={tx('안내 카드', 'Guide card')}>
       <p className="small" style={{ margin: 0, fontWeight: 600 }}>{tx(ko`안내 ${i + 1} / ${cards.length} · 정답은 없어요`, `Guide ${i + 1} of ${cards.length} · There is no right answer`)}</p>
-      <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{card.text}</p>
+      <p className="balance" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{card.text}</p>
       <div className="row">
         {card.action === 'solo' && card.soloId && <button type="button" className="btn btn-sm" onClick={() => onSolo(card.soloId!)}>{soloLabel(song, card.soloId)}</button>}
         {card.action === 'alternate' && (

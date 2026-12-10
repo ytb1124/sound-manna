@@ -131,7 +131,7 @@ export function ListenFirst({ onView, onDone, onFloat, loading = null }: { onVie
         <div className="lf-modal card" role="dialog" aria-modal="true" aria-labelledby="lf-title" aria-describedby="lf-desc">
           <h2 id="lf-title">{tx('안내를 따라 들어볼까요?', 'Would you like a guided listen?')}</h2>
           <p id="lf-desc" className="lf-desc">
-            {tx('소리만 듣고 → 그림과 함께 듣고 → 다시 소리만 들으면, 그림에서 본 것이 귀로도 더 잘 잡혀요. 1–2분이면 끝나요.', 'Sound only → with the picture → sound only again. Going back and forth helps you hear what you saw. It takes 1–2 minutes.')}
+            {tx('소리만 듣고 → 그림과 함께 듣고 → 다시 소리만 들으면, 그림에서 본 것이 귀로도 더 잘 잡혀요. 1–2분이면 끝나요.', 'Sound only → with the picture → sound only again. Going back and forth helps you hear what you saw. It takes 1–2 minutes.').replace('다시 소리만', '다시\u00a0소리만')}
           </p>
           <Stepper />
           <div className="lf-intro-actions">
