@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { Icon } from '../../components/ui/Icon';
 import { readJSON, writeJSON } from '../../store/storage';
-import { tx } from '../../i18n';
+import { tx, useLang } from '../../i18n';
 import type { SongId } from '../../types';
 import './lyrics.css';
 
@@ -12,6 +12,8 @@ export interface LyricLine {
   t: number;
   end?: number;
   text: string;
+  /** 영어 화면에서 보일 자연스러운 번역. 없으면 원문(이미 영어인 줄, 번역하지 않는 곡) */
+  en?: string;
 }
 
 const KEY = 'manna.lyrics.on';
@@ -103,6 +105,7 @@ export function LyricsToggle({ song }: { song: SongId }) {
 export function Lyrics({ song }: { song: SongId }) {
   const lines = useLines(song);
   const on = useSyncExternalStore(subscribe, getOn);
+  const lang = useLang();
   const [pos, setPos] = useState<[number, number]>([-1, 0]);
   const last = useRef('');
 
@@ -122,7 +125,7 @@ export function Lyrics({ song }: { song: SongId }) {
     <div className="lyr" role="group" aria-label={tx('가사 자막', 'Lyrics subtitles')}>
       <div className="lyr-text" aria-live="off">
         {cur >= 0 ? (
-          <p className="lyr-now">{lines[cur].text}</p>
+          <p className="lyr-now">{(lang === 'en' && lines[cur].en) || lines[cur].text}</p>
         ) : (
           <p className="lyr-now lyr-rest" aria-hidden="true">♪</p>
         )}
