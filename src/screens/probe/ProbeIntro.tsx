@@ -69,6 +69,12 @@ export default function ProbeIntro({ set, total, onDone }: { set: ProbeSet; tota
     <main className="page page-narrow probe-page">
       <div className="stack-lg">
         <h1 style={{ margin: 0, fontSize: 24 }}>{tx('먼저 소리를 들어 볼게요', "First, let's listen to the sounds")}</h1>
+        <p className="card card-soft" style={{ margin: 0, whiteSpace: 'pre-line' }}>
+          {tx(
+            '음악을 알아듣는 나만의 청취 포인트는 사람마다 달라요. 보통 소리가 시작되는 느낌, 밝고 어두움, 음의 높낮이, 리듬 같은 것이 있어요.\n지금은 그중 소리가 시작되는 느낌과 밝고 어두움을 구별하는지, 어떤 소리를 키웠을 때 더 또렷한지만 알아볼 수 있어요. 높낮이와 리듬은 추후 업데이트할 예정이에요.',
+            "Everyone has their own listening points for following music. Common ones are how a note starts, brightness, pitch and rhythm.\nFor now we can only check whether you hear changes in note starts and brightness, and which boosted sound is clearer to you. Pitch and rhythm are planned for a later update.",
+          )}
+        </p>
         <p className="lead" style={{ margin: 0 }}>
           {tx(
             ko`어떤 소리 변화가 내 귀에 잘 잡히는지 알아보는 ${total}문항이에요. 정답은 없어요.`,

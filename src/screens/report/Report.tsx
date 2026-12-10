@@ -148,7 +148,7 @@ export default function Report() {
             )}
           </p>
           <div className="row">
-            <Link to="/probe/set1" className="btn btn-primary btn-lg">{tx('잠깐 질문 하러 가기', 'Go to Quick questions')}</Link>
+            <Link to="/probe/set1" className="btn btn-primary btn-lg">{tx('청취 포인트 찾으러 가기', 'Find my listening points')}</Link>
             <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
           </div>
         </section>
