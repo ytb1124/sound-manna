@@ -50,8 +50,8 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
     get label() { return tx('시작 소리', 'Note start'); },
     get change() {
       return tx(
-        '시작 소리를 많이 부드럽게 했어요(음이 커지는 데 약 0.2초, 타악기는 약 0.08초)',
-        'Made the note starts much softer (each note takes about 0.2 s to reach full volume, percussion about 0.08 s)',
+        '시작 소리를 부드럽게 했어요(음이 커지는 데 약 0.15초, 타악기는 아주 살짝만)',
+        'Made the note starts softer (each note takes about 0.15 s to reach full volume; percussion only very slightly)',
       );
     },
   },
@@ -110,7 +110,7 @@ interface Recipe {
 
 const RECIPES: Partial<Record<ClipId, Recipe>> = {
   orig: {},
-  attack: { softAttack: { sec: 0.2, percussionSec: 0.08 } },
+  attack: { softAttack: { sec: 0.15, percussionSec: 0.012 } }, // 타악기는 더 길면 타격이 사라져 리듬까지 달라진다
   bright: { filter: { type: 'lowpass', frequency: 1000, Q: Math.SQRT1_2 } }, // 2차 = 12 dB/옥타브
   rhythm_orig: { rhythmMix: true },
   rhythm: { rhythmMix: true, offbeat: true },
@@ -240,7 +240,7 @@ function softAttack(data: Float32Array<ArrayBuffer>, sampleRate: number, onsets:
   onsets.forEach((t, k) => {
     const i0 = Math.max(0, Math.round((t - 0.003) * sampleRate));
     const next = k + 1 < onsets.length ? Math.round((onsets[k + 1] - 0.003) * sampleRate) : data.length;
-    for (let i = i0; i < Math.min(i0 + rise, next, data.length); i++) out[i] = data[i] * ((i - i0) / rise) ** 2;
+    for (let i = i0; i < Math.min(i0 + rise, next, data.length); i++) out[i] = data[i] * ((i - i0) / rise);
   });
   return out;
 }
