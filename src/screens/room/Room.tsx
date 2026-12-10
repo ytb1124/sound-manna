@@ -18,7 +18,7 @@ import { TransportBar } from './TransportBar';
 import { AdvancedPanel } from './AdvancedPanel';
 import { GuideCards } from './GuideCards';
 import { BeatTap } from './BeatTap';
-import { Lyrics } from './Lyrics';
+import { Lyrics, LyricsToggle } from './Lyrics';
 import { ListenFirst } from './ListenFirst';
 import { SongLoadingModal, type SongLoadingInfo } from './SongLoading';
 import { ko, tx } from '../../i18n';
@@ -319,9 +319,12 @@ function RoomInner({ song }: { song: SongId }) {
           <h1 className="room-title">{SONGS[song].title}</h1>
           {/* 좁은 화면: 곡 이름은 아래 곡 고르기에서 이미 보이므로 제목은 읽어 주는 용도로만 두고, 이 자리에 "곡 바꾸기" 이름표를 둔다 */}
           <p className="room-songs-label room-head-label" aria-hidden="true"><Icon name="music" size={18} />{tx('곡 바꾸기', 'Change song')}</p>
-          <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
-            <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
-          </button>
+          <div className="room-head-actions">
+            <LyricsToggle song={song} />
+            <button type="button" className="btn btn-sm" aria-expanded={showCalib} onClick={() => setShowCalib(!showCalib)}>
+              <Icon name="sliders" size={18} />{tx('소리 맞추기', 'Sound setup')}
+            </button>
+          </div>
         </header>
 
         {/* 곡 고르기: 세 곡을 늘 펼쳐 둔다. 지금 곡은 채운 칸 + 체크 + 글자로, 다른 곡은 누르면 바로 그 곡을 불러온다 */}

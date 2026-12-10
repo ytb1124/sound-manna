@@ -5,6 +5,7 @@
 }
 .room-head h1 { grid-area: title; font-size: 24px; margin: 0; letter-spacing: -0.3px; min-width: 0; }
 .room-head > :last-child { grid-area: setup; }
+.room-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
 /* 곡 고르기: 세 곡을 늘 보여 주는 칸. 지금 곡은 채운 칸 + 체크 + "지금 곡" 글자 */
 .room-songs { display: flex; flex-direction: column; gap: 6px; }

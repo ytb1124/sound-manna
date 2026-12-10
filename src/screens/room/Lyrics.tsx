@@ -1,6 +1,6 @@
 // 가사 자막 띠: 무대 바로 아래에 붙는다. public/lyrics/<곡>.json 이 있는 곡에서만 나온다(없으면 아무것도 그리지 않음).
 // 시각은 레인 보기와 같은 engine.songTime()(파일 기준 초)을 쓴다. 가사의 t도 tl_*.json의 온셋 시각과 같은 파일 기준 초다.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { engine, useAnimationFrame } from '../../audio/useEngine';
 import { Icon } from '../../components/ui/Icon';
 import { readJSON, writeJSON } from '../../store/storage';
@@ -15,12 +15,48 @@ export interface LyricLine {
 }
 
 const KEY = 'manna.lyrics.on';
+
+// 가사 켜기/끄기는 방 위쪽 머리줄의 토글과 무대 아래 띠가 함께 쓴다
+const subs = new Set<() => void>();
+let onNow: boolean | null = null;
+const getOn = () => (onNow ??= readJSON<boolean>(KEY, true));
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+function setOn(v: boolean) {
+  onNow = v;
+  writeJSON(KEY, v);
+  subs.forEach((f) => f());
+}
+const cache = new Map<SongId, LyricLine[]>();
+
+/** 그 곡의 가사 줄(없으면 빈 배열) */
+function useLines(song: SongId): LyricLine[] {
+  const [lines, setLines] = useState<LyricLine[]>(() => cache.get(song) ?? []);
+  useEffect(() => {
+    let alive = true;
+    const hit = cache.get(song);
+    if (hit) setLines(hit);
+    else {
+      setLines([]);
+      void fetchLines(song).then((l) => {
+        cache.set(song, l);
+        if (alive) setLines(l);
+      });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [song]);
+  return lines;
+}
 /** 줄이 끝난 뒤 잠깐(초) 더 보여 준다(박 사이 짧은 쉼에서 깜박이지 않게) */
 const LINGER = 0.5;
 /** 줄 시작보다 이만큼(초) 일찍 켠다(화면 지연 보정) */
 const LEAD = 0.05;
 
-async function loadLines(song: SongId): Promise<LyricLine[]> {
+async function fetchLines(song: SongId): Promise<LyricLine[]> {
   try {
     const r = await fetch(`/lyrics/${song}.json`);
     if (!r.ok) return [];
@@ -50,19 +86,25 @@ function locate(lines: LyricLine[], t: number): [number, number] {
   return [-1, 0];
 }
 
+/** 가사 켜기/끄기 토글. 가사가 있는 곡에서만 나온다(방 위쪽 머리줄에 둔다) */
+export function LyricsToggle({ song }: { song: SongId }) {
+  const lines = useLines(song);
+  const on = useSyncExternalStore(subscribe, getOn);
+  if (!lines.length) return null;
+  return (
+    <button type="button" className="btn btn-sm lyr-toggle" aria-pressed={on} onClick={() => setOn(!on)}>
+      <Icon name={on ? 'check' : 'close'} size={18} />
+      {tx('가사', 'Lyrics')}
+    </button>
+  );
+}
+
+/** 가사 자막 띠. 가사가 없거나 꺼져 있으면 아무것도 그리지 않는다(빈 자리 없음) */
 export function Lyrics({ song }: { song: SongId }) {
-  const [lines, setLines] = useState<LyricLine[]>([]);
-  const [on, setOn] = useState(() => readJSON<boolean>(KEY, true));
+  const lines = useLines(song);
+  const on = useSyncExternalStore(subscribe, getOn);
   const [pos, setPos] = useState<[number, number]>([-1, 0]);
   const last = useRef('');
-
-  useEffect(() => {
-    let alive = true;
-    void loadLines(song).then((l) => alive && setLines(l));
-    return () => {
-      alive = false;
-    };
-  }, [song]);
 
   useAnimationFrame(() => {
     const [c, n] = locate(lines, engine.songTime());
@@ -73,31 +115,19 @@ export function Lyrics({ song }: { song: SongId }) {
     }
   }, lines.length > 0 && on);
 
-  if (!lines.length) return null;
+  if (!lines.length || !on) return null;
 
   const [cur, nxt] = pos;
-  const toggle = () => {
-    const v = !on;
-    setOn(v);
-    writeJSON(KEY, v);
-  };
-
   return (
-    <div className="lyr" data-off={on ? undefined : ''} role="group" aria-label={tx('가사 자막', 'Lyrics subtitles')}>
-      {on && (
-        <div className="lyr-text" aria-live="off">
-          {cur >= 0 ? (
-            <p className="lyr-now">{lines[cur].text}</p>
-          ) : (
-            <p className="lyr-now lyr-rest" aria-hidden="true">♪</p>
-          )}
-          <p className="lyr-next">{lines[nxt]?.text ?? ''}</p>
-        </div>
-      )}
-      <button type="button" className="lyr-toggle" aria-pressed={on} onClick={toggle}>
-        <Icon name={on ? 'check' : 'close'} size={18} />
-        {tx('가사', 'Lyrics')}
-      </button>
+    <div className="lyr" role="group" aria-label={tx('가사 자막', 'Lyrics subtitles')}>
+      <div className="lyr-text" aria-live="off">
+        {cur >= 0 ? (
+          <p className="lyr-now">{lines[cur].text}</p>
+        ) : (
+          <p className="lyr-now lyr-rest" aria-hidden="true">♪</p>
+        )}
+        <p className="lyr-next">{lines[nxt]?.text ?? ''}</p>
+      </div>
     </div>
   );
 }
