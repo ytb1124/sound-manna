@@ -143,8 +143,8 @@ export default function Report() {
           <h2 id="rep-empty">{tx('아직 답한 질문이 없어요', "You haven't answered any questions yet")}</h2>
           <p>
             {tx(
-              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지·더 잘 들린 것·내가 선택한 것이 나란히 모여요. 정답은 없어요.',
-              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, what sounded clearer, and what you chose will appear here side by side. There are no right answers.',
+              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지·더 잘 들린 것·내가 선택한 것이 나란히 모여요.',
+              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, what sounded clearer, and what you chose will appear here side by side.',
             )}
           </p>
           <div className="row">

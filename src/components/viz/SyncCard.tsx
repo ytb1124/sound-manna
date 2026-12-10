@@ -15,8 +15,8 @@ export function OffsetStepper({ value, onChange, label }: { value: number; onCha
   const shown = value === 0
     ? tx('그림과 소리를 그대로 맞춰요 (0 ms)', 'No adjustment (0 ms)')
     : value > 0
-      ? tx(ko`그림을 ${(value / 1000).toFixed(2)}초 늦춰요 (+${value} ms)`, `Pictures ${(value / 1000).toFixed(2)} s later (+${value} ms)`)
-      : tx(ko`그림을 ${(-value / 1000).toFixed(2)}초 앞당겨요 (${value} ms)`, `Pictures ${(-value / 1000).toFixed(2)} s earlier (${value} ms)`);
+      ? tx(ko`감속 ${(value / 1000).toFixed(2)}초 (+${value} ms)`, `Pictures ${(value / 1000).toFixed(2)} s later (+${value} ms)`)
+      : tx(ko`가속 ${(-value / 1000).toFixed(2)}초 (${value} ms)`, `Pictures ${(-value / 1000).toFixed(2)} s earlier (${value} ms)`);
   const steps: [number, string][] = [
     [-50, tx('그림 많이 앞당기기 −50', 'Much earlier −50')],
     [-10, tx('조금 앞당기기 −10', 'A bit earlier −10')],
