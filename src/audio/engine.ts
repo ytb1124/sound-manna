@@ -254,7 +254,7 @@ class AudioEngine {
     const p = this.settings();
     const { bypass } = this.state;
     const songId = this.state.songId;
-    this.ramp(this.master.gain, dbToLin(p.masterGainDb));
+    this.ramp(this.master.gain, dbToLin(p.masterGainDb + (this.song?.gainDb ?? 0))); // 곡 보정(songs.ts gainDb) + 사용자 마스터
     this.ramp(this.eqLow.gain, bypass ? 0 : p.eqLowDb);
     this.ramp(this.eqMid.gain, bypass ? 0 : p.eqMidDb);
     this.eqMid.frequency.setValueAtTime(p.eqMidHz, this.ctx.currentTime);

@@ -31,6 +31,11 @@ export interface SongConfig {
   startOffsetSec: number;
   /** 자리표시 소리의 곡 길이(초, 임시값). 실제 파일이 있으면 파일 길이를 쓴다 */
   placeholderDurationSec: number;
+  /**
+   * 곡 보정(dB). 마스터 앞에서 곡 전체에 더해, 기본 믹스(모든 악기 켬, 악기 크기 0 dB)의 통합 라우드니스를 세 곡 모두 −23 LUFS로 맞춘다.
+   * 값은 `node scripts/measure-loudness.mjs --suggest`로 다시 잰다. 스템 파일이나 spreadPan을 바꾸면 다시 잰다.
+   */
+  gainDb: number;
   /** 이 곡의 악기(카드·목록 순서). 스템은 악기마다 하나씩 있어야 한다 */
   instruments: InstrumentId[];
   /** 악기 기본 그림 대신 쓸 그림(예: 곡 2·3의 베이스는 일렉 베이스) */
@@ -64,6 +69,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 100,
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
+    gainDb: -2.7,
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
     labels: { bass: () => tx('콘트라베이스', 'Bass') },
     shortLabels: { bass: () => tx('콘트라', 'Dbl bass') },
@@ -105,6 +111,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 115,
     startOffsetSec: 0.0894,
     placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
+    gainDb: -2.8,
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
     labels: { bass: () => tx('일렉 베이스', 'Electric bass') },
@@ -144,6 +151,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 128,
     startOffsetSec: -0.0105, // 실제 드럼 첫 타격을 재어 -0.0225에서 고침(박 격자와 소리 어긋남 ≈ 12ms)
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
+    gainDb: -3.0,
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
     labels: { bass: () => tx('일렉 베이스', 'Electric bass') },

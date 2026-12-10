@@ -187,3 +187,13 @@ node scripts/align-lyrics.mjs morning 가사.txt --dry   # 표만 보기
 ```
 
 표의 시작·끝 시간과 "앞 쉼"을 보고 맞지 않는 줄은 JSON의 `t`·`end`를 손으로 고쳐요. 가사 원문은 저작권이 있으니 허락받은 것만 넣어요.
+
+### 곡 사이 소리 크기 맞추기
+
+곡마다 `src/config/songs.ts`의 `gainDb`(마스터 앞에 더하는 곡 보정)를 두어, 기본 믹스(모든 악기 켬, 악기 크기 0 dB)의 통합 라우드니스를 세 곡 모두 −23 LUFS로 맞춰요. 스템 파일이나 `spreadPan`을 바꾸면 다시 재요(ffmpeg 필요).
+
+```
+node scripts/measure-loudness.mjs            # 곡별 통합 LUFS·처음 20초·TP·LRA·모멘터리/단기 최대 표 (기준 밖이면 종료 코드 1)
+node scripts/measure-loudness.mjs --suggest  # 목표에 맞는 gainDb 제안값
+# 옵션: --spread (좌우 펼침 켬) --raw (곡 보정 뺌) --target -23 --tol 0.5
+```
