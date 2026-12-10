@@ -72,6 +72,7 @@ function RoomInner({ song }: { song: SongId }) {
   const [mode, setMode] = useState<RoomMode>('solo');
   // 듣기 우선 안내를 보일지는 처음 그릴 때 정한다(곡을 받는 팝업이 안내 팝업으로 이어지므로 나중에 바뀌면 팝업이 깜빡인다)
   const [listenFirst, setListenFirst] = useState(() => profile.viz.listenFirst && !openedSongs.has(song));
+  const [guideFloat, setGuideFloat] = useState(false); // 떠 있는 안내 카드가 보이는 중(두 칸 배치에 안내 칸을 만든다)
   const [view, setViewState] = useState<ViewMode>(() => (listenFirstAtStart(profile.viz.listenFirst, song) ? 'off' : profile.viz.defaultView));
   const [showCalib, setShowCalib] = useState(false);
   const [showRecalib, setShowRecalib] = useState(false);
@@ -355,19 +356,18 @@ function RoomInner({ song }: { song: SongId }) {
         {/* 곡을 받는 동안에도 무대·보기 칸은 처음부터 최종 배치로 그려 둔다(악기 목록은 곡 설정에서 이미 안다).
             받는 진행은 별도 화면이 아니라 안내 팝업 안에 나오고, 팝업이 떠 있는 동안 뒤 화면은 눌리지 않는다. */}
         {/* 넓은 화면: 왼쪽 듣기(연주자) · 오른쪽 보기(그림)를 나란히. 좁은 화면은 위아래 */}
-        <div className="room-stage">
+        <div className="room-stage" data-guide={listenFirst && guideFloat ? 'on' : 'off'}>
         {/* 듣기 순서 안내: 넓은 화면은 오른쪽(보기) 칸 맨 위, 좁은 화면은 무대 위. 무대를 밀어내지 않는다 */}
         {listenFirst && (
-          <div className="room-guide">
           <ListenFirst
             loading={ready ? null : loadingInfo}
+            onFloat={setGuideFloat}
             onView={(v) => setView(v)}
             onDone={() => {
               setListenFirst(false);
               setView(profile.viz.defaultView, false);
             }}
           />
-          </div>
         )}
         <section className="room-listen stack-lg" aria-label={tx('듣기', 'Listen')}>
           <div className="room-dock">

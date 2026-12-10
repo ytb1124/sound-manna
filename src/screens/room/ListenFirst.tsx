@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Chip } from '../../components/ui/controls';
 import { Icon, type IconName } from '../../components/ui/Icon';
@@ -65,7 +65,7 @@ function Stepper({ step = -1 }: { step?: number }) {
 }
 
 /** loading이 있으면 같은 팝업이 먼저 곡을 불러오는 진행을 보여 주고, 다 받으면 아래 안내 내용으로 바뀐다 */
-export function ListenFirst({ onView, onDone, loading = null }: { onView: (v: 'off' | 'lanes') => void; onDone: () => void; loading?: SongLoadingInfo | null }) {
+export function ListenFirst({ onView, onDone, onFloat, loading = null }: { onView: (v: 'off' | 'lanes') => void; onDone: () => void; onFloat?: (on: boolean) => void; loading?: SongLoadingInfo | null }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const isLoading = !!loading;
   const [step, setStep] = useState<number | 'intro'>('intro');
@@ -91,6 +91,13 @@ export function ListenFirst({ onView, onDone, loading = null }: { onView: (v: 'o
   };
 
   const modal = step === 'intro' || step === 3;
+  // 떠 있는 안내(①–③)가 화면에 있는 동안만 합주실 칸 배치에 "안내 칸"을 만든다(배치는 CSS :has()가 아니라 이 값으로 정한다)
+  const floating = !modal;
+  useLayoutEffect(() => {
+    onFloat?.(floating);
+    return () => onFloat?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floating]);
   useEffect(() => {
     if (!modal) return;
     const onKey = (e: KeyboardEvent) => {
@@ -168,7 +175,7 @@ export function ListenFirst({ onView, onDone, loading = null }: { onView: (v: 'o
 
   // ①–③: 음악을 들으며 볼 수 있게 화면을 가리지 않는 떠 있는 안내
   return (
-    <section className="lf-float card" aria-label={tx('듣기 순서', 'Listening steps')}>
+    <section className="lf-float card room-guide" aria-label={tx('듣기 순서', 'Listening steps')}>
       <Stepper step={step} />
       <div className="lf-float-body">
         <span className="lf-ov-icon" aria-hidden="true"><Icon name={s.icon} size={24} /></span>

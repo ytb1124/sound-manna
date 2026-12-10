@@ -16,8 +16,8 @@
 .lyr-next { font-size: 14px; line-height: 1.2; color: var(--lyr-dim); }
 .lyr-toggle { min-width: 44px; min-height: 44px; }
 /* 무대가 띠 위에 그려지게(띠가 무대 아래 8px을 덮어도 "혼자 듣는 중" 이름표 밑이 가려지지 않는다) */
-.room-dock:has(.lyr) .room-theater { z-index: 1; }
-@container roompage (min-width: 920px) {
+.room-dock .room-theater { z-index: 1; }
+@container roompage (min-width: 1204px) {
   .lyr { padding: 14px 16px 8px; }
   .lyr-now { font-size: 28px; line-height: 36px; min-height: 36px; }
   .lyr-next { display: block; font-size: 18px; min-height: 24px; }

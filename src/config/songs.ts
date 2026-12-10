@@ -65,7 +65,7 @@ export const SONGS: Record<SongId, SongConfig> = {
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
-    labels: { bass: () => tx('콘트라베이스', 'Double bass') },
+    labels: { bass: () => tx('콘트라베이스', 'Bass') },
     shortLabels: { bass: () => tx('콘트라', 'Dbl bass') },
     spreadPan: { piano: -0.25, cajon: -0.6, bass: 0, trumpet: 0.6 },
     stems: {
