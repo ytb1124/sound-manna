@@ -158,12 +158,11 @@ function newOffline(channels: number, length: number, rate: number): OfflineAudi
 const cache = new Map<string, Promise<AudioBuffer>>();
 const stemCache = new Map<string, Promise<{ data: Float32Array<ArrayBuffer>; onsets: number[] }>>();
 
-/** 곡 1의 3–4줄 구간(초). 끝에 0.4초 여음을 더한다 */
+/** 곡 1의 B 구간(3–4줄, 초). 끝에 0.4초 여음을 더한다 */
 export function probeRegion() {
   const s = SONGS.hbd;
-  const l3 = s.lines.find((l) => l.id === 'line3')!;
-  const l4 = s.lines.find((l) => l.id === 'line4')!;
-  return { start: beatToSec(s, l3.startBeat), end: beatToSec(s, l4.endBeat) + 0.4 };
+  const b = s.lines.find((l) => l.id === 'b')!;
+  return { start: beatToSec(s, b.startBeat), end: beatToSec(s, b.endBeat) + 0.4 };
 }
 
 export function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {

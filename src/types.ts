@@ -189,7 +189,7 @@ export interface Reflection {
 }
 
 export interface SectionDef {
-  id: string; // songs.ts lines의 id(곡 1 'line1'…'line4', 곡 2·3 'verse1'·'chorus1' …)
+  id: string; // songs.ts lines의 id(곡 1 'a'·'b', 곡 2·3 'verse'·'prechorus'·'chorus'·'bridge'. 옛 기록에는 'line1'…'line4'가 있다)
   label: string;
   start: number; // 초
   end: number;

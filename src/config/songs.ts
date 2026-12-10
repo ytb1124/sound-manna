@@ -92,18 +92,18 @@ export const SONGS: Record<SongId, SongConfig> = {
       // 따로 녹음한 옥타브 테이크가 아직 없어서, 베이스 녹음을 한 옥타브 올린 임시 파일이다.
       bassOct: { url: '/audio/hbd_stem_bass_oct.flac' },
     },
-    // 줄 = 못갖춘마디 시작(여린박)부터 다음 줄 여린박 전까지. 1절 선율 기준(박 11 = 7.2초).
+    // 구간 = 1절 선율 기준(박 11 = 7.2초). 같은 절을 세 번 되풀이하므로 첫 절만 둔다.
+    // A = 1·2줄("생일 축하합니다" 두 번, 거의 같은 가락), B = 3·4줄(한 옥타브 뛰어올랐다가 마무리).
+    // 줄 경계는 못갖춘마디 시작(여린박) 기준이다.
     lines: [
-      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 11, endBeat: 17 },
-      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 17, endBeat: 23 },
+      { id: 'a', label: 'A', startBeat: 11, endBeat: 23 },
       {
-        id: 'line3',
-        get label() { return tx('3줄', 'Line 3'); },
+        id: 'b',
+        label: 'B',
         startBeat: 23,
-        endBeat: 29,
+        endBeat: 35,
         get note() { return tx('멜로디가 크게 뛰어오르는 곳(한 옥타브)', 'Where the melody makes a big jump up (one octave)'); },
       },
-      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 29, endBeat: 35 },
     ],
     calibLoopBeats: [12, 24],
     bassLoopBeats: [12, 18],

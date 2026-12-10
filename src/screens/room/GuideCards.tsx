@@ -41,7 +41,7 @@ const HBD_CARDS: Card[] = [
   { id: 'hbd-1', get text() { return tx('트럼펫만 켜 보세요. 멜로디를 따라갈 수 있나요?', 'Turn on only the trumpet. Can you follow the melody?'); }, tone: 'lavender', action: 'solo', soloId: 'trumpet' },
   { id: 'hbd-2', get text() { return tx('카혼만 켜 보세요. 가운데를 치는 "쿵"과 가장자리를 치는 "탁"이 구별되나요?', 'Turn on only the cajon. Can you tell the deep "boom" from the center and the sharp "tak" from the edge?'); }, tone: 'peach', action: 'solo', soloId: 'cajon' },
   bassCard('hbd', 'hbd-3'),
-  { id: 'hbd-4', get text() { return tx('3줄을 반복해 보세요. 멜로디가 크게 뛰어오르는 곳이 있어요. 느껴지나요?', 'Loop line 3. The melody makes a big jump up there. Can you feel it?'); }, tone: 'mint', action: 'loop', loopId: 'line3', get loopLabel() { return tx('3줄 반복하기', 'Loop line 3'); } },
+  { id: 'hbd-4', get text() { return tx('B를 반복해 보세요. 멜로디가 크게 뛰어오르는 곳이 있어요. 느껴지나요?', 'Loop B. The melody makes a big jump up there. Can you feel it?'); }, tone: 'mint', action: 'loop', loopId: 'b', get loopLabel() { return tx('B 반복하기', 'Loop B'); } },
   { id: 'hbd-5', get text() { return tx('다시 모두 함께 들으면서, 아까 혼자 들었던 악기를 찾아보세요.', 'Listen all together again, and try to find the instruments you heard alone.'); }, tone: 'lavender' },
   FEELING_CARD('hbd-feel'),
 ];
