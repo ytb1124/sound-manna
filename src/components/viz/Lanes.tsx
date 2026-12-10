@@ -85,11 +85,8 @@ const MOTION_K: Record<MotionLevel, number> = { off: 0, calm: 0.35, normal: 0.7,
 // 이름 칸: '콘트라베이스'(14px 6글자)가 한 줄에 들어가야 한다
 const LABEL_W_WIDE = 124;
 const LABEL_W_NARROW = 110;
-/** 드럼 줄 높이는 다른 줄의 이 배수. 위 칸 스네어, 아래 칸 킥 */
-const DRUM_WEIGHT = 2;
-const DRUM_SNARE_Y = 0.42;
-const DRUM_KICK_Y = 0.8;
-const isSnareKind = (k?: string) => k === 'snare' || k === 'slap';
+/** 타악기 줄(카혼·드럼)에서 위(짧고 높은 소리)·아래(낮고 묵직한 소리) 두 높이. 카혼 'slap'과 드럼 'snare'가 위 */
+const isUpperKind = (k?: string) => k === 'snare' || k === 'slap';
 
 /** 줄 이름 옆 표식: 악보 위 점과 같은 동그라미 하나만 쓴다(악기는 이름 글자와 줄 위치로 구분한다) */
 function glyph(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
@@ -99,18 +96,16 @@ function glyph(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
 
 export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolean; bassEmphasis: boolean; motion: MotionLevel }) {
   // 넓은 화면(무대 | 보기 나란히)에서는 오른쪽 칸이 세로로 넉넉해 레인을 키운다
-  // 드럼 줄은 킥·스네어 두 칸이라 한 줄보다 높게 잡는다(DRUM_WEIGHT)
   const { ref, size } = useFitCanvas((w) => {
-    const extra = engine.percussionId() === 'drums' ? 56 : 0;
-    if (window.matchMedia('(min-width: 1024px)').matches) return Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42))) + extra;
-    const base = (w < 520 ? 196 : 184) + extra;
+    if (window.matchMedia('(min-width: 1024px)').matches) return Math.round(Math.min(380, Math.max(260, window.innerHeight * 0.42)));
+    const base = w < 520 ? 196 : 184;
     // 한 칸 배치에서는 무대 칸이 위에 붙어 있으므로, 레인이 재생 막대 밑으로 들어가지 않게 남은 높이에 맞춘다
     if (window.matchMedia('(max-height: 559px)').matches) return base;
     const h = (s: string) => document.querySelector<HTMLElement>(s)?.offsetHeight ?? 0;
     const dock = h('.room-dock');
     if (!dock) return base;
     const avail = window.innerHeight - h('.room-transport') - dock - h('.room-viewbar') - 24;
-    return Math.round(Math.max(150 + extra, Math.min(base, avail)));
+    return Math.round(Math.max(150, Math.min(base, avail)));
   });
   const colors = useRef<VizColors | null>(null);
   const frameNo = useRef(0);
@@ -146,17 +141,13 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
     const inst = effectiveInstGain(prof, st.songId);
     const k = MOTION_K[motion];
     const order = engine.laneOrder();
-    const weights = order.map((i) => (i === 'drums' ? DRUM_WEIGHT : 1));
-    const unit = (h - 8) / weights.reduce((a, b) => a + b, 0);
-    const tops: number[] = [];
-    weights.reduce((acc, wt, i) => { tops[i] = acc; return acc + wt * unit; }, 0);
+    const unit = (h - 8) / order.length;
     const showBars = pitchLines;
 
     order.forEach((id, idx) => {
-      const laneH = weights[idx] * unit;
-      const y0 = 4 + tops[idx];
+      const laneH = unit;
+      const y0 = 4 + idx * unit;
       const cy = y0 + laneH / 2;
-      const drumRows = id === 'drums'; // 킥·스네어 두 칸
       const isOn = on[id];
       const tl = engine.timeline(id);
       const base = isOn ? col.lane[id] : col.muted;
@@ -171,7 +162,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       }
       // 이름 + 아이콘
       g.fillStyle = base;
-      glyph(g, 12, drumRows ? y0 + 12 : cy, 6);
+      glyph(g, 12, cy, 6);
       if (isOn) g.fill();
       else {
         g.lineWidth = 2;
@@ -181,27 +172,8 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       g.font = `700 ${w < 420 ? 14 : 15}px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
       g.textBaseline = 'middle';
       g.fillStyle = isOn ? col.body : col.muted;
-      g.fillText(labelOf(st.songId, id), 24, drumRows ? y0 + 12 : cy - (isOn ? 0 : 8));
-      if (drumRows) {
-        // 칸 이름은 이름 칸 안에, 점이 놓이는 높이에 맞춰 쓴다
-        g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
-        g.fillStyle = isOn ? col.body : col.muted;
-        if (isOn) {
-          g.fillText(tx('스네어', 'Snare'), 24, y0 + laneH * DRUM_SNARE_Y);
-          g.fillText(tx('킥', 'Kick'), 24, y0 + laneH * DRUM_KICK_Y);
-        } else g.fillText(tx('꺼짐', 'Off'), 24, y0 + laneH * 0.62);
-        g.strokeStyle = withAlpha(col.hair, 0.5);
-        g.lineWidth = 1;
-        g.setLineDash([2, 4]);
-        g.beginPath();
-        g.moveTo(labelW, y0 + laneH * DRUM_SNARE_Y);
-        g.lineTo(w, y0 + laneH * DRUM_SNARE_Y);
-        g.moveTo(labelW, y0 + laneH * DRUM_KICK_Y);
-        g.lineTo(w, y0 + laneH * DRUM_KICK_Y);
-        g.stroke();
-        g.setLineDash([]);
-      }
-      if (!isOn && !drumRows) {
+      g.fillText(labelOf(st.songId, id), 24, cy - (isOn ? 0 : 8));
+      if (!isOn) {
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
         g.fillText(tx('꺼짐', 'Off'), 24, cy + 10);
       }
@@ -253,7 +225,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
 
       // 온셋 원
       const vol = Math.min(1.3, Math.pow(10, (inst[id] ?? 0) / 20));
-      const maxR = drumRows ? laneH * 0.17 : laneH / 2 - 2;
+      const maxR = laneH / 2 - 2;
       const ringing = !isPercussion(id); // 음높이 있는 악기는 점 뒤에 여음 꼬리를 그린다
       for (const o of tl.onsets) {
         const dt = o.t - t; // + = 앞으로 올 것
@@ -266,8 +238,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
         if (isOn && k > 0 && dt <= 0 && dt > -0.4) r *= 1 + k * Math.exp(-(-dt) / 0.12); // 지나가는 순간 커졌다 줄어듦
         r = Math.min(r, maxR);
         let y = cy;
-        if (drumRows) y = y0 + laneH * (isSnareKind(o.kind) ? DRUM_SNARE_Y : DRUM_KICK_Y);
-        else if (isPercussion(id)) y = o.kind === 'slap' ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
+        if (isPercussion(id)) y = isUpperKind(o.kind) ? y0 + laneH * 0.3 : y0 + laneH * 0.72;
         if (ring > 0) {
           // 여음 꼬리: 점에서 오른쪽으로, 울리는 시간만큼. 갈수록 가늘고 옅어진다. 이름 칸은 가리지 않게 자른다
           const len = ring * pps;
@@ -341,7 +312,7 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       </div>
       <div className="viz-legend">
         {perc === 'cajon' && <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>}
-        {perc === 'drums' && <span>{tx('드럼 줄: 아래 칸은 킥(큰북), 위 칸은 스네어(작은북). 하이햇·심벌은 표시하지 않아요', 'Drums row: the lower row is the kick (bass drum), the upper row is the snare. Hi-hat and cymbals are not shown')}</span>}
+        {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리, 위는 짧고 높은 소리. 하이햇·심벌은 표시하지 않아요', 'Drums row: bottom is the low, heavy hit; top is the short, sharp hit. Hi-hat and cymbals are not shown')}</span>}
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
       {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}

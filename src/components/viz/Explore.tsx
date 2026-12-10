@@ -14,7 +14,7 @@ import './viz.css';
 export const viewOptions = () => [
   { value: 'off', label: tx('소리만 듣기', 'Listen') },
   { value: 'lanes', label: tx('박자 보기', 'Beat') },
-  { value: 'wave', label: tx('크기 보기', 'Volume') },
+  { value: 'wave', label: tx('파형 보기', 'Waveform') },
   { value: 'spec', label: tx('높낮이 보기', 'Pitch') },
   { value: 'sgram', label: tx('모두 보기', 'Full') },
 ] satisfies { value: ViewMode; label: string }[];
