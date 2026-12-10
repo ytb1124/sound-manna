@@ -18,6 +18,7 @@ import { TransportBar } from './TransportBar';
 import { AdvancedPanel } from './AdvancedPanel';
 import { GuideCards } from './GuideCards';
 import { BeatTap } from './BeatTap';
+import { Lyrics } from './Lyrics';
 import { ListenFirst } from './ListenFirst';
 import { SongLoadingModal, type SongLoadingInfo } from './SongLoading';
 import { ko, tx } from '../../i18n';
@@ -430,6 +431,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-th-lip" aria-hidden="true" />
           <div className="room-th-seats" aria-hidden="true" />
         </div>
+        <Lyrics song={song} />
         </div>
 
         <details className="room-disclosure">

@@ -1,0 +1,38 @@
+/* 가사 자막 띠: 무대 바로 아래에 붙은 얇은 띠. 무대 그림과 같은 어두운 바탕에 밝은 글자라 라이트·다크 모두 대비가 높다. */
+.lyr {
+  --lyr-bg: #2a2421; --lyr-ink: #f3ede1; --lyr-dim: #cfc6b6;
+  display: flex; align-items: center; gap: 8px;
+  /* 무대 바로 아래에 붙는다(덮으면 악기 이름표 아랫부분이 가려져서 겹치지 않는다) */
+  margin-top: -8px;
+  min-height: 44px; padding: 0 0 0 12px;
+  background: var(--lyr-bg); color: var(--lyr-ink);
+  border-radius: 0 0 var(--r-sm) var(--r-sm); border-top: 1px solid #4a3020;
+}
+.lyr[data-off] { justify-content: flex-end; min-height: 44px; background: transparent; border-top: 0; padding: 0; }
+.lyr-text { flex: 1 1 auto; min-width: 0; text-align: center; }
+.lyr-text p { margin: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.lyr-now { font-size: 20px; font-weight: 700; line-height: 1.2; min-height: 24px; }
+/* 좁은 화면은 높이가 모자라 다음 줄을 숨긴다(무대·보기가 한 화면에 들어오게) */
+.lyr-next { display: none; }
+.lyr-rest { opacity: 0.75; }
+.lyr-next { font-size: 14px; line-height: 1.2; color: var(--lyr-dim); }
+.lyr-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  min-width: 44px; min-height: 44px;  padding: 0 10px; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--lyr-ink); background: transparent; border: 1px solid var(--lyr-dim); border-radius: 3px; cursor: pointer;
+}
+.lyr[data-off] .lyr-toggle { color: var(--body-strong); border-color: var(--hairline-strong); margin-block: 0; }
+.lyr-toggle:focus-visible { outline: 3px solid var(--lyr-ink); outline-offset: 2px; }
+.lyr[data-off] .lyr-toggle:focus-visible { outline-color: var(--body-strong); }
+/* 가사 띠가 있으면 무대 아래 좌석 그림 자리를 줄여, 띠가 늘리는 높이를 거의 상쇄한다 */
+@container roompage (max-width: 919px) {
+  .room-dock:has(.lyr:not([data-off])) .room-theater { padding-bottom: 18px; }
+}
+/* 좁은 화면에서 가사 글자가 토글에 밀리지 않게 토글 폭만큼 왼쪽에도 같은 여백 */
+.lyr:not([data-off]) .lyr-text { padding-inline-start: 56px; }
+@container roompage (min-width: 920px) {
+  .lyr { min-height: 76px; padding-inline: 16px 8px; margin-top: -8px; }
+  .lyr-now { font-size: 28px; min-height: 36px; }
+  .lyr-next { display: block; font-size: 18px; min-height: 24px; }
+  .lyr:not([data-off]) .lyr-text { padding-inline-start: 70px; }
+}
