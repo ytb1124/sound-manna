@@ -222,7 +222,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
         : getLang() === 'en'
           ? `Tap to hear only ${hidden ? name : labelOf(p.song, id)}`
           : `누르면 ${hidden ? name : labelOf(p.song, id)}만 들어요`;
-  const label = `${name}, ${onTxt}${selected ? (soloCount > 1 ? tx(', 고른 악기', ', Picked') : tx(', 혼자 듣는 중', ', Solo')) : ''}, ${hint}`;
+  const label = `${name}, ${onTxt}${selected ? (soloCount > 1 ? tx(', 고른 악기', ', picked') : tx(', 혼자 듣는 중', ', playing alone')) : ''}, ${hint}`;
 
   const card = (
     <button
@@ -255,7 +255,7 @@ export function InstrumentCard(p: InstrumentCardProps) {
         </span>
       </span>
       <span className="inst-tags" aria-hidden="true">
-        {selected && <span className="inst-tag">{soloCount > 1 ? tx('고른 악기', 'Picked') : tx('혼자 듣는 중', 'Solo')}</span>}
+        {selected && <span className="inst-tag">{soloCount > 1 ? tx('고른 악기', 'Picked') : tx('혼자 듣는 중', 'Alone')}</span>}
         {blindNumber !== undefined && revealed && <span className="inst-tag is-soft">{tx(ko`악기 ${blindNumber}`, `Instrument ${blindNumber}`)}</span>}
       </span>
     </button>

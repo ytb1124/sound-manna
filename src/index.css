@@ -396,3 +396,6 @@ a { color: var(--ink); }
 /* 연구 참여 동의 체크 */
 .join-check { display: flex; align-items: flex-start; gap: 12px; font-weight: 600; color: var(--body-strong); cursor: pointer; min-height: 44px; }
 .join-check input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--primary); }
+
+/* A/B 비교 버튼: 가로 안쪽 여백을 줄여 영어처럼 긴 글자가 좁은 폭에서 세로로 쪼개지지 않게 한다 */
+.ab-btn { padding-left: 10px; padding-right: 10px; text-align: center; }

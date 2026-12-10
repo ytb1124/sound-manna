@@ -152,8 +152,8 @@ export default function Calibrate() {
   const needsWhy = !d.config && !d.route
     ? tx('위의 두 가지를 골라 주세요.', 'Please choose both options above.')
     : !d.config
-      ? tx('위에서 ‘어떻게 듣고 있나요?’를 골라 주세요.', 'Please choose an answer to “How do you hear?” above.')
-      : tx('위에서 ‘소리는 어디로 들어가나요?’를 골라 주세요.', 'Please choose an answer to “Where does the sound go?” above.');
+      ? tx('위에서 ‘어떻게 듣고 있나요?’를 골라 주세요.', 'Please choose an answer to “What do you hear with?” above.')
+      : tx('위에서 ‘소리는 어디로 들어가나요?’를 골라 주세요.', 'Please choose an answer to “How does the sound reach you?” above.');
 
   const header = (
     <div className="cal-head">
@@ -166,7 +166,7 @@ export default function Calibrate() {
           labels={titles()}
         />
       )}
-      <p className="muted" style={{ margin: 0 }}>{tx('시험이 아니에요. 지금 나에게 편한 소리를 고르면 돼요.', 'This is not a test. Just pick the sound that feels comfortable for you now.')}</p>
+      <p className="muted" style={{ margin: 0 }}>{tx('시험이 아니에요. 지금 나에게 편한 소리를 고르면 돼요.', "This isn't a test. Just pick the sound that feels comfortable for you now.")}</p>
     </div>
   );
 
@@ -174,19 +174,19 @@ export default function Calibrate() {
     return (
       <main className="page page-narrow stack-lg">
         {header}
-        <p role="alert" style={{ color: 'var(--error)', fontWeight: 600 }}>{tx('소리를 불러오지 못했어요. 페이지를 새로고침해 주세요.', 'The sound could not load. Please refresh the page.')}</p>
+        <p role="alert" style={{ color: 'var(--error)', fontWeight: 600 }}>{tx('소리를 불러오지 못했어요. 페이지를 새로고침해 주세요.', "The sound couldn't load. Please refresh the page.")}</p>
       </main>
     );
   }
 
   if (step === SUMMARY) {
     const lines: { n: number; label: string; value: string }[] = [
-      { n: 1, label: tx('듣기 환경', 'Your setup'), value: `${profile.config ? CONFIG_LABEL[profile.config] : tx('아직 안 골랐어요', 'Not picked yet')} · ${profile.route ? ROUTE_LABEL[profile.route].split(' (')[0] : tx('듣는 방법 안 골랐어요', 'How you listen not picked')}${profile.maker ? ` · ${MAKER_LABEL[profile.maker]}` : ''}` },
+      { n: 1, label: tx('듣기 환경', 'Your setup'), value: `${profile.config ? CONFIG_LABEL[profile.config] : tx('아직 안 골랐어요', 'Not picked yet')} · ${profile.route ? ROUTE_LABEL[profile.route].split(' (')[0] : tx('듣는 방법 안 골랐어요', 'Listening method not picked')}${profile.maker ? ` · ${MAKER_LABEL[profile.maker]}` : ''}` },
       { n: 2, label: tx('편안한 크기', 'Comfortable volume'), value: `${tx('앱 음량', 'App volume')} ${sign(profile.masterGainDb)}` },
       { n: 3, label: tx('좌우', 'Left/right'), value: profile.stereo ? `${profile.balance === -1 ? tx('왼쪽', 'Left') : profile.balance === 1 ? tx('오른쪽', 'Right') : tx('가운데', 'Center')}${profile.spread ? tx(' · 넓게 펼침', ' · Wide stereo') : ''}` : tx('양쪽 같은 소리(모노)', 'Same sound on both sides (mono)') },
       { n: 4, label: tx('소리 색', 'Tone'), value: `${tx('저음', 'Bass')} ${profile.eqLowDb ? sign(profile.eqLowDb) : tx('원래 소리', 'Original sound')} · ${tx('또렷함', 'Clarity')} ${profile.eqMidDb ? `${sign(profile.eqMidDb)}${profile.eqMidHz === 3000 ? tx(' (약 3 kHz)', ' (about 3 kHz)') : ''}` : tx('원래 소리', 'Original sound')}` },
       { n: 5, label: tx('악기 섞기', 'Instrument mix'), value: INSTRUMENTS.map((i) => `${INSTRUMENT_SHORT[i]} ${sign(profile.instGainDb[i], '')}`.trim()).join(' · ') },
-      { n: 6, label: tx('저음 추가', 'Add bass'), value: profile.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : profile.bassAssist === 'octaveUp' ? tx('베이스를 높게 겹쳐 듣기', 'Add bass an octave up') : profile.bassVizEmphasis ? tx('원래 소리 (그림에서 베이스 박자를 더 눈에 띄게)', 'Original sound (bass beat easier to see in the picture)') : tx('원래 소리', 'Original sound') },
+      { n: 6, label: tx('저음 추가', 'Add bass'), value: profile.bassAssist === 'boost' ? tx('저음 키우기', 'Boost bass') : profile.bassAssist === 'octaveUp' ? tx('베이스를 높게 겹쳐 듣기', 'Add higher bass') : profile.bassVizEmphasis ? tx('원래 소리 (그림에서 베이스 박자를 더 눈에 띄게)', 'Original sound (bass beat easier to see in the picture)') : tx('원래 소리', 'Original sound') },
     ];
     return (
       <main className="page page-narrow stack-lg">

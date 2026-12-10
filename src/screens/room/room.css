@@ -576,3 +576,8 @@ body:has(.room-page) .topbar { position: static; }
 @media (max-width: 519px) {
   .room-page > .stack-lg { gap: 14px; }
 }
+
+/* 영어 곡 제목이 길어 좁은 화면에서 세 칸이 3줄로 쪼개지므로 한 줄에 하나씩 쌓는다 */
+@media (max-width: 420px) {
+  :lang(en) .room-songs-list { grid-template-columns: minmax(0, 1fr); }
+}

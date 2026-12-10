@@ -11,7 +11,7 @@ export function DeleteAll() {
   if (done) {
     return (
       <p role="status" style={{ fontWeight: 600 }}>
-        {tx('이 기기에 있던 설정, 기록, 답을 모두 지웠어요.', 'All settings, records, and answers on this device are deleted.')}
+        {tx('이 기기에 있던 설정, 기록, 답을 모두 지웠어요.', 'All settings, records, and answers on this device were deleted.')}
       </p>
     );
   }

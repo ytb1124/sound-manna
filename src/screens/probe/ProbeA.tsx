@@ -60,7 +60,7 @@ export default function ProbeA({
   const why = !heard
     ? tx('소리 A나 B를 한 번 들어 주세요.', 'Please listen to sound A or B once.')
     : value === null
-      ? tx('얼마나 다른지 다섯 개 중 하나를 골라 주세요.', 'Please pick one of the five for how different they are.')
+      ? tx('얼마나 다른지 다섯 개 중 하나를 골라 주세요.', 'Please pick one of the five to say how different they are.')
       : '';
 
   const finish = (skip: boolean) => {

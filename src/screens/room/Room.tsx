@@ -200,7 +200,7 @@ function RoomInner({ song }: { song: SongId }) {
   };
   /** 골라 듣기로 지금 들리는 악기를 알리는 글. 비었으면 모두 함께 들린다고 분명히 말한다 */
   const soloStatus = (set: InstrumentId[]) => {
-    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'None picked: all play together');
+    if (set.length === 0) return tx('고른 악기가 없어서 모두 함께 들려요', 'No instrument picked, so all play together');
     if (set.length === 1) return tx(ko`${labelOf(song, set[0])}만 들려요`, `${labelOf(song, set[0])} only`);
     const names = set.map((i) => labelOf(song, i)).join(', ');
     return tx(ko`들리는 악기: ${names}`, `Playing: ${names}`);
@@ -234,7 +234,7 @@ function RoomInner({ song }: { song: SongId }) {
 
   const changeMode = (m: RoomMode) => {
     setMode(m);
-    announce(() => m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: hear only what you tap') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: tap to turn off or on'));
+    announce(() => m === 'solo' ? tx('골라 듣기: 누른 악기만 들려요', 'Hear one: only the instrument you tap plays') : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Leave out: tap an instrument to turn it off or on'));
   };
 
   const toggleBlind = (v: boolean) => {
@@ -386,11 +386,11 @@ function RoomInner({ song }: { song: SongId }) {
             <div className="seg room-modeseg" role="group" aria-label={tx('듣는 방식', 'Listen')}>
               <button type="button" aria-pressed={mode === 'solo'} onClick={() => changeMode('solo')}>
                 <Icon name="headphones" size={20} />
-                {tx('골라 듣기', 'Solo')}
+                {tx('골라 듣기', 'Hear one')}
               </button>
               <button type="button" aria-pressed={mode === 'toggle'} onClick={() => changeMode('toggle')}>
                 <Icon name="speakerOff" size={20} />
-                {tx('빼고 듣기', 'Mute')}
+                {tx('빼고 듣기', 'Leave out')}
               </button>
               <button type="button" className="room-all" aria-pressed={allTogetherNow} onClick={allTogether}>
                 <Icon name={allTogetherNow ? 'check' : 'music'} size={20} />
@@ -408,8 +408,8 @@ function RoomInner({ song }: { song: SongId }) {
           {(() => {
             const status = announcement?.text() ||
               (mode === 'solo'
-                ? tx('골라 듣기: 누른 악기만 들려요', 'Solo: hear only what you tap')
-                : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Mute: tap to turn off or on'));
+                ? tx('골라 듣기: 누른 악기만 들려요', 'Hear one: only the instrument you tap plays')
+                : tx('빼고 듣기: 누른 악기를 끄거나 켜요', 'Leave out: tap an instrument to turn it off or on'));
             // 재생 시작 알림은 실제로 재생 중일 때만(직접 멈추면 사라진다)
             const note = announcement?.started && st.playing ? tx('재생을 시작했어요', 'Playback started') : '';
             return (
@@ -467,7 +467,7 @@ function RoomInner({ song }: { song: SongId }) {
 
         {blind && !revealed && (
           <div className="card card-soft row" role="note" style={{ justifyContent: 'space-between' }}>
-            <p>{tx('악기 그림과 이름을 잠시 가렸어요. 어떤 악기인지 들어 보고 [이름 보기]를 눌러 확인해 보세요.', 'The instrument pictures and names are hidden for now. Listen, guess each instrument, then press [Show names] to check.')}</p>
+            <p>{tx('악기 그림과 이름을 잠시 가렸어요. 어떤 악기인지 들어 보고 [이름 보기]를 눌러 확인해 보세요.', 'The instrument pictures and names are hidden for now. Listen, guess each instrument, then tap [Show names] to check.')}</p>
             <button type="button" className="btn btn-primary" onClick={() => { setRevealed(true); logEvent({ type: 'blind', value: 'reveal' }); }}>{tx('이름 보기', 'Show names')}</button>
           </div>
         )}
@@ -510,7 +510,7 @@ function RoomInner({ song }: { song: SongId }) {
           <div className="room-recalib card card-tone peach" role="region" aria-label={tx('크기 다시 맞추기', 'Set volume again')}>
             <p>{tx('크기만 다시 맞출까요? (10초)', 'Set just the volume again? (10 seconds)')}</p>
             <div className="room-recalib-actions">
-              <Link className="btn btn-primary btn-sm" to={`/calibrate/2?only=1&next=/room/${song}`}>{tx('맞추기', 'Set up')}</Link>
+              <Link className="btn btn-primary btn-sm" to={`/calibrate/2?only=1&next=/room/${song}`}>{tx('맞추기', 'Adjust')}</Link>
               <button type="button" className="btn btn-sm" onClick={() => setShowRecalib(false)}>{tx('건너뛰기', 'Skip')}</button>
             </div>
           </div>

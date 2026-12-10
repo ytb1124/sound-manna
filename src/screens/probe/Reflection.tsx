@@ -15,7 +15,7 @@ export default function Reflection({ onSubmit }: { onSubmit: (chips: ChipId[], t
       <p className="lead" style={{ margin: 0 }}>
         {tx(
           '오늘 소리를 들을 때 무엇을 듣고 구별했나요? 고르기만 해도 되고, 한 줄로 적어도 돼요. 적은 내용은 나중에 다시 볼 수 있어요.',
-          'Today, when you listened, what did you listen for to tell the sounds apart? You can just pick, or write a line. You can see what you wrote again later.',
+          'Today, what did you listen for to tell the sounds apart? You can pick from the list or write a line. You can read it again later.',
         )}
       </p>
       <div className="probe-chips" role="group" aria-label={tx('구별에 쓴 것', 'What you listened for')}>

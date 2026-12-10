@@ -36,7 +36,7 @@ export function InAppNotice() {
     <div className="card card-soft stack" role="note" style={{ gap: 8 }}>
       <div className="row" style={{ gap: 8, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <p className="small" style={{ margin: 0, flex: 1 }}>
-          {tx('사파리나 크롬에서 열면 소리가 더 안정적이에요.', 'Sound is more stable when you open this in Safari or Chrome.')}
+          {tx('사파리나 크롬에서 열면 소리가 더 안정적이에요.', 'Sound works better in Safari or Chrome.')}
         </p>
         <button
           type="button"

@@ -16,3 +16,9 @@
 .set-kv dd { margin: 0; color: var(--body-strong); overflow-wrap: anywhere; }
 .about-h { margin-top: 4px; }
 .about-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* 설정의 보기 선택에는 짧은 글자를 따로 쓰지 않는다(room.css의 .room-viewbar 밖) */
+.set-row .v-short { display: none; }
+@media (max-width: 480px) {
+  .set-kv { grid-template-columns: minmax(0, 1fr); }
+}

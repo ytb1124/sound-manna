@@ -84,7 +84,7 @@ export default function Probe() {
           </p>
           <div className="stack">
             <Link to="/report" className="btn btn-lg btn-primary">{tx('나의 청취 포인트 보기', 'See My Listening Points')}</Link>
-            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'To the Ensemble Room')}</Link>
+            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
           </div>
           {set === 1 && (
             <div className="stack" style={{ gap: 8 }}>

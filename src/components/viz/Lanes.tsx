@@ -6,7 +6,7 @@ import type { InstrumentId, MotionLevel } from '../../types';
 import { ALL_INSTRUMENTS, INSTRUMENT_KIND, isPercussion } from '../../types';
 import { DEFAULT_RING } from '../../audio/timeline';
 import { Icon } from '../ui/Icon';
-import { labelOf } from '../../config/songs';
+import { labelOf, shortLabelOf } from '../../config/songs';
 import { ko, tx } from '../../i18n';
 import './viz.css';
 
@@ -174,7 +174,10 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       g.font = `700 ${w < 420 ? 14 : 15}px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
       g.textBaseline = 'middle';
       g.fillStyle = isOn ? col.body : col.muted;
-      g.fillText(labelOf(st.songId, id), 24, cy - (isOn ? 0 : 8));
+      // 영어처럼 이름이 길어 레인 칸을 넘으면 짧은 이름을 쓴다
+      let laneName = labelOf(st.songId, id);
+      if (24 + g.measureText(laneName).width > labelW - 4) laneName = shortLabelOf(st.songId, id);
+      g.fillText(laneName, 24, cy - (isOn ? 0 : 8));
       if (!isOn) {
         g.font = `600 14px system-ui, -apple-system, 'Noto Sans KR', sans-serif`;
         g.fillText(tx('꺼짐', 'Off'), 24, cy + 10);
@@ -318,10 +321,10 @@ export function Lanes(p: { on: Record<InstrumentId, boolean>; pitchLines: boolea
       <div className="viz-howto" id="viz-howto" data-open={howto ? '1' : '0'}>
       <div className="viz-legend">
         {perc === 'cajon' && <span>{tx("카혼 줄: 아래는 가운데를 치는 '쿵', 위는 가장자리를 치는 '탁'", 'Cajon row: bottom is the deep "boom" from the center, top is the sharp "tak" from the edge')}</span>}
-        {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리, 위는 짧고 높은 소리. 하이햇·심벌은 표시하지 않아요', 'Drums row: bottom is the low, heavy hit; top is the short, sharp hit. Hi-hat and cymbals are not shown')}</span>}
+        {perc === 'drums' && <span>{tx('드럼 줄: 아래는 낮고 묵직한 소리, 위는 짧고 높은 소리. 하이햇·심벌은 표시하지 않아요', "Drums row: bottom is the low, heavy hit; top is the short, sharp hit. Hi-hat and cymbals aren't shown")}</span>}
         <span>{tx('세로선은 지금 들리는 순간, 그 오른쪽은 곧 나올 소리', 'The vertical line is what you hear now. To its right are sounds coming next')}</span>
       </div>
-      {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines appear for instruments with pitch data.')}</p>}
+      {p.pitchLines && (nullPitch || !hasPitch) && <p className="viz-note">{tx('음높이 정보가 있는 악기만 선으로 표시해요.', 'Pitch lines show only for instruments with a clear pitch.')}</p>}
       </div>
     </div>
   );

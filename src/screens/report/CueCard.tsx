@@ -92,7 +92,7 @@ export function CueCard({
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <h3 id={headingId}>{cue.label}</h3>
         <div className="rep-tags">
-          {feel.shaky && <span className="tag">{tx('아직 흔들려요', 'Still varies')}</span>}
+          {feel.shaky && <span className="tag">{tx('아직 흔들려요', 'Not steady yet')}</span>}
           {feel.once && <span className="tag">{tx('한 번만 들었어요', 'Heard only once')}</span>}
         </div>
       </div>
@@ -106,14 +106,14 @@ export function CueCard({
           <div className="rep-cols" style={{ marginTop: 8 }}>
             {showFeel && (
               <div className="rep-col">
-                <h4>{tx('차이가 들렸나요', 'Did I hear a difference')}</h4>
+                <h4>{tx('차이가 들렸나요', 'Could you hear a difference?')}</h4>
                 {!cue.aAvailable ? (
                   <p className="muted">{tx('이 질문은 지금 준비 중이에요', 'This question is being prepared')}</p>
                 ) : (
                   feel.level && (
                     <>
                       <p className="rep-word">{FEEL_WORD[feel.level]}</p>
-                      <p className="small muted">{tx(ko`${feel.n}번 표시했어요`, feel.n === 1 ? 'You rated it 1 time' : `You rated it ${feel.n} times`)}</p>
+                      <p className="small muted">{tx(ko`${feel.n}번 표시했어요`, feel.n === 1 ? 'You rated it once' : `You rated it ${feel.n} times`)}</p>
                       {refCaution && <p className="small">{tx('차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요.', 'You tend to feel a difference even when there is none. Read these values with care.')}</p>}
                     </>
                   )
@@ -137,8 +137,8 @@ export function CueCard({
             )}
             {showSay && (
               <div className="rep-col">
-                <h4>{tx('내가 선택한 것', 'What I chose')}</h4>
-                {say.chipCount > 0 && <p className="rep-word">{tx(ko`${say.chipCount}번 골랐어요`, say.chipCount === 1 ? 'Picked 1 time' : `Picked ${say.chipCount} times`)}</p>}
+                <h4>{tx('내가 선택한 것', 'What you chose')}</h4>
+                {say.chipCount > 0 && <p className="rep-word">{tx(ko`${say.chipCount}번 골랐어요`, say.chipCount === 1 ? 'Picked once' : `Picked ${say.chipCount} times`)}</p>}
                 {say.notes.slice(0, 2).map((n, i) => (
                   <p key={i} className="rep-quote small">"{n}"</p>
                 ))}
