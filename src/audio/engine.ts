@@ -100,6 +100,17 @@ const initialState: EngineState = {
   vocoder: { on: false, channels: 8, carrier: 'noise' },
 };
 
+/** iOS Safari의 오디오 세션 종류(지원하는 브라우저에서만) */
+function setSessionType(type: 'playback' | 'auto') {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (!nav.audioSession || nav.audioSession.type === type) return;
+  try {
+    nav.audioSession.type = type;
+  } catch {
+    /* 무시 */
+  }
+}
+
 class AudioEngine {
   readonly store = createStore<EngineState>(initialState);
   ctx: AudioContext | null = null;
@@ -130,6 +141,10 @@ class AudioEngine {
   private syncStart = 0;
   private syncInterval = 0.6;
   private burst: AudioBuffer | null = null;
+  // 아무 소리도 안 날 때 오디오를 잠재운다. 아이폰은 오디오가 켜져 있는 동안 화면 위(다이내믹 아일랜드)에
+  // "재생 중" 표시를 계속 띄우기 때문이다. 소리를 낼 때(wake) 다시 깨운다.
+  private idleTimer: number | null = null;
+  private sleeping = false;
   private cache = new Map<string, { songId: SongId; buffers: Partial<Record<StemId, AudioBuffer>>; timelines: Partial<Record<StemId, Timeline>>; sources: EngineState['sources'] }>();
   private loadCtl: AbortController | null = null;
   /** 지금 곡의 버퍼가 모두 준비됐는가 */
@@ -148,6 +163,48 @@ class AudioEngine {
   get state() {
     return this.store.get();
   }
+  /** 일부러 잠재운 상태는 '켜짐'으로 알린다(멈춤 안내 띠가 뜨지 않게) */
+  private reportState() {
+    if (!this.ctx) return;
+    const s = this.ctx.state;
+    this.patch({ ctxState: this.sleeping && s === 'suspended' ? 'running' : s });
+  }
+
+  /** 소리를 내기 직전에 부른다: 잠재운 오디오를 깨운다 */
+  private wake() {
+    if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    if (!this.ctx || this.ctx.state === 'running') {
+      this.sleeping = false;
+      return;
+    }
+    const c = this.ctx;
+    setSessionType('playback');
+    void c.resume().catch(() => undefined).finally(() => {
+      // 깨우지 못했으면(사용자 탭 밖 등) 실제 상태를 알려 [다시 켜기] 띠가 뜨게 한다
+      this.sleeping = false;
+      this.reportState();
+    });
+  }
+
+  /** 소리가 다 멈춘 뒤 잠시 기다렸다가 오디오를 잠재운다 */
+  private sleepSoon(ms = 4000) {
+    if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(() => {
+      this.idleTimer = null;
+      const c = this.ctx;
+      if (!c || c.state !== 'running' || this.state.playing || this.clipSrc || this.syncTimer !== null) return;
+      this.sleeping = true;
+      // 'playback'으로 두면 아이폰이 화면 위 재생 표시를 남겨 둔다. 쉬는 동안만 'auto'로 돌린다
+      void c.suspend().then(() => {
+        if (this.sleeping) setSessionType('auto');
+      }).catch(() => {
+        this.sleeping = false;
+        this.reportState();
+      });
+    }, ms);
+  }
+
   private patch(p: Partial<EngineState>) {
     this.store.set((s) => ({ ...s, ...p }));
   }
@@ -157,16 +214,9 @@ class AudioEngine {
     if (!this.ctx) {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new Ctx({ latencyHint: 'interactive' });
-      const nav = navigator as Navigator & { audioSession?: { type: string } };
-      if (nav.audioSession) {
-        try {
-          nav.audioSession.type = 'playback'; // 실험적(iOS 무음 스위치), 실기기 확인 필요 [98]
-        } catch {
-          /* 무시 */
-        }
-      }
+      setSessionType('playback'); // 실험적(iOS 무음 스위치), 실기기 확인 필요 [98]
       this.buildGraph();
-      this.ctx.onstatechange = () => this.patch({ ctxState: this.ctx!.state });
+      this.ctx.onstatechange = () => this.reportState();
     }
     if (this.ctx.state !== 'running') {
       try {
@@ -183,6 +233,7 @@ class AudioEngine {
     if (ok) {
       if (!profileStore.get().audioUnlocked) updateProfile({ audioUnlocked: true });
       this.playBurst(); // 짧은 카혼 자리표시 소리
+      this.sleepSoon();
     }
     return ok;
   }
@@ -612,7 +663,7 @@ class AudioEngine {
   play(offset?: number) {
     if (!this.ctx || !this.ready) return;
     this.stopClip();
-    if (this.ctx.state !== 'running') void this.ctx.resume();
+    this.wake();
     let off = offset ?? this.pausedAt;
     const dur = this.state.duration;
     const sec = this.state.section;
@@ -649,6 +700,7 @@ class AudioEngine {
     this.stopSources();
     this.patch({ playing: false });
     this.setEnvStatic(this.pausedAt);
+    this.sleepSoon();
   }
 
   togglePlay() {
@@ -848,9 +900,9 @@ class AudioEngine {
   playClip(buffer: AudioBuffer, id: string, opts: { loop?: boolean; onEnded?: () => void } = {}) {
     if (!this.ctx) return;
     // 탭 안에서 불리므로 여기서 다시 켠다(iOS는 멈춤·interrupted 상태가 될 수 있다)
-    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
     if (this.state.playing) this.pause();
     this.stopClip();
+    this.wake();
     const g = new GainNode(this.ctx, { gain: 1 });
     const src = new AudioBufferSourceNode(this.ctx, { buffer, loop: !!opts.loop });
     src.connect(g).connect(this.clipIn);
@@ -859,6 +911,7 @@ class AudioEngine {
         this.clipSrc = null;
         this.patch({ clip: null });
         opts.onEnded?.();
+        this.sleepSoon();
       }
       g.disconnect();
     };
@@ -882,6 +935,7 @@ class AudioEngine {
         /* 무시 */
       }
       this.patch({ clip: null });
+      this.sleepSoon();
     }
   }
 
@@ -904,6 +958,8 @@ class AudioEngine {
 
   playBurst(at?: number) {
     if (!this.ctx) return;
+    this.wake();
+    if (this.syncTimer === null && !this.state.playing && !this.clipSrc) this.sleepSoon();
     const src = new AudioBufferSourceNode(this.ctx, { buffer: this.getBurst() });
     src.connect(this.clipIn);
     src.start(at ?? this.ctx.currentTime + 0.02);
@@ -930,6 +986,7 @@ class AudioEngine {
   stopSyncClicks() {
     if (this.syncTimer !== null) window.clearInterval(this.syncTimer);
     this.syncTimer = null;
+    this.sleepSoon();
   }
 
   /** 깜빡임 표시용: 지금 들리는 클릭으로부터 지난 시간(초). 클릭 중이 아니면 null */
