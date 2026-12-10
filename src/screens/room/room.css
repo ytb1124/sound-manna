@@ -90,6 +90,7 @@
   padding: 10px; background: var(--tp-bg); border: 1px solid var(--tp-line); border-radius: var(--r-control);
 }
 .room-sections:not([open]) > .room-section-options { display: none; }
+.room-section-options .room-pill { white-space: nowrap; word-break: keep-all; }
 .room-sections:not([open]) > summary svg { transform: rotate(180deg); }
 
 .room-disclosure {

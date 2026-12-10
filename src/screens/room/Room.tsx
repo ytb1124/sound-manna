@@ -298,7 +298,7 @@ function RoomInner({ song }: { song: SongId }) {
       </div>
     </details>
   );
-  const line3Note = SONGS[song].lines.find((l) => l.id === 'line3')?.note;
+  const sectionNote = SONGS[song].lines.find((l) => l.id === st.section?.id)?.note;
 
   const changeSong = (id: SongId) => {
     if (id === song) return;
@@ -515,7 +515,7 @@ function RoomInner({ song }: { song: SongId }) {
             </div>
           </div>
         )}
-        {st.section?.id === 'line3' && line3Note && <p className="small muted" style={{ margin: 0 }}>{tx('3줄:', 'Line 3:')} {line3Note}</p>}
+        {st.section && sectionNote && <p className="small muted" style={{ margin: 0 }}>{st.section.label}: {sectionNote}</p>}
 
         <div className="room-tools">
           <AdvancedPanel song={song} blind={blind} onBlind={toggleBlind} onReveal={() => { setRevealed(true); logEvent({ type: 'blind', value: 'reveal' }); }} revealed={revealed} />

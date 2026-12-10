@@ -9,7 +9,10 @@ interface Card {
   id: string;
   text: string;
   tone: 'lavender' | 'peach' | 'ochre' | 'mint';
-  action?: 'solo' | 'alternate' | 'line3';
+  action?: 'solo' | 'alternate' | 'loop';
+  /** action이 'loop'일 때 되풀이할 구간 id(songs.ts의 lines)와 버튼 글자 */
+  loopId?: string;
+  loopLabel?: string;
   /** action이 'solo'일 때 혼자 켤 악기 */
   soloId?: InstrumentId;
   /** 응답 버튼(없으면 들렸어요·조금·잘 모르겠어요·닫기) */
@@ -38,7 +41,7 @@ const HBD_CARDS: Card[] = [
   { id: 'hbd-1', get text() { return tx('트럼펫만 켜 보세요. 멜로디를 따라갈 수 있나요?', 'Turn on only the trumpet. Can you follow the melody?'); }, tone: 'lavender', action: 'solo', soloId: 'trumpet' },
   { id: 'hbd-2', get text() { return tx('카혼만 켜 보세요. 가운데를 치는 "쿵"과 가장자리를 치는 "탁"이 구별되나요?', 'Turn on only the cajon. Can you tell the deep "boom" from the center and the sharp "tak" from the edge?'); }, tone: 'peach', action: 'solo', soloId: 'cajon' },
   bassCard('hbd', 'hbd-3'),
-  { id: 'hbd-4', get text() { return tx('3줄을 반복해 보세요. 멜로디가 크게 뛰어오르는 곳이 있어요. 느껴지나요?', 'Loop line 3. The melody makes a big jump up there. Can you feel it?'); }, tone: 'mint', action: 'line3' },
+  { id: 'hbd-4', get text() { return tx('3줄을 반복해 보세요. 멜로디가 크게 뛰어오르는 곳이 있어요. 느껴지나요?', 'Loop line 3. The melody makes a big jump up there. Can you feel it?'); }, tone: 'mint', action: 'loop', loopId: 'line3', get loopLabel() { return tx('3줄 반복하기', 'Loop line 3'); } },
   { id: 'hbd-5', get text() { return tx('다시 모두 함께 들으면서, 아까 혼자 들었던 악기를 찾아보세요.', 'Listen all together again, and try to find the instruments you heard alone.'); }, tone: 'lavender' },
   FEELING_CARD('hbd-feel'),
 ];
@@ -58,6 +61,16 @@ function songCards(song: SongId): Card[] {
   }
   if (own.includes('bass')) {
     cards.push(bassCard(song, `${song}-3`));
+  }
+  if (SONGS[song].lines.some((l) => l.id === 'chorus')) {
+    cards.push({
+      id: `${song}-4`,
+      get text() { return tx('코러스를 반복해 보세요. 같은 가락이 다시 나와요. 알아챌 수 있나요?', 'Loop the chorus. The same tune comes back. Can you notice it?'); },
+      tone: 'mint',
+      action: 'loop',
+      loopId: 'chorus',
+      get loopLabel() { return tx('코러스 반복하기', 'Loop the chorus'); },
+    });
   }
   cards.push({ id: `${song}-5`, get text() { return tx('다시 모두 함께 들으면서, 아까 혼자 들었던 악기를 찾아보세요.', 'Listen all together again, and try to find the instruments you heard alone.'); }, tone: 'lavender' });
   cards.push(FEELING_CARD(`${song}-feel`));
@@ -134,19 +147,19 @@ export function GuideCards({ song, onSolo }: { song: SongId; onSolo: (id: Instru
             {alt ? tx('번갈아 듣기 멈춤', 'Stop switching') : tx('번갈아 듣기 시작', 'Start switching')}
           </button>
         )}
-        {card.action === 'line3' && (
+        {card.action === 'loop' && card.loopId && (
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => {
-              const sec = engine.sections(song).find((s) => s.id === 'line3');
+              const sec = engine.sections(song).find((s) => s.id === card.loopId);
               if (!sec) return;
               engine.setSection(sec, true);
               logEvent({ type: 'loop', section: sec.id, song });
               engine.play(sec.start);
             }}
           >
-            {tx('3줄 반복하기', 'Loop line 3')}
+            {card.loopLabel}
           </button>
         )}
       </div>

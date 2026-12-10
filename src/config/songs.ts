@@ -149,14 +149,16 @@ export const SONGS: Record<SongId, SongConfig> = {
       elec: { url: '/audio/nemo_stem_elec.flac', timelineUrl: '/audio/tl_nemo_elec.json' },
       drums: { url: '/audio/nemo_stem_drums.flac', timelineUrl: '/audio/tl_nemo_drums.json' },
     },
-    // 줄 = 1절 보컬 한 구절. 구절은 마디 첫 박 한 박 앞(못갖춘마디)에서 시작해 두 마디(8박) 이어진다:
-    // 보컬 소리 구간이 3.70–7.50, 7.90–11.60, 11.85–16.20, 16.70–19.15초(박 6.9–14.2, 15.0–22.1, 22.5–30.9, 31.8–36.5)이고
-    // 다음 구절은 20.35초(박 38.8)에 시작한다. 줄 경계는 구절 사이 쉬는 곳(반 박 단위)에 둔다.
+    // 구간 버튼 = 곡의 부분마다 처음 나오는 곳 하나(전주·간주·후주는 뺀다). 박 단위, 소리 분석으로 정함(귀 확인 필요). 근거:
+    // · 보컬 첫 소리 박 6.9, 드럼·베이스·일렉은 박 40(마디 11)부터. 1절(박 6.5–38.5, 피아노+보컬만)과 2절은 보컬 구절 길이가 같은 가락이다
+    //   (3.8·3.7·4.4·2.5초 ↔ 3.9·3.8·5.2·2.5초). 그래서 벌스는 처음 것(1절)만 둔다.
+    // · 박 74–106.5는 새 가사에 드럼이 빠졌다가 박 92에 돌아와 쌓아 올리며 후렴으로 이어진다 = 프리코러스.
+    // · 박 106.6("주윌 둘러보면")부터 밴드 전체가 나오고 보컬이 커진다. 구절 간격(40.1·39.8·39.7박)이 박 146.7부터와 같아 같은 가락이 두 번이다
+    //   (앞 = 코러스, 뒤 = 마지막 코러스. 버튼은 앞 것만). 박 192(100.3초)에 밴드가 멈춘다.
     lines: [
-      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 6.5, endBeat: 14.5 },
-      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 14.5, endBeat: 22.5 },
-      { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 22.5, endBeat: 31.5 },
-      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 31.5, endBeat: 38.5 },
+      { id: 'verse', get label() { return tx('벌스', 'Verse'); }, startBeat: 6.5, endBeat: 38.5 },
+      { id: 'prechorus', get label() { return tx('프리코러스', 'Pre-chorus'); }, startBeat: 74, endBeat: 106.5 },
+      { id: 'chorus', get label() { return tx('코러스', 'Chorus'); }, startBeat: 106.5, endBeat: 146.5 },
     ],
     // 보정·베이스 루프는 곡 1만 쓰지만 형식을 맞춰 둔다: 박 48–64(4마디)는 다섯 악기가 모두 나오는 곳
     // (베이스·일렉·드럼이 박 40–41에 들어온 뒤 끊김 없음, 드럼은 박 72쯤 한 번 쉰다).
@@ -193,13 +195,15 @@ export const SONGS: Record<SongId, SongConfig> = {
       bass: { url: '/audio/morning_stem_bass.flac', timelineUrl: '/audio/tl_morning_bass.json' },
       keyboard: { url: '/audio/morning_stem_keyboard.flac', timelineUrl: '/audio/tl_morning_keyboard.json' },
     },
-    // 줄 = 앞 구절. 메인 보컬 소리 구간이 1.55–4.70, 5.15–10.25, 12.40–15.70, 16.35–17.85초(박 3.4–10.1, 11.0–21.9, 26.4–33.5, 34.9–38.1)이다.
-    // 경계는 구절 사이 쉬는 곳에 둔다.
+    // 구간 버튼 = 곡의 부분마다 처음 나오는 곳 하나(전주·간주·후주는 뺀다). 박 단위, 가사 태그와 소리 분석으로 정함(귀 확인 필요).
+    // 곡 짜임: 전주(0–1.6초) · 벌스 12.65초 · 프리코러스 27.4초 · 코러스 46.4초 · 간주 74.0–76.35초 · 2절 · 프리코러스 · 코러스(106.4초) ·
+    // 브리지 134.07초 · 마지막 코러스 157.05초 · 후주 184.24초. 경계 근거: 보컬이 쉬는 곳(RMS가 크게 떨어지는 곳), 베이스가 박 68·박 99.5에서 들어오는 것,
+    // 코러스 둘의 보컬 리듬이 거의 같은 것(겹침 0.83–0.86), 브리지에서 베이스가 빠지고 박 316–335는 드럼도 멈추는 것.
     lines: [
-      { id: 'line1', get label() { return tx('1줄', 'Line 1'); }, startBeat: 3, endBeat: 10.5 },
-      { id: 'line2', get label() { return tx('2줄', 'Line 2'); }, startBeat: 10.5, endBeat: 22.5 },
-      { id: 'line3', get label() { return tx('3줄', 'Line 3'); }, startBeat: 26, endBeat: 34.5 },
-      { id: 'line4', get label() { return tx('4줄', 'Line 4'); }, startBeat: 34.5, endBeat: 38.5 },
+      { id: 'verse', get label() { return tx('벌스', 'Verse'); }, startBeat: 27, endBeat: 58 },
+      { id: 'prechorus', get label() { return tx('프리코러스', 'Pre-chorus'); }, startBeat: 58, endBeat: 99 },
+      { id: 'chorus', get label() { return tx('코러스', 'Chorus'); }, startBeat: 99, endBeat: 156 },
+      { id: 'bridge', get label() { return tx('브리지', 'Bridge'); }, startBeat: 286, endBeat: 334.5 },
     ],
     // 박 96–112(4마디)는 네 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
     calibLoopBeats: [96, 112],
