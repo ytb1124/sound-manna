@@ -33,8 +33,11 @@ export interface LoadProgress {
 /** 전체 진행 막대에서 내려받기가 차지하는 몫(%). 나머지는 풀기·분석 */
 const DOWNLOAD_SHARE = 90;
 const decodePct = (done: number, total: number) => Math.min(100, DOWNLOAD_SHARE + Math.floor(((100 - DOWNLOAD_SHARE) * done) / Math.max(1, total)));
-/** 메모리를 아끼려고 풀어 둔 곡은 최근 두 곡만 들고 있는다 */
-const CACHE_SONGS = 2;
+/**
+ * 풀어 둔 곡은 컴퓨터에서 최근 두 곡, 휴대폰·태블릿에서 한 곡만 들고 있는다.
+ * 풀린 스템은 곡 하나에 50~150MB라, 두 곡을 들고 있으면 아이폰 Safari가 메모리 때문에 탭을 새로고침한다.
+ */
+const CACHE_SONGS = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1 : 2;
 
 interface StemNode {
   id: StemId;
@@ -402,6 +405,11 @@ class AudioEngine {
     this.pausedAt = 0;
     this.loopRegion = null;
     this.setEnvStatic(0);
+    // 새 곡을 풀기 전에 이전 곡의 소리를 먼저 놓아야 두 곡이 한꺼번에 메모리에 오르지 않는다
+    for (const sid of ALL_STEMS) this.stems[sid].buffer = null;
+    if (CACHE_SONGS === 1) {
+      for (const [k, v] of this.cache) if (v.songId !== id) this.cache.delete(k);
+    }
     try {
       let reported = false;
       const data = await this.buildSongBuffers(this.song, shape, ctl.signal, (loadProgress) => {
@@ -518,11 +526,10 @@ class AudioEngine {
         // 타악기는 크기 변화만으로 정확하다. 음높이 있는 악기는 이어지는 음도 찾도록 스펙트럼 변화를 더한다
         // 시각 계산은 버퍼 자신의 표본 빈도로 한다(장치 빈도와 다르게 풀리는 브라우저가 있어도 시간이 밀리지 않게)
         const perc = INSTRUMENT_KIND[sid as InstrumentId] === 'percussion';
-        let tl = analyzeBuffer(mono.getChannelData(0), mono.sampleRate, undefined, { melodic: !perc, percussion: perc });
-        if (src.timelineUrl) {
-          const ext = await fetchTimeline(src.timelineUrl);
-          if (ext) tl = { ...tl, ...Object.fromEntries(Object.entries(ext).filter(([, v]) => v != null)) } as Timeline;
-        }
+        // 미리 만든 음 시작(JSON)이 있으면 여기서 다시 찾지 않는다(긴 곡에서 시간과 메모리를 많이 쓴다)
+        const ext = src.timelineUrl ? await fetchTimeline(src.timelineUrl) : null;
+        let tl = analyzeBuffer(mono.getChannelData(0), mono.sampleRate, ext?.onsets, { melodic: !perc, percussion: perc });
+        if (ext) tl = { ...tl, ...Object.fromEntries(Object.entries(ext).filter(([, v]) => v != null)) } as Timeline;
         if (!perc) fillRing(tl); // JSON에 d가 없으면 RMS로 어림한다
         timelines[sid] = tl;
         sources[sid] = 'file';
