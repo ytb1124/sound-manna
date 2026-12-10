@@ -65,11 +65,11 @@ function songCards(song: SongId): Card[] {
   if (SONGS[song].lines.some((l) => l.id === 'chorus')) {
     cards.push({
       id: `${song}-4`,
-      get text() { return tx('코러스를 반복해 보세요. 같은 가락이 다시 나와요. 알아챌 수 있나요?', 'Loop the chorus. The same tune comes back. Can you notice it?'); },
+      get text() { return tx('C를 반복해 보세요. 같은 가락이 다시 나와요. 알아챌 수 있나요?', 'Loop C. The same tune comes back. Can you notice it?'); },
       tone: 'mint',
       action: 'loop',
       loopId: 'chorus',
-      get loopLabel() { return tx('코러스 반복하기', 'Loop the chorus'); },
+      get loopLabel() { return tx('C 반복하기', 'Loop C'); },
     });
   }
   cards.push({ id: `${song}-5`, get text() { return tx('다시 모두 함께 들으면서, 아까 혼자 들었던 악기를 찾아보세요.', 'Listen all together again, and try to find the instruments you heard alone.'); }, tone: 'lavender' });

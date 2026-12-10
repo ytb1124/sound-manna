@@ -156,9 +156,9 @@ export const SONGS: Record<SongId, SongConfig> = {
     // · 박 106.6("주윌 둘러보면")부터 밴드 전체가 나오고 보컬이 커진다. 구절 간격(40.1·39.8·39.7박)이 박 146.7부터와 같아 같은 가락이 두 번이다
     //   (앞 = 코러스, 뒤 = 마지막 코러스. 버튼은 앞 것만). 박 192(100.3초)에 밴드가 멈춘다.
     lines: [
-      { id: 'verse', get label() { return tx('벌스', 'Verse'); }, startBeat: 6.5, endBeat: 38.5 },
-      { id: 'prechorus', get label() { return tx('프리코러스', 'Pre-chorus'); }, startBeat: 74, endBeat: 106.5 },
-      { id: 'chorus', get label() { return tx('코러스', 'Chorus'); }, startBeat: 106.5, endBeat: 146.5 },
+      { id: 'verse', label: 'A', startBeat: 6.5, endBeat: 38.5 },
+      { id: 'prechorus', label: 'B', startBeat: 74, endBeat: 106.5 },
+      { id: 'chorus', label: 'C', startBeat: 106.5, endBeat: 146.5 },
     ],
     // 보정·베이스 루프는 곡 1만 쓰지만 형식을 맞춰 둔다: 박 48–64(4마디)는 다섯 악기가 모두 나오는 곳
     // (베이스·일렉·드럼이 박 40–41에 들어온 뒤 끊김 없음, 드럼은 박 72쯤 한 번 쉰다).
@@ -200,10 +200,10 @@ export const SONGS: Record<SongId, SongConfig> = {
     // 브리지 134.07초 · 마지막 코러스 157.05초 · 후주 184.24초. 경계 근거: 보컬이 쉬는 곳(RMS가 크게 떨어지는 곳), 베이스가 박 68·박 99.5에서 들어오는 것,
     // 코러스 둘의 보컬 리듬이 거의 같은 것(겹침 0.83–0.86), 브리지에서 베이스가 빠지고 박 316–335는 드럼도 멈추는 것.
     lines: [
-      { id: 'verse', get label() { return tx('벌스', 'Verse'); }, startBeat: 27, endBeat: 58 },
-      { id: 'prechorus', get label() { return tx('프리코러스', 'Pre-chorus'); }, startBeat: 58, endBeat: 99 },
-      { id: 'chorus', get label() { return tx('코러스', 'Chorus'); }, startBeat: 99, endBeat: 156 },
-      { id: 'bridge', get label() { return tx('브리지', 'Bridge'); }, startBeat: 286, endBeat: 334.5 },
+      { id: 'verse', label: 'A', startBeat: 27, endBeat: 58 },
+      { id: 'prechorus', label: 'B', startBeat: 58, endBeat: 99 },
+      { id: 'chorus', label: 'C', startBeat: 99, endBeat: 156 },
+      { id: 'bridge', label: 'D', startBeat: 286, endBeat: 334.5 },
     ],
     // 박 96–112(4마디)는 네 악기가 모두 나온다(베이스는 박 88쯤 한 번 쉬고 96부터 이어진다).
     calibLoopBeats: [96, 112],
