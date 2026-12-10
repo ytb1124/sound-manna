@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { getLang, ko, tx, useLang } from '../../i18n';
+import { labelOf } from '../../config/songs';
 import { useEngineState } from '../../audio/useEngine';
 import { useLog } from '../../store/log';
 import { useProbeState } from '../../store/probe';
@@ -121,12 +122,12 @@ export default function Report() {
                 {getLang() === 'en' ? (
                   <>
                     <strong>Bass</strong> (for reference only): you picked the sound with boosted bass as clearer {data.bass.chosen} of {data.bass.appeared}{' '}
-                    times. The related instrument is the bass.
+                    times. The related instrument is the {labelOf('hbd', 'bass').toLowerCase()}.
                   </>
                 ) : (
                   <>
                     <strong>저음</strong> (참고로만 봐 주세요): 저음을 키운 소리를 {data.bass.appeared}번 중 {data.bass.chosen}번 "더 또렷해요"로
-                    골랐어요. 관련된 악기는 베이스예요.
+                    골랐어요. 관련된 악기는 {labelOf('hbd', 'bass')}예요.
                   </>
                 )}
               </p>
@@ -148,7 +149,7 @@ export default function Report() {
       )}
 
       <section className="stack" aria-labelledby="rep-did">
-        <h2 id="rep-did">{tx('합주실에서 한 것', 'What you did in the Ensemble Room')} <span className="tag">{tx('추정', 'Estimate')}</span></h2>
+        <h2 id="rep-did">{tx('합주실에서 해 본 것', 'What you tried in the Ensemble Room')}</h2>
         {data.log.any ? (
           <>
             <ul className="rep-list">
@@ -160,7 +161,7 @@ export default function Report() {
               ))}
             </ul>
             <p className="small muted">
-              {tx('악기 이름으로만 말해요. 이것이 어떤 소리 단서 때문인지는 알 수 없어요.', "We describe this only by instrument. We can't tell which sound cue led to this.")}
+              {tx('어떤 악기였는지만 말씀드려요. 왜 그렇게 했는지는 알 수 없어요.', "We only tell you which instrument. We can't tell why you did it.")}
             </p>
           </>
         ) : (
@@ -304,11 +305,11 @@ export default function Report() {
                 `The cutoff values below (e.g., ${RULES.feelSome}, ${RULES.feelBig}, ${RULES.shaky}) were all chosen while designing this app. They have not been confirmed by research.`,
               )}
             </p>
-            <h3>{tx('규칙', 'Rules')}</h3>
+            <h3>{tx('이렇게 계산했어요', 'How we worked it out')}</h3>
             <ul className="rep-list">
               {RULE_TEXT.map((t, i) => <li key={i}>{t}</li>)}
             </ul>
-            <h3>{tx('한계', 'Limits')}</h3>
+            <h3>{tx('알아 두실 점', 'Good to know')}</h3>
             <ul className="rep-list">
               {LIMIT_TEXT.map((t, i) => <li key={i}>{t}</li>)}
             </ul>

@@ -148,6 +148,12 @@ export default function Calibrate() {
     else nav(-1);
   };
   const needsRequired = step === 1 && (!d.config || !d.route);
+  const showWhy = needsRequired && ready;
+  const needsWhy = !d.config && !d.route
+    ? tx('위의 두 가지를 골라 주세요.', 'Please choose both options above.')
+    : !d.config
+      ? tx('위에서 ‘어떻게 듣고 있나요?’를 골라 주세요.', 'Please choose an answer to “How do you hear?” above.')
+      : tx('위에서 ‘소리는 어디로 들어가나요?’를 골라 주세요.', 'Please choose an answer to “Where does the sound go?” above.');
 
   const header = (
     <div className="cal-head">
@@ -252,7 +258,7 @@ export default function Calibrate() {
           ) : <span />}
           <div className="cal-nav-right">
             {only ? (
-              <button type="button" className="btn btn-primary btn-lg" disabled={needsRequired} onClick={saveAndBack}>
+              <button type="button" className="btn btn-primary btn-lg" disabled={needsRequired} aria-describedby={showWhy ? 'cal-next-why' : undefined} onClick={saveAndBack}>
                 <Icon name="check" /> {tx('저장하고 돌아가기', 'Save and go back')}
               </button>
             ) : (
@@ -264,6 +270,7 @@ export default function Calibrate() {
                   type="button"
                   className="btn btn-primary btn-lg"
                   disabled={needsRequired}
+                  aria-describedby={showWhy ? 'cal-next-why' : undefined}
                   onClick={() => {
                     commitStep(step);
                     goto(step + 1);
@@ -275,6 +282,7 @@ export default function Calibrate() {
             )}
           </div>
         </div>
+        {showWhy && <p id="cal-next-why" className="cal-why" role="status">{needsWhy}</p>}
         {!only && step <= 2 && <p className="small muted" style={{ margin: 0 }}>{tx('①과 ②는 꼭 해 주세요. 나머지는 건너뛰어도 괜찮아요.', 'Please do steps 1 and 2. You can skip the rest.')}</p>}
       </section>
     </main>

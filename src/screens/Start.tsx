@@ -23,14 +23,14 @@ export default function Start() {
   const now = !profile.calibrated ? 0 : probe.completedSets.length > 0 ? 3 : 1;
   // 곡 제목 뒤에 바로 붙은 조사는 제목과 같은 줄에 둔다.
   const songIntro = tx(
-    '만나 합주실에서 첫 곡 「생일 축하합니다」를 들을 수 있어요. 두 번째 곡은 준비 중이에요.',
-    'You can listen to the first song, “Happy Birthday to You,” in the Manna Ensemble Room. We’re preparing a second song.',
+    '만나 합주실에서 「생일 축하합니다」, 「네모의 꿈」, 「Toward the Morning」을 들을 수 있어요.',
+    'In the Manna Ensemble Room, you can listen to “Happy Birthday to You,” “Nemo’s Dream,” and “Toward the Morning.”',
   ).replace(/」(?=[가-힣])/g, '」\u2060');
   const steps = [
     tx('1. 소리 맞추기', '1. Sound setup'),
     tx('2. 만나 합주실', '2. Manna Ensemble Room'),
-    tx('3. 잠깐 질문', '3. Quick questions'),
-    tx('4. 나의 청취 단서', '4. My Listening Cues'),
+    tx('3. 잠깐 질문에 답하기', '3. Answer a few quick questions'),
+    tx('4. 나의 청취 단서 보기', '4. See My Listening Cues'),
   ];
 
   const cta = st.unlocked ? (

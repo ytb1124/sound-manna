@@ -16,7 +16,8 @@ import type {
   ProbeResponseB,
   Reflection,
 } from '../types';
-import { ALL_INSTRUMENTS, INSTRUMENTS, INSTRUMENT_LABEL } from '../types';
+import { ALL_INSTRUMENTS, INSTRUMENTS } from '../types';
+import { SONG_IDS, labelOf } from '../config/songs';
 import { getLang, ko, locale, tx } from '../i18n';
 
 // ───────── 기준값 ─────────
@@ -76,8 +77,8 @@ export const RULE_TEXT: string[] = liveList([
     'What you said: the chips you picked in each question and in the last question, counted together for each cue. Anything you wrote is shown as you wrote it.',
   ),
   () => tx(
-    '한 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 단서로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
-    'What you did: from your Ensemble Room record, we only name instruments. We do not turn the record into cues (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
+    '해 본 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 단서로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
+    'What you tried: from your Ensemble Room record, we only name instruments. We do not turn the record into cues (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
   ),
   () => tx(
     ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 단서를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 단서가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
@@ -346,19 +347,29 @@ function buildLogFacts(events: LogEvent[]): LogFacts {
     }
     return best;
   };
-  const add = (id: InstrumentId, tail: string, enTail: string) => {
-    const name = INSTRUMENT_LABEL[id];
+  // 악기 이름은 그 악기를 가장 많이 쓴 곡의 이름으로 말한다(베이스: 곡 1은 콘트라베이스, 곡 2·3은 일렉 베이스).
+  const perSong = SONG_IDS.map((song) => ({ song, s: summarizeLog(events, song) }));
+  const nameOf = (id: InstrumentId, pick: (x: typeof s) => Record<InstrumentId, number>, sign: 1 | -1): string => {
+    let best = perSong[0].song;
+    let bestV = -Infinity;
+    for (const p of perSong) {
+      const v = pick(p.s)[id] * sign;
+      if (v > bestV) { bestV = v; best = p.song; }
+    }
+    return labelOf(best, id);
+  };
+  const add = (tail: string, enTail: string, name: string) => {
     if (getLang() === 'en') parts.push({ lead: name, rest: ` — ${enTail}` });
     else parts.push({ lead: name, rest: `${josa(name, '을', '를').slice(name.length)} ${tail}` });
   };
   const solo = topBy(s.soloSeconds, 1);
-  if (solo && s.soloSeconds[solo] >= RULES.soloMinSec) add(solo, '가장 오래 혼자 들었어요.', 'you listened to it alone the longest.');
+  if (solo && s.soloSeconds[solo] >= RULES.soloMinSec) add('가장 오래 혼자 들었어요.', 'you listened to it alone the longest.', nameOf(solo, (x) => x.soloSeconds, 1));
   const up = topBy(s.netGainDb, 1);
-  if (up) add(up, '가장 많이 키웠어요.', 'you turned it up the most.');
+  if (up) add('가장 많이 키웠어요.', 'you turned it up the most.', nameOf(up, (x) => x.netGainDb, 1));
   const down = topBy(s.netGainDb, -1);
-  if (down) add(down, '가장 많이 줄였어요.', 'you turned it down the most.');
+  if (down) add('가장 많이 줄였어요.', 'you turned it down the most.', nameOf(down, (x) => x.netGainDb, -1));
   const alt = topBy(s.alternateCount, 1);
-  if (alt) add(alt, '가장 많이 켰다 껐다 하며 들었어요.', 'you switched it on and off the most while listening.');
+  if (alt) add('가장 많이 켰다 껐다 하며 들었어요.', 'you switched it on and off the most while listening.', nameOf(alt, (x) => x.alternateCount, 1));
   return { lines: parts.map((p) => p.lead + p.rest), parts, any: parts.length > 0 };
 }
 
@@ -577,7 +588,7 @@ export function profileLines(p: Profile): { label: string; value: string }[] {
           : `${SIGNED(p.eqMidDb)} 더(${p.eqMidHz} Hz 근처)`
         : orig,
     },
-    { label: tx('악기 섞기', 'Instrument mix'), value: INSTRUMENTS.map((i) => `${INSTRUMENT_LABEL[i]} ${SIGNED(p.instGainDb[i])}`).join(' · ') },
+    { label: tx('악기 섞기', 'Instrument mix'), value: INSTRUMENTS.map((i) => `${labelOf('hbd', i)} ${SIGNED(p.instGainDb[i])}`).join(' · ') },
     { label: tx('저음 도움', 'Bass help'), value: ASSIST_LABEL[p.bassAssist] ?? p.bassAssist },
   ];
 }

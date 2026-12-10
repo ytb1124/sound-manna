@@ -216,7 +216,7 @@ function LoudnessRating() {
           >
             <span className={'cal-loud-num is-' + loudnessZone(s.n)}>{s.n}</span>
             <span className="cal-loud-word">{s.word}</span>
-            {s.n === 6 && <span className="tag">{tx('목표', 'Target')}</span>}
+            {s.n === 6 && <span className="tag">{tx('이쯤이 편해요', 'Comfy around here')}</span>}
             {pick === s.n && <Icon name="check" size={20} />}
           </button>
         ))}
