@@ -90,7 +90,7 @@ function csvCell(v: unknown): string {
 
 const CSV_HEAD = [
   'set', 'itemId', 'kind', 'cue_or_pair', 'isRepeat', 'origIsA', 'sliderStart', 'rating', 'chips', 'otherText', 'note',
-  'a', 'b', 'clearer', 'confidence', 'preferSame', 'listensA', 'listensB', 'at', 'changed',
+  'a', 'b', 'clearer', 'confidence', 'preferSame', 'listensA', 'listensB', 'at', 'changed', 'scale',
 ];
 
 export function buildCSV(responses: ProbeResponse[]): string {
@@ -98,10 +98,10 @@ export function buildCSV(responses: ProbeResponse[]): string {
     const changed = inLang('ko', () => describeChange(r).text); // 연구 데이터는 화면 언어와 상관없이 한국어로
     if (r.kind === 'A') {
       return [r.set, r.itemId, 'A', r.cue, r.isRepeat, r.origIsA, r.sliderStart, r.rating, r.chips.join('|'), r.otherText, r.note,
-        '', '', '', '', '', r.listensA, r.listensB, r.at, changed];
+        '', '', '', '', '', r.listensA, r.listensB, r.at, changed, r.scale ?? 'slider'];
     }
     return [r.set, r.itemId, 'B', `${r.a}/${r.b}`, '', '', '', '', '', '', '',
-      r.a, r.b, r.clearer, r.confidence, r.preferSame, r.listensA, r.listensB, r.at, changed];
+      r.a, r.b, r.clearer, r.confidence, r.preferSame, r.listensA, r.listensB, r.at, changed, ''];
   });
   // UTF-8 BOM: 엑셀에서 한글이 깨지지 않게
   return '﻿' + [CSV_HEAD, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';

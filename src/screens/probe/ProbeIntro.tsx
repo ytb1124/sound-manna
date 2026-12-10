@@ -8,7 +8,7 @@ import './probe.css';
 
 const ORDER: ClipId[] = ['orig', ...AVAILABLE_A_CUES];
 
-export default function ProbeIntro({ onDone }: { onDone: () => void }) {
+export default function ProbeIntro({ total, onDone }: { total: number; onDone: () => void }) {
   const [pos, setPos] = useState<number | null>(null); // 지금 몇 번째(0~4), null = 재생 안 함
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,6 +54,12 @@ export default function ProbeIntro({ onDone }: { onDone: () => void }) {
       <div className="stack-lg">
         <h1 style={{ margin: 0, fontSize: 24 }}>{tx('먼저 소리를 들어 볼게요', "First, let's listen to the sounds")}</h1>
         <p className="lead" style={{ margin: 0 }}>
+          {tx(
+            ko`어떤 소리 변화가 내 귀에 잘 잡히는지 알아보는 ${total}문항이에요. 정답은 없어요.`,
+            `${total} questions to find out which sound changes your ears pick up well. There are no right answers.`,
+          )}
+        </p>
+        <p style={{ margin: 0 }}>
           {tx(ko`질문에 나올 소리 ${ORDER.length}개를 한 번씩 이어서 들려 드려요. 30초쯤 걸려요.`, `We'll play the ${ORDER.length} sounds from the questions, one after another. It takes about 30 seconds.`)}
         </p>
         <div className="card stack" aria-live="polite">

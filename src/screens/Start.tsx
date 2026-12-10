@@ -30,7 +30,7 @@ export default function Start() {
     tx('1. 소리 맞추기', '1. Sound setup'),
     tx('2. 만나 합주실', '2. Manna Ensemble Room'),
     tx('3. 잠깐 질문에 답하기', '3. Answer a few quick questions'),
-    tx('4. 나의 청취 단서 보기', '4. See My Listening Cues'),
+    tx('4. 나의 청취 포인트 보기', '4. See My Listening Points'),
   ];
 
   const cta = st.unlocked ? (

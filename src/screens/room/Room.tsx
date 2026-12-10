@@ -526,7 +526,7 @@ function RoomInner({ song }: { song: SongId }) {
 
         <div className="row">
           <Link className="btn btn-block" to={probeTarget}>
-            {probeTarget === '/report' ? tx('나의 청취 단서 보기', 'See My Listening Cues') : tx('잠깐 질문 하러 가기 (4–5분)', 'Go to Quick questions (4–5 min)')}
+            {probeTarget === '/report' ? tx('나의 청취 포인트 보기', 'See My Listening Points') : tx('잠깐 질문 하러 가기 (4–5분)', 'Go to Quick questions (4–5 min)')}
             <Icon name="chevronRight" size={18} />
           </Link>
           {sets.includes(1) && sets.includes(2) && (

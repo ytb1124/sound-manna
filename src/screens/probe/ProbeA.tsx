@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { engine } from '../../audio/engine';
 import type { ClipId } from '../../audio/probeAudio';
 import { Chip } from '../../components/ui/controls';
+import { Icon } from '../../components/ui/Icon';
 import { CHIPS } from '../../config/probes';
 import { tx } from '../../i18n';
 import { addProbeResponse } from '../../store/probe';
@@ -10,9 +11,14 @@ import { ListenButton, ProgressBar, useProbeClips, type ItemRand } from './probe
 
 type ItemA = Extract<ProbeItem, { kind: 'A' }>;
 
-function sliderText(v: number) {
-  return v < 34 ? tx('똑같아요 쪽', 'Toward exactly the same') : v > 66 ? tx('아주 달라요 쪽', 'Toward very different') : tx('중간', 'Middle');
-}
+/** 5단계 차이 평정. 값은 예전 0–100 슬라이더와 같은 칸에 저장한다(reportRules의 기준값이 그대로 맞는다) */
+const SCALE: { value: number; label: string }[] = [
+  { value: 0, get label() { return tx('똑같아요', 'The same'); } },
+  { value: 25, get label() { return tx('조금 달라요', 'A little different'); } },
+  { value: 50, get label() { return tx('꽤 달라요', 'Quite different'); } },
+  { value: 75, get label() { return tx('많이 달라요', 'Very different'); } },
+  { value: 100, get label() { return tx('아주 달라요', 'Extremely different'); } },
+];
 
 export default function ProbeA({
   set,
@@ -34,8 +40,8 @@ export default function ProbeA({
   const edited: ClipId = item.cue === 'ref' ? 'orig' : item.cue;
   const { bufs, error } = useProbeClips(['orig', edited]);
   const [listens, setListens] = useState({ A: 0, B: 0 });
-  const [value, setValue] = useState(rand.sliderStart);
-  const [touched, setTouched] = useState(false);
+  const [value, setValue] = useState<number | null>(null);
+  const [showWhy, setShowWhy] = useState(false);
   const [chips, setChips] = useState<ChipId[]>([]);
   const [other, setOther] = useState('');
   const [note, setNote] = useState('');
@@ -50,11 +56,11 @@ export default function ProbeA({
   };
 
   const heard = listens.A + listens.B > 0;
-  const canNext = heard && touched;
+  const canNext = heard && value !== null;
   const why = !heard
     ? tx('소리 A나 B를 한 번 들어 주세요.', 'Please listen to sound A or B once.')
-    : !touched
-      ? tx('손잡이를 한 번 움직이거나 [이대로 좋아요]를 눌러 주세요.', 'Please move the slider once or press [Looks good].')
+    : value === null
+      ? tx('얼마나 다른지 다섯 개 중 하나를 골라 주세요.', 'Please pick one of the five for how different they are.')
       : '';
 
   const finish = (skip: boolean) => {
@@ -69,7 +75,8 @@ export default function ProbeA({
         cue: item.cue,
         isRepeat: !!item.repeatOf,
         origIsA: rand.origIsA,
-        sliderStart: rand.sliderStart,
+        sliderStart: null,
+        scale: '5pt',
         rating: skip ? null : value,
         chips: skip ? [] : chips,
         otherText: skip || !chips.includes('other') ? '' : other.trim(),
@@ -101,52 +108,48 @@ export default function ProbeA({
         <ListenButton label={tx('소리 B 듣기', 'Play sound B')} clipId="probe-B" disabled={!bufs} onPress={() => listen('B')} />
       </div>
 
-      <div className="stack" style={{ gap: 4 }}>
-        <label htmlFor="probe-slider" className="probe-q">{tx('두 소리가 얼마나 달라요?', 'How different are the two sounds?')}</label>
-        <div className="probe-slider-ends" aria-hidden="true">
-          <span>{tx('똑같아요', 'Exactly the same')}</span>
-          <span>{tx('아주 달라요', 'Very different')}</span>
-        </div>
-        <input
-          id="probe-slider"
-          className="range"
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={value}
-          aria-valuetext={sliderText(value)}
-          onChange={(e) => {
-            setValue(Number(e.target.value));
-            setTouched(true);
-          }}
-        />
-        <p className="small" style={{ margin: 0 }}>
-          {tx(
-            '손잡이의 처음 위치는 매번 달라요. 한 번 움직이거나 [이대로 좋아요]를 눌러 주세요.',
-            'The slider starts in a different place each time. Move it once or press [Looks good].',
-          )}
-        </p>
-        <div>
-          <button type="button" className={`btn${touched ? ' is-selected' : ''}`} aria-pressed={touched} onClick={() => setTouched(true)}>
-            {touched ? tx('표시했어요', 'Rated') : tx('이대로 좋아요', 'Looks good')}
-          </button>
+      <div className="stack" style={{ gap: 8 }} role="group" aria-labelledby="probe-scale-l">
+        <p className="probe-q" id="probe-scale-l">{tx('두 소리가 얼마나 달라요?', 'How different are the two sounds?')}</p>
+        <div className="probe-scale">
+          {SCALE.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              className={`btn${value === o.value ? ' is-selected' : ''}`}
+              aria-pressed={value === o.value}
+              onClick={() => setValue(o.value)}
+            >
+              <span className="row" style={{ gap: 6, justifyContent: 'center' }}>
+                {value === o.value && <Icon name="check" size={18} />}
+                {o.label}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="stack" style={{ gap: 8 }}>
-        <p className="probe-q" id="probe-chips-l">{tx('무엇이 다르게 느껴졌나요? (여러 개 골라도 돼요)', 'What felt different? (You can pick more than one)')}</p>
-        <div className="probe-chips" role="group" aria-labelledby="probe-chips-l">
-          {CHIPS.map((c) => (
-            <Chip key={c.id} pressed={chips.includes(c.id)} onClick={() => toggle(c.id)}>
-              {c.label}
-            </Chip>
-          ))}
+        <div>
+          <button type="button" className="btn" aria-expanded={showWhy} aria-controls="probe-why-box" onClick={() => setShowWhy((v) => !v)}>
+            {tx('(선택) 무엇이 달랐는지 적기', '(Optional) Write what was different')}
+          </button>
         </div>
-        {chips.includes('other') && (
-          <input className="input" aria-label={tx('기타: 어떤 점이 달랐나요', 'Other: what was different')} maxLength={60} value={other} onChange={(e) => setOther(e.target.value)} placeholder={tx('어떤 점이 달랐나요?', 'What was different?')} />
+        {showWhy && (
+          <div className="stack" style={{ gap: 8 }} id="probe-why-box">
+            <p className="probe-q" id="probe-chips-l">{tx('무엇이 다르게 느껴졌나요? (여러 개 골라도 돼요)', 'What felt different? (You can pick more than one)')}</p>
+            <div className="probe-chips" role="group" aria-labelledby="probe-chips-l">
+              {CHIPS.map((c) => (
+                <Chip key={c.id} pressed={chips.includes(c.id)} onClick={() => toggle(c.id)}>
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+            {chips.includes('other') && (
+              <input className="input" aria-label={tx('기타: 어떤 점이 달랐나요', 'Other: what was different')} maxLength={60} value={other} onChange={(e) => setOther(e.target.value)} placeholder={tx('어떤 점이 달랐나요?', 'What was different?')} />
+            )}
+            <input className="input" aria-label={tx('한 줄로 적어 볼까요? (선택)', 'Want to write a line about it? (optional)')} maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('예: 두 번째가 덜 톡 튀었어요', 'e.g., The second one was less punchy')} />
+          </div>
         )}
-        <input className="input" aria-label={tx('한 줄로 적어 볼까요? (선택)', 'Want to write a line about it? (optional)')} maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('예: 두 번째가 덜 톡 튀었어요', 'e.g., The second one was less punchy')} />
       </div>
 
       <div className="stack" style={{ gap: 8 }}>

@@ -55,17 +55,51 @@ export default function Report() {
   return (
     <main className="page page-narrow stack-lg">
       <div className="stack">
-        <h1>{tx('나의 청취 단서', 'My Listening Cues')}</h1>
+        <h1>{tx('나의 청취 포인트', 'My Listening Points')}</h1>
+      </div>
+
+      {data.hasResponses && (
+        <>
+          {data.sentences.filter((x) => x.kind !== 'log').length > 0 && (
+            <section className="stack" aria-labelledby="rep-agree">
+              <h2 id="rep-agree">{tx('함께 보면', 'Seen together')}</h2>
+              {data.sentences.filter((x) => x.kind !== 'log').map((s, i) => (
+                <p key={i} className="rep-sentence">
+                  <strong>{s.lead}</strong>
+                  {s.rest}
+                </p>
+              ))}
+            </section>
+          )}
+          <section className="card card-tone mint stack" aria-labelledby="rep-next" style={{ gap: 10 }}>
+            <h2 id="rep-next">{tx('다음에 해 볼 것', 'Try next')}</h2>
+            <p>{data.next.text}</p>
+            <div>
+              {data.next.kind === 'shaky' && data.next.cue ? (
+                <button type="button" className="btn btn-primary" onClick={() => goCue(data.next.cue!)}>
+                  {tx('그 카드로 가서 다시 듣기', 'Go to that card and listen again')}
+                </button>
+              ) : (
+                <Link to={data.next.href ?? '/probe/set2'} className="btn btn-primary">
+                  {data.next.kind === 'differ' ? tx('합주실로 가기', 'Go to the Ensemble Room') : tx('세트 2 시작하기', 'Start Set 2')}
+                </Link>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+
+      <div className="stack">
         <div className="card card-tone lavender stack" style={{ gap: 8 }}>
           <p>
             {getLang() === 'en' ? (
               <>
                 This page is not a score. It shows <strong>the trends in what you heard this time</strong>. In research, people listen to hundreds of
-                sound pairs to estimate cues, but here you listened to only a few questions. Results may change on another day, and that is natural.
+                sound pairs to estimate points, but here you listened to only a few questions. Results may change on another day, and that is natural.
               </>
             ) : (
               <>
-                이 화면은 점수가 아니라 <strong>이번에 들은 결과의 경향</strong>이에요. 연구에서는 소리를 수백 쌍 들어야 단서를 가늠하는데, 여기서는
+                이 화면은 점수가 아니라 <strong>이번에 들은 결과의 경향</strong>이에요. 연구에서는 소리를 수백 쌍 들어야 포인트를 가늠하는데, 여기서는
                 몇 문항만 들었어요. 다른 날 다시 해 보면 달라질 수 있고, 그것도 자연스러운 일이에요.
               </>
             )}
@@ -85,8 +119,8 @@ export default function Report() {
           <h2 id="rep-empty">{tx('아직 답한 질문이 없어요', "You haven't answered any questions yet")}</h2>
           <p>
             {tx(
-              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 내가 느낀 것·고른 것·말한 것이 나란히 모여요. 정답은 없어요.',
-              'Listen to a song in the Ensemble Room and answer the Quick questions. Then what you felt, what you picked, and what you said will appear here side by side. There are no right answers.',
+              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지·더 잘 들린 쪽·내가 선택한 것이 나란히 모여요. 정답은 없어요.',
+              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, which side you heard better, and what you said you heard will appear here side by side. There are no right answers.',
             )}
           </p>
           <div className="row">
@@ -99,11 +133,11 @@ export default function Report() {
       {data.hasResponses && (
         <>
           <section className="stack" aria-labelledby="rep-cues">
-            <h2 id="rep-cues">{tx('단서별로 나란히 보기', 'Side by side, by cue')}</h2>
+            <h2 id="rep-cues">{tx('포인트별로 나란히 보기', 'Side by side, by point')}</h2>
             <p className="small muted">
               {tx(
-                '점수나 순위는 없어요. "느낀 것"은 두 소리가 얼마나 다르게 느껴졌는지, "고른 것"은 어느 쪽을 더 또렷하다고 골랐는지, "말한 것"은 구별할 때 무엇에 기댔다고 답했는지예요.',
-                'There are no scores or rankings. "What you felt" is how different the two sounds felt. "What you picked" is which one you picked as clearer. "What you said" is what you said you relied on to tell them apart.',
+                '점수나 순위는 없어요. "차이가 들렸나요"는 두 소리가 얼마나 다르게 느껴졌는지, "더 잘 들린 쪽"은 어느 쪽을 더 또렷하다고 골랐는지, "내가 선택한 것"은 구별할 때 무엇을 들었는지 직접 고른 것이에요. 자세한 내용은 "자세히 보기"에서 볼 수 있어요.',
+                'There are no scores or rankings. "Did you hear a difference?" is how different the two sounds felt. "The side you heard better" is which one you picked as clearer. "What I chose" is what you chose as what you listened for to tell them apart. Open "See details" to read more.',
               )}
             </p>
             {data.ref.n === 0 && (
@@ -134,22 +168,11 @@ export default function Report() {
             )}
           </section>
 
-          {data.sentences.filter((x) => x.kind !== 'log').length > 0 && (
-            <section className="stack" aria-labelledby="rep-agree">
-              <h2 id="rep-agree">{tx('함께 보면', 'Seen together')}</h2>
-              {data.sentences.filter((x) => x.kind !== 'log').map((s, i) => (
-                <p key={i} className="rep-sentence">
-                  <strong>{s.lead}</strong>
-                  {s.rest}
-                </p>
-              ))}
-            </section>
-          )}
         </>
       )}
 
       <section className="stack" aria-labelledby="rep-did">
-        <h2 id="rep-did">{tx('합주실에서 해 본 것', 'What you tried in the Ensemble Room')}</h2>
+        <h2 id="rep-did">{tx('합주실에서 한 것', 'What you did in the Ensemble Room')}</h2>
         {data.log.any ? (
           <>
             <ul className="rep-list">
@@ -265,24 +288,6 @@ export default function Report() {
           </div>
         </div>
       </section>
-
-      {data.hasResponses && (
-        <section className="card card-tone mint stack" aria-labelledby="rep-next" style={{ gap: 10 }}>
-          <h2 id="rep-next">{tx('다음에 해 볼 것', 'Try next')}</h2>
-          <p>{data.next.text}</p>
-          <div>
-            {data.next.kind === 'shaky' && data.next.cue ? (
-              <button type="button" className="btn btn-primary" onClick={() => goCue(data.next.cue!)}>
-                {tx('그 카드로 가서 다시 듣기', 'Go to that card and listen again')}
-              </button>
-            ) : (
-              <Link to={data.next.href ?? '/probe/set2'} className="btn btn-primary">
-                {data.next.kind === 'differ' ? tx('합주실로 가기', 'Go to the Ensemble Room') : tx('세트 2 시작하기', 'Start Set 2')}
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
 
       <section className="stack" aria-labelledby="rep-actions">
         <h2 id="rep-actions">{tx('이어서 하기', 'Keep going')}</h2>

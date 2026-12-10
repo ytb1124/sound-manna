@@ -4,6 +4,7 @@ import { getProbeClip, type ClipId } from '../../audio/probeAudio';
 import { useEngineState } from '../../audio/useEngine';
 import { Icon } from '../../components/ui/Icon';
 import { ko, tx } from '../../i18n';
+import { AVAILABLE_A_CUES } from '../../config/probes';
 import type { CueId, EmphId, ProbeItem } from '../../types';
 import './probe.css';
 
@@ -12,7 +13,7 @@ export type ProbeStage = 'intro' | 'practice' | 'items' | 'reflect' | 'done';
 /** 문항별 무작위값(새로고침해도 유지) */
 export interface ItemRand {
   origIsA: boolean; // 유형 A
-  sliderStart: number; // 유형 A
+  sliderStart?: number; // 옛 슬라이더 방식(지금은 쓰지 않음)
   flip: boolean; // 유형 B: true면 화면의 A가 pair[1]
 }
 
@@ -26,7 +27,7 @@ export interface ProbeSession {
 }
 
 export function makeRand(): ItemRand {
-  return { origIsA: Math.random() < 0.5, sliderStart: Math.round(10 + Math.random() * 80), flip: Math.random() < 0.5 };
+  return { origIsA: Math.random() < 0.5, flip: Math.random() < 0.5 };
 }
 
 const skey = (set: number) => `cihall.probeSession.set${set}`;
@@ -36,11 +37,35 @@ export function loadSession(set: 1 | 2): ProbeSession | null {
     const raw = sessionStorage.getItem(skey(set));
     if (!raw) return null;
     const s = JSON.parse(raw) as ProbeSession;
-    return s && s.set === set && Array.isArray(s.items) ? s : null;
+    if (!s || s.set !== set || !Array.isArray(s.items)) return null;
+    return dropUnavailable(s);
   } catch {
     return null;
   }
 }
+/**
+ * 지금 만들 수 없는 A 단서(높낮이·리듬)의 문항을 뺀다. 문항 구성이 바뀌기 전에 저장된 진행 중 세션이
+ * 없는 소리를 불러오다 멈추지 않게 한다. 지나온 문항 수만큼 index를 줄인다.
+ */
+export function dropUnavailable(s: ProbeSession): ProbeSession | null {
+  const keep = (it: ProbeItem) => it.kind !== 'A' || it.cue === 'ref' || AVAILABLE_A_CUES.includes(it.cue);
+  if (s.items.every(keep)) return s;
+  const items = s.items.filter(keep);
+  if (!items.length) return null;
+  const removedBefore = s.items.slice(0, s.index).filter((it) => !keep(it)).length;
+  const rand: ProbeSession['rand'] = {};
+  items.forEach((it) => {
+    if (s.rand?.[it.id]) rand[it.id] = s.rand[it.id];
+  });
+  let index = Math.max(0, s.index - removedBefore);
+  let stage = s.stage;
+  if (stage === 'items' && index >= items.length) {
+    stage = 'reflect';
+    index = Math.max(0, items.length - 1);
+  }
+  return { ...s, items, rand, index, stage };
+}
+
 export function saveSession(s: ProbeSession) {
   try {
     sessionStorage.setItem(skey(s.set), JSON.stringify(s));

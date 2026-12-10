@@ -4,7 +4,7 @@ import { Icon } from '../../components/ui/Icon';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { getProbeClip, type ClipId } from '../../audio/probeAudio';
 import { ko, tx } from '../../i18n';
-import { FEEL_WORD, type CueSummary } from '../../store/reportRules';
+import { FEEL_WORD, summarizeCueLine, type CueSummary } from '../../store/reportRules';
 
 /** 한 단서의 원본 vs 편집본 A/B 다시 듣기. 세트를 끝내기 전에는 어느 쪽이 바뀐 소리인지 알려 주지 않는다 */
 function Replay({ cue, revealed }: { cue: CueSummary; revealed: boolean }) {
@@ -38,6 +38,8 @@ function Replay({ cue, revealed }: { cue: CueSummary; revealed: boolean }) {
     try {
       const buf = await getProbeClip(engine.ctx, p.clip);
       engine.playClip(buf, id);
+    } catch {
+      /* 소리를 만들지 못하면 조용히 넘어간다(눌러도 아무 일이 없을 뿐) */
     } finally {
       setBusy(null);
     }
@@ -73,11 +75,18 @@ export function CueCard({
   openRequest: { id: string; n: number } | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState(false);
   useEffect(() => {
-    if (openRequest && openRequest.id === cue.id) setOpen(true);
+    if (openRequest && openRequest.id === cue.id) {
+      setOpen(true);
+      setDetail(true);
+    }
   }, [openRequest, cue.id]);
   const { feel, pick, say } = cue;
   const headingId = `rep-cue-${cue.id}`;
+  const line = summarizeCueLine(cue);
+  const showFeel = cue.aAvailable ? feel.level !== null : true;
+  const showSay = say.chipCount > 0 || say.notes.length > 0;
   return (
     <section className="card card-soft stack" aria-labelledby={headingId} id={headingId + '-card'} tabIndex={-1}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -89,59 +98,66 @@ export function CueCard({
       </div>
       {cue.instrument && <p className="small muted">{tx('관련 악기', 'Related instrument')}: {cue.instrument}</p>}
 
-      <div className="rep-cols">
-        <div className="rep-col">
-          <h4>{tx('느낀 것', 'What you felt')}</h4>
-          {feel.level ? (
-            <>
-              <p className="rep-word">{FEEL_WORD[feel.level]}</p>
-              <p className="small muted">{tx(ko`${feel.n}번 표시했어요`, feel.n === 1 ? 'You rated it 1 time' : `You rated it ${feel.n} times`)}</p>
-              {refCaution && <p className="small">{tx('차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요.', 'You tend to feel a difference even when there is none. Read these values with care.')}</p>}
-            </>
-          ) : (
-            <p className="muted">{tx('아직 표시한 적이 없어요', "You haven't rated this yet")}</p>
-          )}
-        </div>
-        <div className="rep-col">
-          <h4>{tx('고른 것', 'What you picked')}</h4>
-          {pick.appeared ? (
-            <>
-              <p className="rep-word">{tx(ko`${pick.appeared}번 중 ${pick.chosen}번`, `${pick.chosen} of ${pick.appeared} times`)}</p>
-              <p className="small">{tx('"더 또렷해요"로 골랐어요', 'you picked it as clearer')}</p>
-              {pick.chosen > 0 && (
-                <p className="small">
-                  {pick.sure > 0 && <span className="rep-strong">{tx(ko`확실해요 ${pick.sure}번`, `Sure: ${pick.sure}`)} </span>}
-                  {pick.some > 0 && <span>{tx(ko`조금 ${pick.some}번`, `Somewhat: ${pick.some}`)} </span>}
-                  {pick.unsure > 0 && <span className="rep-faint">{tx(ko`잘 모르겠어요 ${pick.unsure}번`, `Not sure: ${pick.unsure}`)}</span>}
-                </p>
-              )}
-              {pick.differentGood > 0 && <p className="small">{tx('더 또렷한 쪽과 더 좋은 쪽이 달랐어요', 'The clearer one and the one you liked better were different')}</p>}
-            </>
-          ) : (
-            <p className="muted">{tx('이 단서는 아직 고르지 않았어요', "You haven't picked this cue yet")}</p>
-          )}
-        </div>
-        <div className="rep-col">
-          <h4>{tx('말한 것', 'What you said')}</h4>
-          {say.chipCount > 0 ? (
-            <p className="rep-word">{tx(ko`${say.chipCount}번 골랐어요`, say.chipCount === 1 ? 'Picked 1 time' : `Picked ${say.chipCount} times`)}</p>
-          ) : (
-            <p className="muted">{tx('아직 고른 적이 없어요', "You haven't picked it yet")}</p>
-          )}
-          {say.notes.slice(0, 2).map((n, i) => (
-            <p key={i} className="rep-quote small">"{n}"</p>
-          ))}
-        </div>
-      </div>
+      {line ? <p className="rep-word">{line}</p> : <p className="muted">{tx('세트 1을 마치면 채워져요', 'This fills in after you finish Set 1')}</p>}
 
-      <div className="stack" style={{ gap: 8 }}>
-        <div>
-          <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <Icon name="headphones" size={20} /> {tx('다시 들어 보기', 'Listen again')}
-          </button>
+      {line && (
+        <details className="rep-details" open={detail} onToggle={(e) => setDetail(e.currentTarget.open)}>
+          <summary>{tx('자세히 보기', 'See details')}</summary>
+          <div className="rep-cols" style={{ marginTop: 8 }}>
+            {showFeel && (
+              <div className="rep-col">
+                <h4>{tx('차이가 들렸나요', 'Did you hear a difference?')}</h4>
+                {!cue.aAvailable ? (
+                  <p className="muted">{tx('이 질문은 지금 준비 중이에요', 'This question is being prepared')}</p>
+                ) : (
+                  feel.level && (
+                    <>
+                      <p className="rep-word">{FEEL_WORD[feel.level]}</p>
+                      <p className="small muted">{tx(ko`${feel.n}번 표시했어요`, feel.n === 1 ? 'You rated it 1 time' : `You rated it ${feel.n} times`)}</p>
+                      {refCaution && <p className="small">{tx('차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요.', 'You tend to feel a difference even when there is none. Read these values with care.')}</p>}
+                    </>
+                  )
+                )}
+              </div>
+            )}
+            {pick.appeared > 0 && (
+              <div className="rep-col">
+                <h4>{tx('더 잘 들린 쪽', 'The side you heard better')}</h4>
+                <p className="rep-word">{tx(ko`${pick.appeared}번 중 ${pick.chosen}번`, `${pick.chosen} of ${pick.appeared} times`)}</p>
+                <p className="small">{tx('"더 또렷해요"로 골랐어요', 'you picked it as clearer')}</p>
+                {pick.chosen > 0 && (
+                  <p className="small">
+                    {pick.sure > 0 && <span className="rep-strong">{tx(ko`확실해요 ${pick.sure}번`, `Sure: ${pick.sure}`)} </span>}
+                    {pick.some > 0 && <span>{tx(ko`조금 ${pick.some}번`, `Somewhat: ${pick.some}`)} </span>}
+                    {pick.unsure > 0 && <span className="rep-faint">{tx(ko`잘 모르겠어요 ${pick.unsure}번`, `Not sure: ${pick.unsure}`)}</span>}
+                  </p>
+                )}
+                {pick.differentGood > 0 && <p className="small">{tx('더 또렷한 쪽과 더 좋은 쪽이 달랐어요', 'The clearer one and the one you liked better were different')}</p>}
+              </div>
+            )}
+            {showSay && (
+              <div className="rep-col">
+                <h4>{tx('내가 선택한 것', 'What I chose')}</h4>
+                {say.chipCount > 0 && <p className="rep-word">{tx(ko`${say.chipCount}번 골랐어요`, say.chipCount === 1 ? 'Picked 1 time' : `Picked ${say.chipCount} times`)}</p>}
+                {say.notes.slice(0, 2).map((n, i) => (
+                  <p key={i} className="rep-quote small">"{n}"</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
+      {cue.aAvailable && (
+        <div className="stack" style={{ gap: 8 }}>
+          <div>
+            <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              <Icon name="headphones" size={20} /> {tx('다시 들어 보기', 'Listen again')}
+            </button>
+          </div>
+          {open && <Replay cue={cue} revealed={revealed} />}
         </div>
-        {open && <Replay cue={cue} revealed={revealed} />}
-      </div>
+      )}
     </section>
   );
 }

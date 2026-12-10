@@ -31,12 +31,12 @@ export default function About() {
         <p>
           {en ? (
             <>
-              The goal is not to make you hear like a hearing person. <strong>It is to help you notice for yourself which sound cues really help you
+              The goal is not to make you hear like a hearing person. <strong>It is to help you notice for yourself which sound points really help you
               when you listen to music, and to enjoy music more actively.</strong> There are no right answers and no scores.
             </>
           ) : (
             <>
-              목표는 청인처럼 듣게 만드는 것이 아니에요. <strong>음악을 들을 때 나에게 실제로 도움이 되는 소리 단서가 무엇인지 스스로 알아차리고,
+              목표는 청인처럼 듣게 만드는 것이 아니에요. <strong>음악을 들을 때 나에게 실제로 도움이 되는 소리 포인트가 무엇인지 스스로 알아차리고,
               음악을 더 적극적으로 즐기도록 돕는 것</strong>이에요. 정답과 점수는 없어요.
             </>
           )}
@@ -49,7 +49,7 @@ export default function About() {
           <li><strong>{tx('소리 맞추기', 'Sound setup')}</strong>: {tx('내 귀에 편한 소리를 골라요. 3–5분 걸리고, 시험이 아니에요. 언제든 바꿀 수 있어요.', 'Pick the sound that feels comfortable to you. It takes 3–5 minutes and it is not a test. You can change it at any time.')}</li>
           <li><strong>{tx('만나 합주실', 'Manna Ensemble Room')}</strong>: {tx('악기 그림을 눌러 한 악기만 듣거나, 그림을 보며 듣거나, 다시 들어요.', 'Tap an instrument to hear it alone, listen while watching the pictures, or listen again.')}</li>
           <li><strong>{tx('잠깐 질문', 'Quick questions')}</strong>: {tx('"얼마나 달라요?", "어느 쪽이 더 또렷해요?" 같은 정답 없는 질문이에요.', 'Questions with no right answer, like "How different are they?" or "Which one is clearer?"')}</li>
-          <li><strong>{tx('나의 청취 단서', 'My Listening Cues')}</strong>: {tx('내가 느낀 것, 고른 것, 말한 것, 합주실에서 해 본 것을 나란히 보여 줘요.', 'Shows what you felt, what you picked, what you said, and what you tried in the room, side by side.')}</li>
+          <li><strong>{tx('나의 청취 포인트', 'My Listening Points')}</strong>: {tx('차이가 들렸는지, 더 잘 들린 쪽, 내가 선택한 것, 합주실에서 한 것을 나란히 보여 줘요.', 'Shows whether you heard a difference, which side you heard better, what you said you heard, and what you did in the room, side by side.')}</li>
         </ol>
         <p>
           <Link to="/calibrate" className="btn">{tx('소리 맞추기 시작', 'Start sound setup')}</Link>
@@ -60,7 +60,7 @@ export default function About() {
         <h2 id="ab-not" className="about-h">{tx('하지 않는 것', 'What we do not claim')}</h2>
         <ul className="about-list">
           <li>{tx('듣기 능력이 좋아진다고 말하지 않아요. 몇 주 동안 몇 명만으로는 알 수 없어요.', 'We do not say your hearing will improve. A few weeks with a few people cannot show that.')}</li>
-          <li>{tx('"나의 청취 단서"가 내 단서를 정확히 잰다고 말하지 않아요. 이번에 들은 결과의 경향일 뿐이에요.', 'We do not say "My Listening Cues" measures your cues exactly. It only shows a tendency from this listening session.')}</li>
+          <li>{tx('"나의 청취 포인트"가 내 포인트를 정확히 잰다고 말하지 않아요. 이번에 들은 결과의 경향일 뿐이에요.', 'We do not say "My Listening Points" measures your listening points exactly. It only shows a tendency from this listening session.')}</li>
           <li>{tx('그림이 듣기를 돕는다고 말하지 않아요. 시험 운영에서 그림을 켜고 꺼 보며 알아볼 부분이에요.', 'We do not say the pictures help you hear. We will look into this in the pilot by turning the pictures on and off.')}</li>
           <li>{tx('기본 설정이 정답이라고 말하지 않아요. 시작점일 뿐이고, 언제든 원래 소리로 돌아갈 수 있어요.', 'We do not say the default settings are right. They are only a starting point, and you can go back to the original sound at any time.')}</li>
           <li>{tx('점수, 등급, "정상"과의 비교, "틀렸어요"라는 말을 쓰지 않아요.', 'We do not use scores, grades, comparisons with "normal," or words like "wrong."')}</li>
@@ -83,7 +83,7 @@ export default function About() {
           <li>{en ? <>Song 2: “{SONGS.nemo.title}”</> : <>곡 2: 「{SONGS.nemo.title}」</>}</li>
           <li>{en ? <>Song 3: “{SONGS.morning.title}”</> : <>곡 3: 「{SONGS.morning.title}」</>}</li>
           <li>{tx('곡 2와 3도 실제 녹음이에요. 곡마다 악기 구성이 달라요(보컬, 드럼, 기타, 키보드 등). 곡은 열 때 하나씩 내려받아요.', 'Songs 2 and 3 are real recordings too. Each song has its own set of instruments (vocals, drums, guitar, keyboard and more). A song is downloaded only when you open it.')}</li>
-          <li>{tx('잠깐 질문의 비교 소리는 아직 임시 소리(핑크노이즈)로 만들었어요.', 'The comparison sounds in the Quick questions are still made with temporary pink noise.')}</li>
+          <li>{tx('잠깐 질문의 비교 소리는 곡 1의 실제 녹음으로 만들었어요. 높낮이·리듬 질문은 트럼펫을 따로 녹음할 수 있을 때까지 잠시 멈춰 두었어요.', 'The comparison sounds in the Quick questions are made from the real recording of song 1. The pitch and rhythm questions are paused until a separate trumpet recording is available.')}</li>
         </ul>
       </section>
 
@@ -93,7 +93,7 @@ export default function About() {
         <ul className="about-list">
           <li>{tx('인공와우 사용자가 좋아하는 소리는 사람마다 크게 달라서, 소리를 직접 맞추게 해요 [1][3][4][6].', 'The sounds CI users like differ a lot from person to person, so you set up the sound yourself [1][3][4][6].')}</li>
           <li>{tx('악기가 적고 서로 겹치지 않을수록 듣기 쉽다는 보고가 있어서 4인조로 작게 꾸렸어요 [68][63].', 'Studies report that music is easier to follow with fewer instruments that do not overlap, so we kept the band small, with four players [68][63].')}</li>
-          <li>{tx('정답 없는 질문(차이 표시하기, 둘 중 고르기)으로도 여러 사람의 단서 경향은 엿볼 수 있어요 [29][31]. 이 앱처럼 짧게 줄인 방식도 믿을 만한지는 아직 확인되지 않았어요.', 'Questions with no right answer (rating a difference, picking one of two) can still show cue tendencies across many people [29][31]. It is not yet confirmed whether a short version like this app is reliable.')}</li>
+          <li>{tx('정답 없는 질문(차이 표시하기, 둘 중 고르기)으로도 여러 사람의 포인트 경향은 엿볼 수 있어요 [29][31]. 이 앱처럼 짧게 줄인 방식도 믿을 만한지는 아직 확인되지 않았어요.', 'Questions with no right answer (rating a difference, picking one of two) can still show tendencies in listening points across many people [29][31]. It is not yet confirmed whether a short version like this app is reliable.')}</li>
           <li>{tx('그림을 함께 보면 더 즐겁게 참여한다는 근거는 있지만, 듣기가 좋아진다는 근거는 없고 반대 결과도 있어요 [83][85].', 'There is evidence that pictures make taking part more enjoyable, but no evidence that they improve hearing, and some results show the opposite [83][85].')}</li>
           <li>{tx('설정 값 대부분은 설계하면서 정한 값이에요. 시험 운영에서 확인할 예정이에요.', 'Most setting values were chosen during design. We plan to check them in the pilot.')}</li>
         </ul>

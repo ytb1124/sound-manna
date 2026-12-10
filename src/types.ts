@@ -143,8 +143,12 @@ export interface ProbeResponseA {
   isRepeat: boolean;
   /** 원본이 A 쪽이었는지 */
   origIsA: boolean;
-  sliderStart: number;
-  rating: number | null; // 0–100, null = 넘어가기
+  /** 옛 슬라이더 방식의 시작 위치. 5단계 방식(scale '5pt')에서는 null */
+  sliderStart: number | null;
+  /** 0–100, null = 넘어가기. 5단계 방식이면 0/25/50/75/100 */
+  rating: number | null;
+  /** '5pt' = 5단계 버튼(0/25/50/75/100). 없으면 옛 0–100 슬라이더 기록 */
+  scale?: '5pt';
   chips: ChipId[];
   otherText: string;
   note: string;

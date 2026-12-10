@@ -40,7 +40,7 @@ export function ReflectionRevise({ reflection }: { reflection: Reflection }) {
       ) : (
         <p className="rep-quote">{original ? `"${original}"` : tx('적은 설명이 없어요.', "You didn't write anything.")}</p>
       )}
-      {revised && <p className="small muted">{tx('바뀐 단서 낱말은 굵게 표시했어요. 어느 쪽이 맞다는 뜻은 아니에요.', "Cue words that changed are in bold. This doesn't mean either one is right.")}</p>}
+      {revised && <p className="small muted">{tx('바뀐 포인트 낱말은 굵게 표시했어요. 어느 쪽이 맞다는 뜻은 아니에요.', "Point words that changed are in bold. This doesn't mean either one is right.")}</p>}
 
       {mode === 'idle' && !revised && (
         <>

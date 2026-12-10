@@ -3,7 +3,7 @@
 // 아래 기준값은 모두 설계값(추론)이며 근거가 없다.
 
 import { emphClip, PROBE_MANIFEST, type ClipId } from '../audio/probeAudio';
-import { REFLECTION_CHIPS, REPORT_CUES, type ReportCue } from '../config/probes';
+import { AVAILABLE_A_CUES, REFLECTION_CHIPS, REPORT_CUES, type ReportCue } from '../config/probes';
 import type { ProbeState } from './probe';
 import { summarizeLog } from './log';
 import type {
@@ -53,12 +53,12 @@ function liveList(items: (() => string)[]): string[] {
 /** 화면에 그대로 보여 줄 규칙 문장 */
 export const RULE_TEXT: string[] = liveList([
   () => tx(
-    ko`느낀 차이: 원본끼리 비교한 기준 쌍에 표시한 값의 평균이 "기준값"이에요. 단서값 = 그 단서를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 단서값이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
-    `Felt difference: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Cue value = the average of your ratings for the sound with that cue changed − the baseline (0 if below 0). A cue value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
+    ko`차이가 들렸나요: 원본끼리 비교한 기준 쌍에 표시한 값의 평균이 "기준값"이에요. 포인트값 = 그 포인트를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 포인트값이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
+    `Heard a difference: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
   ),
   () => tx(
-    ko`흔들림: 같은 단서에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 단서는 "한 번만 들었어요"라고 적어요.`,
-    `Varies: if your two ratings for the same cue differ by ${RULES.shaky} or more, we write "Still varies". If you heard a cue only once, we write "Heard only once".`,
+    ko`흔들림: 같은 포인트에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 포인트는 "한 번만 들었어요"라고 적어요.`,
+    `Varies: if your two ratings for the same point differ by ${RULES.shaky} or more, we write "Still varies". If you heard a point only once, we write "Heard only once".`,
   ),
   () => tx(
     ko`주의문: 기준값이 ${RULES.refCaution} 이상이면 "차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요."를 보여 줘요.`,
@@ -69,44 +69,44 @@ export const RULE_TEXT: string[] = liveList([
     `Hearing it again: when you heard the same two sounds again, if your two ratings differ by less than ${RULES.consistSame}, we write "about the same"; ${RULES.consistSame}–${RULES.consistDiff - 1}, "a little different"; ${RULES.consistDiff} or more, "quite different". This says nothing about good or bad.`,
   ),
   () => tx(
-    '고른 것: 단서마다 그 단서를 강조한 소리를 "더 또렷해요"로 고른 횟수를, 그 단서가 나온 쌍의 수와 함께 보여 줘요. 확신도는 확실해요(진하게)·조금·잘 모르겠어요(연하게)로 따로 적어요. "더 좋은 쪽"이 "더 또렷한 쪽"과 다르면 "더 또렷한 쪽과 더 좋은 쪽이 달랐어요"라고 따로 적어요.',
-    'What you picked: for each cue, how many times you picked the sound that brings out that cue as "clearer", shown with the number of pairs that had that cue. How sure you were is shown separately: Sure (darker), Somewhat, Not sure (lighter). If the "better" side was not the "clearer" side, we note "The clearer side and the better side were different".',
+    '더 잘 들린 쪽: 포인트마다 그 포인트를 강조한 소리를 "더 또렷해요"로 고른 횟수를, 그 포인트가 나온 쌍의 수와 함께 보여 줘요. 확신도는 확실해요(진하게)·조금·잘 모르겠어요(연하게)로 따로 적어요. "더 좋은 쪽"이 "더 또렷한 쪽"과 다르면 "더 또렷한 쪽과 더 좋은 쪽이 달랐어요"라고 따로 적어요.',
+    'The side you heard better: for each point, how many times you picked the sound that brings out that point as "clearer", shown with the number of pairs that had that point. How sure you were is shown separately: Sure (darker), Somewhat, Not sure (lighter). If the "better" side was not the "clearer" side, we note "The clearer side and the better side were different".',
   ),
   () => tx(
-    '말한 것: 질문마다 고른 칩과 마지막 질문에서 고른 칩을 단서별로 합쳐 센 횟수예요. 한 줄로 적은 내용은 그대로 옮겨요.',
-    'What you said: the chips you picked in each question and in the last question, counted together for each cue. Anything you wrote is shown as you wrote it.',
+    '내가 선택한 것: 질문마다 고른 칩과 마지막 질문에서 고른 칩을 포인트별로 합쳐 센 횟수예요. 한 줄로 적은 내용은 그대로 옮겨요.',
+    'What I chose: the chips you picked in each question and in the last question, counted together for each point. Anything you wrote is shown as you wrote it.',
   ),
   () => tx(
-    '해 본 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 단서로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
-    'What you tried: from your Ensemble Room record, we only name instruments. We do not turn the record into cues (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
+    '합주실에서 한 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 포인트로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
+    'What you did in the Ensemble Room: from your Ensemble Room record, we only name instruments. We do not turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
   ),
   () => tx(
-    ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 단서를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 단서가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
-    `Agree/differ sentences: ① felt a big difference ② picked ${RULES.pickMin} or more times ③ chips ${RULES.chipMany} or more times. If 2 or more of these point to the same cue, we say it "pointed the same way". If you felt a big difference but never picked it in chips or choices, we call it "an interesting difference". If you picked the chip often but barely felt a difference, we say "another cue may have mixed in". At most ${RULES.maxSentences} sentences.`,
+    ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 포인트를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 포인트가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
+    `Agree/differ sentences: ① felt a big difference ② picked ${RULES.pickMin} or more times ③ chips ${RULES.chipMany} or more times. If 2 or more of these point to the same point, we say it "pointed the same way". If you felt a big difference but never picked it in chips or choices, we call it "an interesting difference". If you picked the chip often but barely felt a difference, we say "another point may have mixed in". At most ${RULES.maxSentences} sentences.`,
   ),
   () => tx(
-    '다음에 해 볼 것: "아직 흔들려요" 단서가 있으면 그 질문 다시 듣기, 없으면 엇갈린 단서의 안내 카드, 둘 다 없으면 세트 2 해 보기 순으로 하나만 골라요.',
-    'Try next: we pick just one, in this order: listen again to a question that "Still varies"; if none, open the guide card for a cue that differed; if neither, try Set 2.',
+    '다음에 해 볼 것: "아직 흔들려요" 포인트가 있으면 그 질문 다시 듣기, 없으면 엇갈린 포인트의 안내 카드, 둘 다 없으면 세트 2 해 보기 순으로 하나만 골라요.',
+    'Try next: we pick just one, in this order: listen again to a question that "Still varies"; if none, open the guide card for a point that differed; if neither, try Set 2.',
   ),
 ]);
 
 /** 6.5절 한계 요약 */
 export const LIMIT_TEXT: string[] = liveList([
   () => tx(
-    '연구에서는 단서를 가늠하려고 수백 쌍을 들었어요. 여기서는 단서당 두세 번만 들었어요. 이 정도로 개인의 단서를 믿을 만하게 알 수 있는지는 확인된 적이 없어요.',
-    'In research, people listened to hundreds of pairs to estimate their cues. Here you listened only two or three times per cue. No one has checked whether this is enough to know a person\'s cues reliably.',
+    '연구에서는 포인트를 가늠하려고 수백 쌍을 들었어요. 여기서는 포인트당 두세 번만 들었어요. 이 정도로 개인의 포인트를 믿을 만하게 알 수 있는지는 확인된 적이 없어요.',
+    'In research, people listened to hundreds of pairs to estimate their points. Here you listened only two or three times per point. No one has checked whether this is enough to know a person\'s points reliably.',
   ),
   () => tx(
-    '내가 말한 것과 실제로 쓴 단서가 얼마나 일치하는지도 인공와우 음악에서는 연구된 적이 없어요.',
-    'How well what you say matches the cues you actually use has not been studied for music with cochlear implants (CI).',
+    '내가 말한 것과 실제로 쓴 포인트가 얼마나 일치하는지도 인공와우 음악에서는 연구된 적이 없어요.',
+    'How well what you say matches the points you actually use has not been studied for music with cochlear implants (CI).',
   ),
   () => tx(
-    '"같은 소리를 다시 들었을 때"는 표시가 얼마나 비슷했는지 보여 줄 뿐이에요. 단서 결과가 믿을 만하다는 보증은 아니에요.',
-    '"Hearing the same sound again" only shows how similar your ratings were. It does not prove that the cue results are reliable.',
+    '"같은 소리를 다시 들었을 때"는 표시가 얼마나 비슷했는지 보여 줄 뿐이에요. 포인트 결과가 믿을 만하다는 보증은 아니에요.',
+    '"Hearing the same sound again" only shows how similar your ratings were. It does not prove that the point results are reliable.',
   ),
   () => tx(
-    '바꾼 소리의 처리 강도에 따라 결과가 달라져요. 너무 약하게 바꾼 단서는 "거의 못 느낌"으로 나올 수 있고, 그건 내 귀 때문이 아닐 수 있어요. 무엇을 얼마나 바꿨는지는 아래 표와 내보내기 파일에 적어 두었어요.',
-    'Results depend on how strongly each sound was changed. A cue changed too little may show as "Barely felt a difference", and that may not be because of your hearing. What we changed and by how much is written in the table below and in the export file.',
+    '바꾼 소리의 처리 강도에 따라 결과가 달라져요. 너무 약하게 바꾼 포인트는 "거의 못 느낌"으로 나올 수 있고, 그건 내 귀 때문이 아닐 수 있어요. 무엇을 얼마나 바꿨는지는 아래 표와 내보내기 파일에 적어 두었어요.',
+    'Results depend on how strongly each sound was changed. A point changed too little may show as "Barely felt a difference", and that may not be because of your hearing. What we changed and by how much is written in the table below and in the export file.',
   ),
 ]);
 
@@ -154,6 +154,8 @@ export interface CueSummary {
   /** 일치 판단에 쓰는 세 소스 */
   sources: { feelBig: boolean; picked: boolean; chips: boolean };
   hasData: boolean;
+  /** 이 포인트의 A(차이 평정) 질문을 지금 낼 수 있는지. 높낮이·리듬은 편집본이 없어 아직 없다 */
+  aAvailable: boolean;
 }
 
 export interface ConsistencyItem {
@@ -201,6 +203,39 @@ const isA = (r: ProbeResponse): r is ProbeResponseA => r.kind === 'A';
 const isB = (r: ProbeResponse): r is ProbeResponseB => r.kind === 'B';
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
 const rated = (r: ProbeResponseA): r is ProbeResponseA & { rating: number } => r.rating !== null;
+
+/**
+ * 한 포인트의 세 소스(차이 평정·B 선택·칩)를 쉬운 말 한 줄로 합친다. 자료가 하나도 없으면 null.
+ * 예: "밝기: 차이는 조금 들렸고, 더 또렷하다고 고르기도 했어요."
+ */
+export function summarizeCueLine(c: CueSummary): string | null {
+  if (!c.hasData) return null;
+  const en = getLang() === 'en';
+  const parts: { mid: string; end: string }[] = [];
+  const add = (mid: string, end: string) => parts.push({ mid, end });
+  if (c.feel.level) {
+    if (en) {
+      const w = c.feel.level === 'big' ? 'a big' : c.feel.level === 'some' ? 'a small' : 'almost no';
+      add(`you heard ${w} difference`, `you heard ${w} difference`);
+    } else if (c.feel.level === 'big') add('차이는 크게 들렸고', '차이는 크게 들렸어요');
+    else if (c.feel.level === 'some') add('차이는 조금 들렸고', '차이는 조금 들렸어요');
+    else add('차이는 거의 못 느꼈고', '차이는 거의 못 느꼈어요');
+  }
+  if (c.pick.appeared > 0) {
+    if (c.pick.chosen > 0) {
+      if (en) add('you also picked it as clearer', 'you also picked it as clearer');
+      else add('더 또렷하다고 고르기도 했고', '더 또렷하다고 고르기도 했어요');
+    } else if (en) add("you didn't pick it as clearer", "you didn't pick it as clearer");
+    else add('더 또렷하다고 고르지는 않았고', '더 또렷하다고 고르지는 않았어요');
+  }
+  if (c.say.chipCount > 0) {
+    if (en) add('you chose it as what you listened for', 'you chose it as what you listened for');
+    else add('구별에 쓴 것으로 선택하기도 했고', '구별에 쓴 것으로 선택하기도 했어요');
+  }
+  if (!parts.length) return null;
+  if (en) return `${c.shortName}: ${parts.map((p) => p.mid).join(', and ')}.`;
+  return `${c.shortName}: ${parts.map((p, i) => (i === parts.length - 1 ? p.end : p.mid)).join(', ')}.`;
+}
 
 // ───────── 본체 ─────────
 export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
@@ -261,6 +296,7 @@ export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
         chips: chipCount >= RULES.chipMany,
       },
       hasData: ratings.length > 0 || bs.length > 0 || chipCount > 0,
+      aAvailable: AVAILABLE_A_CUES.includes(c.aCue),
     };
   });
 
@@ -388,8 +424,8 @@ function buildSentences(cues: CueSummary[], log: LogFacts): ReportSentence[] {
         cue: c.id,
         lead: c.shortName,
         rest: en
-          ? ' pointed the same way in several parts. This time it seems to be a cue that stood out for you.'
-          : `${josa(c.shortName, '은', '는').slice(c.shortName.length)} 여러 방법에서 같은 방향으로 나왔어요. 이번에는 나에게 두드러진 단서였던 것 같아요.`,
+          ? ' pointed the same way in several parts. This time it seems to be a point you picked up well.'
+          : `${josa(c.shortName, '은', '는').slice(c.shortName.length)} 여러 방법에서 같은 방향으로 나왔어요. 이번에 잘 잡힌 포인트였던 것 같아요.`,
       });
     } else if (c.sources.feelBig && c.say.chipCount === 0 && c.pick.chosen === 0) {
       differBig.push({
@@ -397,8 +433,8 @@ function buildSentences(cues: CueSummary[], log: LogFacts): ReportSentence[] {
         cue: c.id,
         lead: c.shortName,
         rest: tx(
-          ' 변화는 크게 느꼈는데, 구별할 때 쓴 단서로는 고르지 않았어요. 흥미로운 차이예요. 다시 들어 볼까요?',
-          " — you felt a big change, but you didn't pick it as a cue you used to tell the sounds apart. That's an interesting difference. Want to listen again?",
+          ' 변화는 크게 느꼈는데, 구별할 때 쓴 포인트로는 고르지 않았어요. 흥미로운 차이예요. 다시 들어 볼까요?',
+          " — you felt a big change, but you didn't pick it as a point you used to tell the sounds apart. That's an interesting difference. Want to listen again?",
         ),
       });
     }
@@ -408,8 +444,8 @@ function buildSentences(cues: CueSummary[], log: LogFacts): ReportSentence[] {
         cue: c.id,
         lead: c.shortName,
         rest: en
-          ? ` — you picked it often, but the sound with only ${low} changed felt almost the same as the original. Maybe another cue felt like ${low} to you.`
-          : `${josa(c.shortName, '을', '를').slice(c.shortName.length)} 자주 골랐지만, ${c.shortName}만 바꾼 소리는 원본과 거의 같다고 느꼈어요. 다른 단서가 ${c.shortName}처럼 느껴졌을 수도 있어요.`,
+          ? ` — you picked it often, but the sound with only ${low} changed felt almost the same as the original. Maybe another point felt like ${low} to you.`
+          : `${josa(c.shortName, '을', '를').slice(c.shortName.length)} 자주 골랐지만, ${c.shortName}만 바꾼 소리는 원본과 거의 같다고 느꼈어요. 다른 포인트가 ${c.shortName}처럼 느껴졌을 수도 있어요.`,
       });
     }
   }

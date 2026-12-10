@@ -44,7 +44,7 @@ function TopBar() {
       {!minimal && (
         <nav aria-label={tx('주 메뉴', 'Main menu')}>
           <NavLink to="/room/hbd">{tx('만나 합주실', 'Manna Ensemble Room')}</NavLink>
-          <NavLink to="/report">{tx('나의 청취 단서', 'My Listening Cues')}</NavLink>
+          <NavLink to="/report">{tx('나의 청취 포인트', 'My Listening Points')}</NavLink>
           <NavLink to="/settings">{tx('설정', 'Settings')}</NavLink>
         </nav>
       )}

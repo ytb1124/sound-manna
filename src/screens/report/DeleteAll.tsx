@@ -28,8 +28,8 @@ export function DeleteAll() {
       <p>
         {step === 1
           ? tx(
-              '소리 맞추기 설정, 합주실 기록, 잠깐 질문의 답, 나의 청취 단서가 이 기기에서 지워져요.',
-              'Your Sound setup settings, Ensemble Room records, Quick questions answers, and My Listening Cues will be deleted from this device.',
+              '소리 맞추기 설정, 합주실 기록, 잠깐 질문의 답, 나의 청취 포인트가 이 기기에서 지워져요.',
+              'Your Sound setup settings, Ensemble Room records, Quick questions answers, and My Listening Points will be deleted from this device.',
             )
           : tx(
               '지우면 되돌릴 수 없어요. 필요하면 먼저 [내보내기]로 파일을 받아 두세요.',

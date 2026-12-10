@@ -80,24 +80,29 @@ export default function Probe() {
         <div className="stack-lg">
           <h1 style={{ margin: 0, fontSize: 24 }}>{tx(ko`세트 ${set}까지 마쳤어요`, `You finished Set ${set}`)}</h1>
           <p className="lead" style={{ margin: 0 }}>
-            {tx('수고하셨어요. 어떤 소리를 바꿨는지는 [나의 청취 단서]에서 알려 드려요.', 'Thank you. You can see which sounds we changed in [My Listening Cues].')}
+            {tx('수고하셨어요. 어떤 소리를 바꿨는지는 [나의 청취 포인트]에서 알려 드려요.', 'Thank you. You can see which sounds we changed in [My Listening Points].')}
           </p>
           <div className="stack">
-            <Link to="/report" className="btn btn-lg btn-primary">{tx('나의 청취 단서 보기', 'See My Listening Cues')}</Link>
-            {set === 1 && (
-              <button
-                type="button"
-                className="btn btn-lg"
-                onClick={() => {
-                  clearSession(2);
-                  nav('/probe/set2');
-                }}
-              >
-                {tx('이어서 한 번 더 (세트 2)', 'One more round (Set 2)')}
-              </button>
-            )}
+            <Link to="/report" className="btn btn-lg btn-primary">{tx('나의 청취 포인트 보기', 'See My Listening Points')}</Link>
             <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'To the Ensemble Room')}</Link>
           </div>
+          {set === 1 && (
+            <div className="stack" style={{ gap: 8 }}>
+              <p className="small" style={{ margin: 0 }}>{tx('세트 2는 지금 꼭 하지 않아도 돼요.', "You don't have to do Set 2 right now.")}</p>
+              <div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    clearSession(2);
+                    nav('/probe/set2');
+                  }}
+                >
+                  {tx('나중에 또는 다른 날 해 보기 (세트 2)', 'Try later or another day (Set 2)')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     );
@@ -106,7 +111,7 @@ export default function Probe() {
   if (intro) {
     return (
       <>
-        <ProbeIntro onDone={afterIntro} />
+        <ProbeIntro total={total} onDone={afterIntro} />
       </>
     );
   }

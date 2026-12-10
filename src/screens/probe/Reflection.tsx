@@ -14,11 +14,11 @@ export default function Reflection({ onSubmit }: { onSubmit: (chips: ChipId[], t
       <h1 style={{ margin: 0, fontSize: 24 }}>{tx('마지막 질문이에요', 'Last question')}</h1>
       <p className="lead" style={{ margin: 0 }}>
         {tx(
-          '오늘 소리를 구별할 때 무엇에 가장 기댔나요? 고르기만 해도 되고, 한 줄로 적어도 돼요. 적은 내용은 나중에 다시 볼 수 있어요.',
-          'Today, what did you rely on most to tell the sounds apart? You can just pick, or write a line. You can see what you wrote again later.',
+          '오늘 소리를 들을 때 무엇을 듣고 구별했나요? 고르기만 해도 되고, 한 줄로 적어도 돼요. 적은 내용은 나중에 다시 볼 수 있어요.',
+          'Today, when you listened, what did you listen for to tell the sounds apart? You can just pick, or write a line. You can see what you wrote again later.',
         )}
       </p>
-      <div className="probe-chips" role="group" aria-label={tx('기댄 것', 'What you relied on')}>
+      <div className="probe-chips" role="group" aria-label={tx('구별에 쓴 것', 'What you listened for')}>
         {REFLECTION_CHIPS.map((c) => (
           <Chip key={c.id} pressed={chips.includes(c.id)} onClick={() => toggle(c.id)}>
             {c.label}
