@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { engine, useEngineState } from '../audio/useEngine';
 import { Icon } from './ui/Icon';
 import { tx } from '../i18n';
+import { InAppNotice } from './InAppNotice';
 
 export function SoundOnButton({
   onDone, label = tx('소리 켜기', 'Turn on sound'), showHint = true, endIcon,
@@ -52,6 +53,7 @@ export function SoundGate({ children }: { children: ReactNode }) {
         <h2>{tx('먼저 소리를 켜 주세요', 'Please turn on the sound first')}</h2>
         <p>{tx('브라우저에서는 버튼을 한 번 눌러야 소리가 나요.', 'In a browser, you need to press a button once to hear sound.')}</p>
         <SoundOnButton />
+        <InAppNotice />
       </div>
     </main>
   );

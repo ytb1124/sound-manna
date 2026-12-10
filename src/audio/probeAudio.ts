@@ -119,6 +119,42 @@ const RECIPES: Partial<Record<ClipId, Recipe>> = {
 /** 단서 편집본으로 만들 수 있는 클립 */
 export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'attack', 'bright', 'emph_melody', 'emph_rhythm', 'emph_bass', 'emph_attack', 'emph_clarity'];
 
+/** 편집본을 만드는 표본 속도. 기기 문맥(ctx.sampleRate)이 44.1·48 kHz 어느 쪽이든 같게 만들고, 재생할 때 브라우저가 맞춘다 */
+export const CLIP_RATE = 48000;
+
+/** 소리 준비 실패. reason: fetch(파일 못 받음)·decode(브라우저가 FLAC을 못 읽음)·render(편집본 만들기 실패) */
+export class ProbeAudioError extends Error {
+  reason: 'fetch' | 'decode' | 'render' | 'other';
+  constructor(reason: 'fetch' | 'decode' | 'render' | 'other', message: string) {
+    super(message);
+    this.reason = reason;
+    this.name = 'ProbeAudioError';
+  }
+}
+export function asProbeAudioError(e: unknown): ProbeAudioError {
+  if (e instanceof ProbeAudioError) return e;
+  return new ProbeAudioError('other', e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+}
+
+/** decodeAudioData: 예전 WebKit은 약속(Promise)을 돌려주지 않아 콜백 방식으로 부른다. 디코딩하면 원본 버퍼가 비므로 복사해서 넘긴다 */
+function decode(ctx: BaseAudioContext, bytes: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise<AudioBuffer>((resolve, reject) => {
+    try {
+      const p = ctx.decodeAudioData(bytes.slice(0), resolve, (err) => reject(err ?? new Error('decodeAudioData failed')));
+      if (p && typeof p.then === 'function') p.then(resolve, reject);
+    } catch (e) {
+      reject(e);
+    }
+  }).catch((e) => {
+    throw new ProbeAudioError('decode', e instanceof Error ? `${e.name}: ${e.message}` : String(e ?? 'decode failed'));
+  });
+}
+
+function newOffline(channels: number, length: number, rate: number): OfflineAudioContext {
+  const Off = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+  return new Off(channels, length, rate);
+}
+
 const cache = new Map<string, Promise<AudioBuffer>>();
 const stemCache = new Map<string, Promise<{ data: Float32Array<ArrayBuffer>; onsets: number[] }>>();
 
@@ -131,7 +167,7 @@ export function probeRegion() {
 }
 
 export function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
-  const key = `${id}:${ctx.sampleRate}`;
+  const key = id;
   let hit = cache.get(key);
   if (!hit) {
     hit = makeClip(ctx, id);
@@ -144,11 +180,14 @@ export function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBu
 async function makeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
   const url = PROBE_FILES[id];
   if (url) {
-    const res = await fetch(url);
-    return ctx.decodeAudioData(await res.arrayBuffer());
+    const res = await fetch(url).catch((e) => {
+      throw new ProbeAudioError('fetch', String(e));
+    });
+    if (!res.ok) throw new ProbeAudioError('fetch', `${url}: ${res.status}`);
+    return decode(ctx, await res.arrayBuffer());
   }
   if (!RECIPES[id]) throw new Error(`probe clip "${id}" is not available (needs a separate trumpet take)`);
-  return renderClip(ctx.sampleRate, id);
+  return renderClip(CLIP_RATE, id);
 }
 
 /** 한 스템의 구간 조각과 그 안의 음 시작 시각(조각 처음 = 0초) */
@@ -160,14 +199,23 @@ function loadStem(sampleRate: number, sid: RenderStemId) {
       const { start, end } = probeRegion();
       const u = STEM_URLS[sid];
       const [bytes, tl] = await Promise.all([
-        fetch(u.audio).then((r) => {
-          if (!r.ok) throw new Error(`${u.audio}: ${r.status}`);
-          return r.arrayBuffer();
-        }),
-        u.tl ? fetchTimeline(u.tl) : Promise.resolve(null),
+        fetch(u.audio)
+          .then((r) => {
+            if (!r.ok) throw new Error(`${u.audio}: ${r.status}`);
+            return r.arrayBuffer();
+          })
+          .catch((e) => {
+            throw new ProbeAudioError('fetch', e instanceof Error ? e.message : String(e));
+          }),
+        u.tl
+          ? fetchTimeline(u.tl).then((t) => {
+              if (!t) throw new ProbeAudioError('fetch', `${u.tl}: no timeline`); // 음 시작 시각 없이는 편집본이 달라지지 않는다
+              return t;
+            })
+          : Promise.resolve(null),
       ]);
       // 디코딩용 문맥(소리는 내지 않는다). 스템은 모노
-      const dec = await new OfflineAudioContext(1, 1, sampleRate).decodeAudioData(bytes);
+      const dec = await decode(newOffline(1, 1, sampleRate), bytes);
       const all = dec.getChannelData(0);
       const i0 = Math.round(start * dec.sampleRate);
       const len = Math.round((end - start) * dec.sampleRate);
@@ -232,7 +280,7 @@ async function renderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> 
   const sids: RenderStemId[] = r.gainDb?.bassOct != null ? [...MIX_STEMS, 'bassOct'] : MIX_STEMS;
   const stems = await Promise.all(sids.map((s) => loadStem(sampleRate, s)));
   const len = stems[0].data.length;
-  const off = new OfflineAudioContext(1, len, sampleRate);
+  const off = newOffline(1, len, sampleRate);
   const bus = new GainNode(off);
   let tail: AudioNode = bus;
   if (r.filter) tail = bus.connect(new BiquadFilterNode(off, r.filter));
@@ -250,7 +298,17 @@ async function renderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> 
     src.connect(env).connect(trim).connect(bus);
     src.start();
   });
-  const rendered = await off.startRendering();
+  const rendered = await new Promise<AudioBuffer>((resolve, reject) => {
+    try {
+      off.oncomplete = (ev) => resolve(ev.renderedBuffer); // 옛 WebKit은 약속을 안 돌려준다
+      const p = off.startRendering() as Promise<AudioBuffer> | undefined;
+      if (p && typeof p.then === 'function') p.then(resolve, reject);
+    } catch (e) {
+      reject(e);
+    }
+  }).catch((e) => {
+    throw new ProbeAudioError('render', e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+  });
   const d = rendered.getChannelData(0);
   // 시작·끝 20 ms 페이드(구간 경계 잡음 방지)
   const f = Math.round(0.02 * sampleRate);

@@ -59,6 +59,34 @@ export default function Report() {
       </div>
 
       {data.hasResponses && (
+        <div className="stack" style={{ gap: 8 }} role="status">
+          {data.mostlyEmpty && (
+            <section className="card stack" aria-labelledby="rep-empty-most" style={{ gap: 8 }}>
+              <h2 id="rep-empty-most">{tx('아직 비교할 내용이 없어요', "There's nothing to compare yet")}</h2>
+              <p style={{ margin: 0 }}>
+                {tx('대부분 넘어가서 아직 비교할 내용이 없어요. 한 번 더 해 보면 여기에 모여요.', 'Most questions were skipped, so there is nothing to compare yet. Try again and your results will gather here.')}
+              </p>
+              <div>
+                <Link to={`/probe/set${data.redoSet}`} className="btn btn-primary btn-lg">{tx('잠깐 질문 다시 하기', 'Do the Quick questions again')}</Link>
+              </div>
+            </section>
+          )}
+          <p style={{ margin: 0, fontWeight: 600 }}>
+            {tx(ko`지금까지 질문 ${data.counts.answered}개에 답했어요`, `So far you answered ${data.counts.answered} ${data.counts.answered === 1 ? 'question' : 'questions'}`)}
+            {data.counts.skipped > 0 ? tx(ko` (넘어간 질문 ${data.counts.skipped}개)`, ` (${data.counts.skipped} skipped)`) : ''}.
+          </p>
+          {data.counts.failed > 0 && (
+            <p style={{ margin: 0 }}>
+              {tx(
+                ko`소리를 불러오지 못한 질문이 ${data.counts.failed}개 있었어요. 다른 브라우저(사파리·크롬)에서 다시 해 보시면 좋아요.`,
+                `${data.counts.failed} ${data.counts.failed === 1 ? 'question' : 'questions'} could not load their sounds. Please try again in another browser (Safari or Chrome).`,
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      {data.hasResponses && !data.mostlyEmpty && (
         <>
           {data.sentences.filter((x) => x.kind !== 'log').length > 0 && (
             <section className="stack" aria-labelledby="rep-agree">
@@ -104,12 +132,6 @@ export default function Report() {
               </>
             )}
           </p>
-          {data.hasResponses && (
-            <p className="small">
-              {tx(ko`지금까지 질문 ${data.counts.total}개에 답했어요`, `So far you answered ${data.counts.total} ${data.counts.total === 1 ? 'question' : 'questions'}`)}
-              {data.counts.skipped > 0 ? tx(ko` (넘어간 질문 ${data.counts.skipped}개)`, ` (${data.counts.skipped} skipped)`) : ''}.
-            </p>
-          )}
         </div>
         {!storageAvailable() && <p className="small" role="status">{tx('이 기기에서는 기록이 남지 않아요. 창을 닫으면 사라져요.', 'Records are not kept on this device. They disappear when you close the window.')}</p>}
       </div>
@@ -130,7 +152,7 @@ export default function Report() {
         </section>
       )}
 
-      {data.hasResponses && (
+      {data.hasResponses && !data.mostlyEmpty && (
         <>
           <section className="stack" aria-labelledby="rep-cues">
             <h2 id="rep-cues">{tx('포인트별로 나란히 보기', 'Side by side, by point')}</h2>

@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { engine } from '../../audio/engine';
-import { getProbeClip, type ClipId } from '../../audio/probeAudio';
+import { asProbeAudioError, getProbeClip, type ClipId } from '../../audio/probeAudio';
 import { useEngineState } from '../../audio/useEngine';
 import { Icon } from '../../components/ui/Icon';
 import { ko, tx } from '../../i18n';
+import { logEvent } from '../../store/log';
 import { AVAILABLE_A_CUES } from '../../config/probes';
 import type { CueId, EmphId, ProbeItem } from '../../types';
 import './probe.css';
@@ -81,19 +82,42 @@ export function clearSession(set: 1 | 2) {
   }
 }
 
-/** 클립을 미리 만들어 둔다 */
+export interface ClipError {
+  reason: 'fetch' | 'decode' | 'render' | 'other';
+  message: string;
+}
+
+/** 클립을 미리 만들어 둔다. 실패하면 한 번 저절로 다시 해 보고, 그래도 안 되면 error를 돌려준다(retry로 다시 시도) */
 export function useProbeClips(ids: ClipId[]) {
   const key = ids.join('|');
   const [bufs, setBufs] = useState<Partial<Record<ClipId, AudioBuffer>> | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<ClipError | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const auto = useRef({ key: '', n: 0 });
   useEffect(() => {
     let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     setBufs(null);
-    setError(false);
+    setError(null);
+    if (auto.current.key !== key) auto.current = { key, n: 0 };
+    const fail = (e: unknown) => {
+      const pe = asProbeAudioError(e);
+      console.error('[probe] 소리 준비 실패', key, pe.reason, pe.message);
+      logEvent({ type: 'probeAudioError', clip: key, reason: pe.reason, message: pe.message.slice(0, 200), attempt: attempt + auto.current.n });
+      if (auto.current.n < 1) {
+        auto.current.n++;
+        timer = setTimeout(() => alive && setAttempt((a) => a + 1), 700);
+      } else {
+        setError({ reason: pe.reason, message: pe.message });
+      }
+    };
     const ctx = engine.ctx;
     if (!ctx) {
-      setError(true);
-      return;
+      fail(new Error('no AudioContext'));
+      return () => {
+        alive = false;
+        clearTimeout(timer);
+      };
     }
     Promise.all(ids.map((id) => getProbeClip(ctx, id)))
       .then((arr) => {
@@ -102,14 +126,41 @@ export function useProbeClips(ids: ClipId[]) {
         ids.forEach((id, i) => (o[id] = arr[i]));
         setBufs(o);
       })
-      .catch(() => alive && setError(true));
+      .catch((e) => alive && fail(e));
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, attempt]);
   useEffect(() => () => engine.stopClip(), []);
-  return { bufs, error };
+  /** [다시 시도]: 자동 재시도 횟수를 비우고 다시 만든다 */
+  const retry = () => {
+    auto.current.n = 0;
+    setAttempt((a) => a + 1);
+  };
+  return { bufs, error, retry };
+}
+
+/** 소리를 준비하지 못했을 때 보이는 안내와 [다시 시도] 버튼 */
+export function ClipFailure({ error, onRetry }: { error: ClipError; onRetry: () => void }) {
+  return (
+    <div className="card stack" role="alert" style={{ gap: 8 }}>
+      <p style={{ margin: 0, fontWeight: 600 }}>
+        {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please press [Try again].")}
+      </p>
+      <p className="small" style={{ margin: 0 }}>
+        {error.reason === 'decode'
+          ? tx('이 브라우저에서는 소리 파일을 읽지 못해요. 사파리나 크롬에서 열어 주세요.', "This browser can't read the sound file. Please open the page in Safari or Chrome.")
+          : tx('계속 안 되면 [넘어가기]를 눌러도 돼요. 소리를 못 불러온 질문으로 따로 기록돼요.', 'If it keeps failing, you can press [Skip]. It is saved as a question whose sound could not be loaded.')}
+      </p>
+      <div>
+        <button type="button" className="btn btn-primary" style={{ minHeight: 48 }} onClick={onRetry}>
+          {tx('다시 시도', 'Try again')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function ListenButton({

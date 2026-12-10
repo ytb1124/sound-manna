@@ -189,7 +189,21 @@ export interface NextStep {
 
 export interface ReportData {
   hasResponses: boolean;
-  counts: { total: number; a: number; b: number; skipped: number };
+  counts: {
+    total: number;
+    a: number;
+    b: number;
+    /** 사용자가 일부러 넘어간 질문 */
+    skipped: number;
+    /** 소리를 준비하지 못해 답하지 못한 질문 */
+    failed: number;
+    /** 답이 남은 질문 */
+    answered: number;
+  };
+  /** 답이 절반 미만이라 견줄 내용이 없음 */
+  mostlyEmpty: boolean;
+  /** 다시 하기를 권할 세트(답이 빈 질문이 있는 세트) */
+  redoSet: 1 | 2;
   ref: { mean: number | null; n: number; caution: boolean };
   cues: CueSummary[];
   bass: { appeared: number; chosen: number };
@@ -241,6 +255,8 @@ export function summarizeCueLine(c: CueSummary): string | null {
 export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
   const A = state.responses.filter(isA);
   const B = state.responses.filter(isB);
+
+  const answered = state.responses.filter((r) => !r.failed && (isA(r) ? r.rating !== null : r.clearer !== null)).length;
 
   // (1) 느낀 차이
   const refRatings = A.filter((r) => r.cue === 'ref' && rated(r)).map((r) => r.rating as number);
@@ -318,8 +334,12 @@ export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
       total: state.responses.length,
       a: A.length,
       b: B.length,
-      skipped: A.filter((r) => r.rating === null).length,
+      skipped: state.responses.filter((r) => !r.failed && (isA(r) ? r.rating === null : r.clearer === null)).length,
+      failed: state.responses.filter((r) => r.failed).length,
+      answered,
     },
+    mostlyEmpty: state.responses.length > 0 && answered * 2 < state.responses.length,
+    redoSet: state.responses.find((r) => r.failed || (isA(r) ? r.rating === null : r.clearer === null))?.set ?? 1,
     ref: { mean: refMean, n: refRatings.length, caution: refMean !== null && refMean >= RULES.refCaution },
     cues,
     bass,

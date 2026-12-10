@@ -3,7 +3,10 @@ import { engine } from '../../audio/engine';
 import { getProbeClip, type ClipId } from '../../audio/probeAudio';
 import { AVAILABLE_A_CUES } from '../../config/probes';
 import { Icon } from '../../components/ui/Icon';
+import { InAppNotice } from '../../components/InAppNotice';
 import { ko, tx } from '../../i18n';
+import { logEvent } from '../../store/log';
+import { asProbeAudioError } from '../../audio/probeAudio';
 import './probe.css';
 
 const ORDER: ClipId[] = ['orig', ...AVAILABLE_A_CUES];
@@ -12,6 +15,7 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
   const [pos, setPos] = useState<number | null>(null); // 지금 몇 번째(0~4), null = 재생 안 함
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const run = useRef(0);
 
   useEffect(
@@ -27,9 +31,16 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
     const ctx = engine.ctx;
     if (!ctx) return;
     setFinished(false);
+    setFailed(false);
     setBusy(true);
     try {
-      const bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id)));
+      let bufs: AudioBuffer[];
+      try {
+        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id)));
+      } catch {
+        await new Promise((r) => setTimeout(r, 700)); // 한 번 저절로 다시 해 본다
+        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id)));
+      }
       if (run.current !== my) return;
       setBusy(false);
       const playAt = (i: number) => {
@@ -43,7 +54,11 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
         engine.playClip(bufs[i], `intro-${i}`, { onEnded: () => playAt(i + 1) });
       };
       playAt(0);
-    } catch {
+    } catch (e) {
+      const pe = asProbeAudioError(e);
+      console.error('[probe] 소리 준비 실패(안내)', pe.reason, pe.message);
+      logEvent({ type: 'probeAudioError', clip: 'intro', reason: pe.reason, message: pe.message.slice(0, 200), attempt: 2 });
+      if (run.current === my) setFailed(true);
       setBusy(false);
     }
   };
@@ -62,6 +77,7 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
         <p style={{ margin: 0 }}>
           {tx(ko`질문에 나올 소리 ${ORDER.length}개를 한 번씩 이어서 들려 드려요. 30초쯤 걸려요.`, `We'll play the ${ORDER.length} sounds from the questions, one after another. It takes about 30 seconds.`)}
         </p>
+        <InAppNotice />
         <div className="card stack" aria-live="polite">
           {busy && <p style={{ margin: 0 }}>{tx('소리를 준비하고 있어요…', 'Getting the sounds ready…')}</p>}
           {playing && (
@@ -69,12 +85,17 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
               <Icon name="speaker" /> {tx('소리', 'Sound')} {pos + 1}/{ORDER.length}
             </p>
           )}
-          {!busy && !playing && !finished && <p style={{ margin: 0 }}>{tx('준비되면 눌러 주세요.', "Press when you're ready.")}</p>}
+          {failed && (
+            <p role="alert" style={{ margin: 0, fontWeight: 600 }}>
+              {tx('소리를 불러오지 못했어요. [다시 시도]를 눌러 보세요.', "We couldn't load the sounds. Please press [Try again].")}
+            </p>
+          )}
+          {!busy && !playing && !finished && !failed && <p style={{ margin: 0 }}>{tx('준비되면 눌러 주세요.', "Press when you're ready.")}</p>}
           {finished && <p style={{ margin: 0 }}>{tx('모두 들었어요. 다시 들어도 되고, 바로 시작해도 돼요.', 'You heard them all. You can listen again or start now.')}</p>}
           <div className="probe-actions">
             {!playing && (
               <button type="button" className="btn btn-lg" disabled={busy} onClick={start}>
-                <Icon name="play" /> {finished ? tx('다시 듣기', 'Listen again') : tx('이어서 듣기', 'Play all')}
+                <Icon name="play" /> {failed ? tx('다시 시도', 'Try again') : finished ? tx('다시 듣기', 'Listen again') : tx('이어서 듣기', 'Play all')}
               </button>
             )}
             {playing && (

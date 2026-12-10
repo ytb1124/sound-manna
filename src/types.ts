@@ -120,6 +120,8 @@ export type LogEvent =
   | { type: 'view' | 'motion' | 'blind'; t: number; value: string }
   | { type: 'card'; t: number; cardId: string; answer: CardAnswer }
   /** 박자 따라 치기: 누른 횟수와 박자와의 평균 차이(+ = 늦게 누름) */
+  /** 잠깐 질문 소리를 준비하지 못함(reason: fetch·decode·render·other) */
+  | { type: 'probeAudioError'; t: number; clip: string; reason: string; message: string; attempt: number }
   | { type: 'beattap'; t: number; song: SongId; taps: number; meanMs: number };
 
 export type RoomMode = 'solo' | 'toggle';
@@ -154,6 +156,8 @@ export interface ProbeResponseA {
   note: string;
   listensA: number;
   listensB: number;
+  /** true = 소리를 준비하지 못해 답하지 못함(사용자가 일부러 넘어간 것이 아님). 옛 기록에는 없다 */
+  failed?: boolean;
   at: string;
 }
 
@@ -169,6 +173,8 @@ export interface ProbeResponseB {
   preferSame: 'yes' | 'no' | 'unsure' | null;
   listensA: number;
   listensB: number;
+  /** true = 소리를 준비하지 못해 답하지 못함(사용자가 일부러 넘어간 것이 아님). 옛 기록에는 없다 */
+  failed?: boolean;
   at: string;
 }
 

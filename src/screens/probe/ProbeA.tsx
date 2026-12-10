@@ -7,7 +7,7 @@ import { CHIPS } from '../../config/probes';
 import { tx } from '../../i18n';
 import { addProbeResponse } from '../../store/probe';
 import type { ChipId, ProbeItem } from '../../types';
-import { ListenButton, ProgressBar, useProbeClips, type ItemRand } from './probeShared';
+import { ClipFailure, ListenButton, ProgressBar, useProbeClips, type ItemRand } from './probeShared';
 
 type ItemA = Extract<ProbeItem, { kind: 'A' }>;
 
@@ -38,7 +38,7 @@ export default function ProbeA({
   onNext: () => void;
 }) {
   const edited: ClipId = item.cue === 'ref' ? 'orig' : item.cue;
-  const { bufs, error } = useProbeClips(['orig', edited]);
+  const { bufs, error, retry } = useProbeClips(['orig', edited]);
   const [listens, setListens] = useState({ A: 0, B: 0 });
   const [value, setValue] = useState<number | null>(null);
   const [showWhy, setShowWhy] = useState(false);
@@ -67,6 +67,7 @@ export default function ProbeA({
     if (done.current) return;
     done.current = true;
     engine.stopClip();
+    const failed = skip && !!error && !bufs; // 소리를 준비하지 못해 넘어간 것(일부러 넘어간 것과 구분)
     if (!practice) {
       addProbeResponse({
         kind: 'A',
@@ -78,6 +79,7 @@ export default function ProbeA({
         sliderStart: null,
         scale: '5pt',
         rating: skip ? null : value,
+        ...(failed ? { failed: true } : {}),
         chips: skip ? [] : chips,
         otherText: skip || !chips.includes('other') ? '' : other.trim(),
         note: skip ? '' : note.trim(),
@@ -101,7 +103,7 @@ export default function ProbeA({
           'Listen to the two sounds as many times as you like. There are no right answers. Just mark what you feel.',
         )}
       </p>
-      {error && <p role="alert" style={{ margin: 0 }}>{tx('소리를 준비하지 못했어요. [넘어가기]를 눌러 주세요.', "We couldn't get the sounds ready. Please press [Skip].")}</p>}
+      {error && <ClipFailure error={error} onRetry={retry} />}
       {!bufs && !error && <p style={{ margin: 0 }} role="status">{tx('소리를 준비하고 있어요…', 'Getting the sounds ready…')}</p>}
       <div className="probe-listen-row">
         <ListenButton label={tx('소리 A 듣기', 'Play sound A')} clipId="probe-A" disabled={!bufs} onPress={() => listen('A')} />

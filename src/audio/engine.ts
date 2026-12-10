@@ -847,6 +847,8 @@ class AudioEngine {
    */
   playClip(buffer: AudioBuffer, id: string, opts: { loop?: boolean; onEnded?: () => void } = {}) {
     if (!this.ctx) return;
+    // 탭 안에서 불리므로 여기서 다시 켠다(iOS는 멈춤·interrupted 상태가 될 수 있다)
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
     if (this.state.playing) this.pause();
     this.stopClip();
     const g = new GainNode(this.ctx, { gain: 1 });
