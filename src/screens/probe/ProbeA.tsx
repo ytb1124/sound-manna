@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { engine } from '../../audio/engine';
-import { baseClip, type ClipId } from '../../audio/probeAudio';
+import { type ClipId } from '../../audio/probeAudio';
 import { Chip } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/Icon';
 import { CHIPS } from '../../config/probes';
@@ -38,7 +38,7 @@ export default function ProbeA({
   onNext: () => void;
 }) {
   const edited: ClipId = item.cue === 'ref' ? 'orig' : item.cue;
-  const original = baseClip(item.cue);
+  const original = 'orig';
   const { bufs, error, retry } = useProbeClips([original, edited], set);
   const [listens, setListens] = useState({ A: 0, B: 0 });
   const [value, setValue] = useState<number | null>(null);

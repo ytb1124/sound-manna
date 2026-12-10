@@ -1,37 +1,31 @@
 // 단서 질문 편집본(구성안 6.2–6.3절). 세트마다 곡이 다르다: 세트 1 = 곡 1, 세트 2 = 곡 2, 세트 3 = 곡 3.
 // 질문 구간만 미리 잘라 둔 스템(public/audio/probe/, scripts/cut-probe-clips.mjs)으로 브라우저에서 만든다.
 // 모든 편집본은 단서 하나만 바꾸고 같은 크기로 맞춘다(로빙 없음). 차이를 분명히 알 수 있게 "강"으로 바꾼다.
-// 리듬은 음높이가 없는 타악기의 타격 위치만 옮긴다. 높낮이(contour)는 따로 녹음한 소리가 있어야 해서 아직 만들 수 없다.
+// 높낮이(contour)는 따로 녹음한 소리가 있어야 해서 아직 만들 수 없다.
 
 import { SONGS, beatToSec } from '../config/songs';
 import { tx } from '../i18n';
 import type { CueId, EmphId, ProbeSet, SongId } from '../types';
 import { fetchTimeline } from './timeline';
 
-export type ClipId = 'orig' | 'rhythm_orig' | CueId | `emph_${EmphId}`;
+export type ClipId = 'orig' | CueId | `emph_${EmphId}`;
 
-/** 원본 쪽에 틀 소리. 리듬 질문은 두 소리 모두 타악기를 키워서 견준다 */
-export const baseClip = (cue: CueId | 'ref'): ClipId => (cue === 'rhythm' ? 'rhythm_orig' : 'orig');
 
 interface ProbeSong {
   song: SongId;
   /** 질문 구간(박). scripts/cut-probe-clips.mjs와 같아야 한다 */
   beats: [number, number];
-  /** 구간 처음에서 첫 마디 첫 박까지의 박 수 */
-  downbeat: number;
   stems: string[];
   melody: string;
   percussion: string;
-  /** 리듬 질문에서 두 소리 모두 타악기를 키우는 값(dB). 타악기 녹음이 작은 곡일수록 크게 */
-  rhythmDb: number;
   /** 한 옥타브 위 베이스(곡 1에만 있다) */
   bassHigh?: string;
 }
 
 export const PROBE_SONGS: Record<ProbeSet, ProbeSong> = {
-  1: { song: 'hbd', beats: [23, 35], downbeat: 1, stems: ['piano', 'cajon', 'trumpet', 'bass'], melody: 'trumpet', percussion: 'cajon', rhythmDb: 11, bassHigh: 'bass_oct' },
-  2: { song: 'nemo', beats: [108, 124], downbeat: 0, stems: ['vocal', 'piano', 'elec', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', rhythmDb: 11 },
-  3: { song: 'morning', beats: [100, 116], downbeat: 0, stems: ['vocal', 'keyboard', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', rhythmDb: 4 },
+  1: { song: 'hbd', beats: [23, 35], stems: ['piano', 'cajon', 'trumpet', 'bass'], melody: 'trumpet', percussion: 'cajon', bassHigh: 'bass_oct' },
+  2: { song: 'nemo', beats: [108, 124], stems: ['vocal', 'piano', 'elec', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', },
+  3: { song: 'morning', beats: [100, 116], stems: ['vocal', 'keyboard', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', },
 };
 
 export const probeSongTitle = (set: ProbeSet) => SONGS[PROBE_SONGS[set].song].title;
@@ -41,10 +35,6 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
   orig: {
     get label() { return tx('원본', 'Original'); },
     get change() { return tx('바꾸지 않았어요(같은 소리를 두 번)', 'Nothing changed (the same sound twice)'); },
-  },
-  rhythm_orig: {
-    get label() { return tx('원본', 'Original'); },
-    get change() { return tx('원래 리듬이에요(타악기만 조금 키웠어요)', 'The original rhythm (only the percussion is a little louder)'); },
   },
   attack: {
     get label() { return tx('시작 소리', 'Note start'); },
@@ -72,6 +62,7 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
   rhythm: {
     get label() { return tx('리듬', 'Rhythm'); },
     get change() { return tx('타악기가 치는 자리를 엇박으로 옮겼어요(빠르기와 마디 첫 박은 그대로)', 'Moved the percussion hits off the beat (same speed, same first beat of each bar)'); },
+    get placeholderNote() { return tx('지금은 리듬 질문을 하지 않아요. 이 설명은 예전 기록에만 나와요.', "Rhythm questions aren't asked right now. This note only appears in older records."); },
   },
   emph_melody: { get label() { return tx('멜로디 강조', 'Melody boost'); }, get change() { return tx('멜로디(트럼펫이나 노래) +9 dB', 'Melody (trumpet or singing) +9 dB'); } },
   emph_rhythm: { get label() { return tx('박 강조', 'Beat boost'); }, get change() { return tx('타악기(카혼이나 드럼) +9 dB', 'Percussion (cajon or drums) +9 dB'); } },
@@ -102,20 +93,13 @@ interface Recipe {
   softAttack?: { sec: number; percussionSec: number };
   /** 음 시작 직후 이 시간(초) 동안만 +dB */
   sharpAttack?: { db: number; sec: number };
-  /** 타악기를 곡마다 정한 값(rhythmDb)만큼 키운다 */
-  rhythmMix?: boolean;
-  /** 타악기 타격을 엇박으로 옮긴다 */
-  offbeat?: boolean;
 }
 
 const RECIPES: Partial<Record<ClipId, Recipe>> = {
   orig: {},
   attack: { softAttack: { sec: 0.15, percussionSec: 0.012 } }, // 타악기는 더 길면 타격이 사라져 리듬까지 달라진다
   bright: { filter: { type: 'lowpass', frequency: 1000, Q: Math.SQRT1_2 } }, // 2차 = 12 dB/옥타브
-  rhythm_orig: { rhythmMix: true },
-  rhythm: { rhythmMix: true, offbeat: true },
   emph_melody: { gain: { melody: 9 } },
-  emph_rhythm: { gain: { percussion: 9 } },
   emph_bass: { gain: { bass: 9, bassHigh: -3 } },
   // 소리 맞추기 ④ "또렷하게"와 같은 대역(1.7 kHz 중심 peaking, Q 0.9)
   emph_clarity: { filter: { type: 'peaking', frequency: 1700, Q: 0.9, gain: 9 } },
@@ -123,7 +107,7 @@ const RECIPES: Partial<Record<ClipId, Recipe>> = {
 };
 
 /** 단서 편집본으로 만들 수 있는 클립 */
-export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'rhythm_orig', 'attack', 'bright', 'rhythm', 'emph_melody', 'emph_rhythm', 'emph_bass', 'emph_attack', 'emph_clarity'];
+export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'attack', 'bright', 'emph_melody', 'emph_bass', 'emph_attack', 'emph_clarity'];
 
 /** 편집본을 만드는 표본 속도. 기기 문맥(ctx.sampleRate)이 44.1·48 kHz 어느 쪽이든 같게 만들고, 재생할 때 브라우저가 맞춘다 */
 export const CLIP_RATE = 48000;
@@ -212,27 +196,6 @@ function loadStem(sampleRate: number, set: ProbeSet, stem: string) {
   return hit;
 }
 
-/**
- * 타악기 엇박: 마디 첫 박이 아닌 박마다 앞 반 박과 뒤 반 박을 맞바꾼다.
- * 첫 박과 빠르기는 그대로이고, 나머지 타격은 "그리고" 자리로 옮겨 간다. 타격 앞머리가 잘리지 않게 15 ms 앞에서 자른다.
- */
-function offbeat(data: Float32Array<ArrayBuffer>, sampleRate: number, beatSec: number, downbeat: number, meter: number) {
-  const out = new Float32Array(data);
-  const half = Math.round((beatSec / 2) * sampleRate);
-  const fade = Math.round(0.005 * sampleRate);
-  for (let b = 0; ; b++) {
-    const i0 = Math.max(0, Math.round((b * beatSec - 0.015) * sampleRate));
-    if (i0 + 2 * half > data.length) break;
-    if ((((b - downbeat) % meter) + meter) % meter === 0) continue;
-    for (let i = 0; i < half; i++) {
-      const w = Math.min(1, i / fade, (half - 1 - i) / fade); // 자른 곳 잡음 방지
-      out[i0 + i] = data[i0 + half + i] * w;
-      out[i0 + half + i] = data[i0 + i] * w;
-    }
-  }
-  return out;
-}
-
 /** 음 시작마다 소리를 0에서 sec초 동안 올린다(다음 음 시작까지). 길이·리듬은 그대로, 시작 부분만 부드럽게 */
 function softAttack(data: Float32Array<ArrayBuffer>, sampleRate: number, onsets: number[], sec: number) {
   const out = new Float32Array(data);
@@ -281,7 +244,6 @@ export function peakDb(data: Float32Array): number {
 async function renderClip(sampleRate: number, id: ClipId, set: ProbeSet): Promise<AudioBuffer> {
   const r = RECIPES[id]!;
   const p = PROBE_SONGS[set];
-  const meta = SONGS[p.song];
   const sids = r.gain?.bassHigh != null && p.bassHigh ? [...p.stems, p.bassHigh] : p.stems;
   const stems = await Promise.all(sids.map((s) => loadStem(sampleRate, set, s)));
   const len = stems[0].data.length;
@@ -295,12 +257,11 @@ async function renderClip(sampleRate: number, id: ClipId, set: ProbeSet): Promis
     let { data } = stems[k];
     const perc = sid === p.percussion;
     if (r.softAttack) data = softAttack(data, sampleRate, onsets, perc ? r.softAttack.percussionSec : r.softAttack.sec);
-    if (r.offbeat && perc) data = offbeat(data, sampleRate, 60 / meta.bpm, p.downbeat, meta.meter);
     const b = off.createBuffer(1, len, sampleRate);
     b.copyToChannel(data.subarray(0, len), 0);
     const src = new AudioBufferSourceNode(off, { buffer: b });
     const role = perc ? 'percussion' : sid === p.melody ? 'melody' : sid === 'bass' ? 'bass' : sid === p.bassHigh ? 'bassHigh' : null;
-    const db = ((role && r.gain?.[role]) || 0) + (r.rhythmMix && perc ? p.rhythmDb : 0);
+    const db = ((role && r.gain?.[role]) || 0);
     const trim = new GainNode(off, { gain: Math.pow(10, db / 20) });
     const env = new GainNode(off, { gain: 1 });
     if (r.sharpAttack) sharpAttack(env.gain, onsets, r.sharpAttack.db, r.sharpAttack.sec);

@@ -31,7 +31,7 @@ export function makeRand(): ItemRand {
   return { origIsA: Math.random() < 0.5, flip: Math.random() < 0.5 };
 }
 
-const skey = (set: number) => `cihall.probeSession2.set${set}`;
+const skey = (set: number) => `cihall.probeSession3.set${set}`;
 
 export function loadSession(set: ProbeSet): ProbeSession | null {
   try {
@@ -45,7 +45,7 @@ export function loadSession(set: ProbeSet): ProbeSession | null {
   }
 }
 /**
- * 지금 만들 수 없는 A 단서(높낮이·리듬)의 문항을 뺀다. 문항 구성이 바뀌기 전에 저장된 진행 중 세션이
+ * 지금 만들 수 없는 A 단서(높낮이)의 문항을 뺀다. 문항 구성이 바뀌기 전에 저장된 진행 중 세션이
  * 없는 소리를 불러오다 멈추지 않게 한다. 지나온 문항 수만큼 index를 줄인다.
  */
 export function dropUnavailable(s: ProbeSession): ProbeSession | null {

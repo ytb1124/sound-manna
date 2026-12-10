@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react';
 import type { ProbeResponse, ProbeSet, Reflection } from '../types';
 import { KEYS, createStore, readJSON, writeJSON } from './storage';
 
-/** 질문 구성 판. 2 = 세트마다 곡이 다르고 변화가 "강", 3 = 시작 소리 편집에서 타악기를 남김. 판이 다른 기록은 섞어 계산하지 않는다 */
-const PROBE_VERSION = 3;
+/** 질문 구성 판. 2 = 세트마다 곡이 다르고 변화가 "강", 3 = 시작 소리 편집에서 타악기를 남김, 4 = 리듬 질문을 뺌. 판이 다른 기록은 섞어 계산하지 않는다 */
+const PROBE_VERSION = 4;
 
 export interface ProbeState {
   ver: number;

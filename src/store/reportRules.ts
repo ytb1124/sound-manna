@@ -123,7 +123,6 @@ const SHORT_NAME: Record<ReportCue, string> = {
   get attack() { return tx('시작 소리', 'Note start'); },
   get bright() { return tx('밝기', 'Brightness'); },
   get pitch() { return tx('높낮이', 'Pitch'); },
-  get rhythm() { return tx('리듬', 'Rhythm'); },
 };
 
 // ───────── 타입 ─────────
@@ -159,7 +158,7 @@ export interface CueSummary {
   /** 일치 판단에 쓰는 세 소스 */
   sources: { feelBig: boolean; picked: boolean; chips: boolean };
   hasData: boolean;
-  /** 이 포인트의 A(차이 평정) 질문을 지금 낼 수 있는지. 높낮이·리듬은 편집본이 없어 아직 없다 */
+  /** 이 포인트의 A(차이 평정) 질문을 지금 낼 수 있는지. 높낮이는 편집본이 없어 아직 없다 */
   aAvailable: boolean;
 }
 
@@ -548,7 +547,7 @@ export function buildRevealRows(state: ProbeState): RevealRow[] {
 }
 
 // ───────── 설명 고쳐 쓰기: 바뀐 단서 단어 굵게 ─────────
-type WordKey = ReportCue | 'loudness' | 'visual';
+type WordKey = ReportCue | 'rhythm' | 'loudness' | 'visual';
 // 영어 단어는 소문자로 두고, 대소문자 없이 단어 첫머리에서만 맞춘다('low'가 'slow'에 걸리지 않게)
 const CUE_WORDS: Record<WordKey, string[]> = {
   attack: ['시작 소리', '시작소리', '어택', '부드럽', '부드러', '탁', 'attack', 'onset', 'start', 'soft', 'smooth', 'punch'],

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { SoundOnButton } from '../../components/SoundGate';
 import { Icon } from '../../components/ui/Icon';
 import { engine, useEngineState } from '../../audio/useEngine';
-import { baseClip, getProbeClip, probeSongTitle, type ClipId } from '../../audio/probeAudio';
+import { getProbeClip, probeSongTitle, type ClipId } from '../../audio/probeAudio';
 import { ko, tx } from '../../i18n';
 import { FEEL_WORD, summarizeCueLine, type CueSummary } from '../../store/reportRules';
 
@@ -13,7 +13,7 @@ function Replay({ cue, revealed }: { cue: CueSummary; revealed: boolean }) {
   // 공개 전에는 단서마다 정해진 순서로 "소리 1/2"만 보여 준다
   const swap = !revealed && (cue.id.charCodeAt(0) + cue.id.length) % 2 === 0;
   const parts: { which: 'orig' | 'edit'; clip: ClipId; label: string }[] = [
-    { which: 'orig', clip: baseClip(cue.aCue), label: revealed ? tx('원본 듣기', 'Play original') : '' },
+    { which: 'orig', clip: 'orig', label: revealed ? tx('원본 듣기', 'Play original') : '' },
     { which: 'edit', clip: cue.aCue, label: revealed ? tx('바꾼 소리 듣기', 'Play changed sound') : '' },
   ];
   const ordered = swap ? [parts[1], parts[0]] : parts;
