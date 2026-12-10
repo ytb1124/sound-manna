@@ -48,8 +48,8 @@ export default function Start() {
           <h1 className="start-title">{tx('소리와 만나', 'Sound Manna')}</h1>
           <p className="lead start-lines">
             {tx(
-              '음악을 잘 듣는지 테스트하는 곳이 아니라,\n나만의 청취 포인트를\n함께 찾아보는 곳이에요.',
-              "This isn't a test of how well you hear music.\nIt's a place to find\nyour own listening points together.",
+              '음악을 잘 듣는지 테스트하는 곳이 아니라,\n나만의 청취 포인트를 함께 찾아보는 곳이에요.',
+              "This isn't a test of how well you hear music.\nIt's a place to find your own listening points together.",
             )}
           </p>
           <p className="start-song start-lines">{songIntro}</p>
