@@ -106,7 +106,7 @@ export function CueCard({
           <div className="rep-cols" style={{ marginTop: 8 }}>
             {showFeel && (
               <div className="rep-col">
-                <h4>{tx('차이가 들렸나요', 'Did you hear a difference?')}</h4>
+                <h4>{tx('차이가 들렸나요', 'Did I hear a difference')}</h4>
                 {!cue.aAvailable ? (
                   <p className="muted">{tx('이 질문은 지금 준비 중이에요', 'This question is being prepared')}</p>
                 ) : (
@@ -122,7 +122,7 @@ export function CueCard({
             )}
             {pick.appeared > 0 && (
               <div className="rep-col">
-                <h4>{tx('더 잘 들린 쪽', 'The side you heard better')}</h4>
+                <h4>{tx('더 잘 들린 것', 'What sounded clearer')}</h4>
                 <p className="rep-word">{tx(ko`${pick.appeared}번 중 ${pick.chosen}번`, `${pick.chosen} of ${pick.appeared} times`)}</p>
                 <p className="small">{tx('"더 또렷해요"로 골랐어요', 'you picked it as clearer')}</p>
                 {pick.chosen > 0 && (

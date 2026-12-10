@@ -54,7 +54,7 @@ function liveList(items: (() => string)[]): string[] {
 export const RULE_TEXT: string[] = liveList([
   () => tx(
     ko`차이가 들렸나요: 원본끼리 비교한 기준 쌍에 표시한 값의 평균이 "기준값"이에요. 포인트값 = 그 포인트를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 포인트값이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
-    `Heard a difference: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
+    `Did I hear a difference: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
   ),
   () => tx(
     ko`흔들림: 같은 포인트에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 포인트는 "한 번만 들었어요"라고 적어요.`,
@@ -69,8 +69,8 @@ export const RULE_TEXT: string[] = liveList([
     `Hearing it again: when you heard the same two sounds again, if your two ratings differ by less than ${RULES.consistSame}, we write "about the same"; ${RULES.consistSame}–${RULES.consistDiff - 1}, "a little different"; ${RULES.consistDiff} or more, "quite different". This says nothing about good or bad.`,
   ),
   () => tx(
-    '더 잘 들린 쪽: 포인트마다 그 포인트를 강조한 소리를 "더 또렷해요"로 고른 횟수를, 그 포인트가 나온 쌍의 수와 함께 보여 줘요. 확신도는 확실해요(진하게)·조금·잘 모르겠어요(연하게)로 따로 적어요. "더 좋은 쪽"이 "더 또렷한 쪽"과 다르면 "더 또렷한 쪽과 더 좋은 쪽이 달랐어요"라고 따로 적어요.',
-    'The side you heard better: for each point, how many times you picked the sound that brings out that point as "clearer", shown with the number of pairs that had that point. How sure you were is shown separately: Sure (darker), Somewhat, Not sure (lighter). If the "better" side was not the "clearer" side, we note "The clearer side and the better side were different".',
+    '더 잘 들린 것: 포인트마다 그 포인트를 강조한 소리를 "더 또렷해요"로 고른 횟수를, 그 포인트가 나온 쌍의 수와 함께 보여 줘요. 확신도는 확실해요(진하게)·조금·잘 모르겠어요(연하게)로 따로 적어요. "더 좋은 쪽"이 "더 또렷한 쪽"과 다르면 "더 또렷한 쪽과 더 좋은 쪽이 달랐어요"라고 따로 적어요.',
+    'What sounded clearer: for each point, how many times you picked the sound that brings out that point as "clearer", shown with the number of pairs that had that point. How sure you were is shown separately: Sure (darker), Somewhat, Not sure (lighter). If the "better" side was not the "clearer" side, we note "The clearer side and the better side were different".',
   ),
   () => tx(
     '내가 선택한 것: 질문마다 고른 칩과 마지막 질문에서 고른 칩을 포인트별로 합쳐 센 횟수예요. 한 줄로 적은 내용은 그대로 옮겨요.',
@@ -78,7 +78,7 @@ export const RULE_TEXT: string[] = liveList([
   ),
   () => tx(
     '합주실에서 한 것: 합주실 기록에서 악기 이름으로만 말해요. 기록을 포인트로 바꾸지 않아요(타악을 키운 것이 리듬 때문인지 멜로디가 안 들려서인지 알 수 없어요).',
-    'What you did in the Ensemble Room: from your Ensemble Room record, we only name instruments. We do not turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
+    'What I did in the room: from your Ensemble Room record, we only name instruments. We do not turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).',
   ),
   () => tx(
     ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 포인트를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 포인트가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
