@@ -3,6 +3,8 @@
 
 import { engine } from '../audio/engine';
 import { PROBE_MANIFEST } from '../audio/probeAudio';
+import { PROBE_SETS } from '../config/probes';
+import type { ProbeSet } from '../types';
 import { clearLog, logStore, summarizeLog } from './log';
 import { clearProbe, probeStore } from './probe';
 import type { ProbeState } from './probe';
@@ -21,7 +23,7 @@ export interface ReportSnapshot {
   /** 사용된 응답 수 */
   responseCount: number;
   /** 사용된 세트 */
-  sets: (1 | 2)[];
+  sets: ProbeSet[];
 }
 
 export function readSnapshots(): ReportSnapshot[] {
@@ -35,7 +37,7 @@ export function recordSnapshot(state: ProbeState) {
   if (n === 0) return;
   const list = readSnapshots();
   if (list.length && list[list.length - 1].responseCount === n) return;
-  const sets = ([1, 2] as const).filter((s) => state.responses.some((r) => r.set === s));
+  const sets = PROBE_SETS.filter((s) => state.responses.some((r) => r.set === s));
   writeJSON(KEYS.report, [...list, { at: new Date().toISOString(), responseCount: n, sets }].slice(-50));
 }
 
@@ -69,6 +71,7 @@ export function buildExport() {
       responses: probeStore.get().responses,
       reflections: probeStore.get().reflections,
       completedSets: probeStore.get().completedSets,
+      legacy: probeStore.get().legacy,
     },
     reportSnapshots: readSnapshots(),
     probeManifest: inLang('ko', () => JSON.parse(JSON.stringify(PROBE_MANIFEST))), // getter를 한국어로 고정해 펼친다

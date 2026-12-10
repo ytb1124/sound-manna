@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { engine } from '../../audio/engine';
-import type { ClipId } from '../../audio/probeAudio';
+import { baseClip, type ClipId } from '../../audio/probeAudio';
 import { Chip } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/Icon';
 import { CHIPS } from '../../config/probes';
 import { tx } from '../../i18n';
 import { addProbeResponse } from '../../store/probe';
-import type { ChipId, ProbeItem } from '../../types';
+import type { ChipId, ProbeItem, ProbeSet } from '../../types';
 import { ClipFailure, ListenButton, ProgressBar, useProbeClips, type ItemRand } from './probeShared';
 
 type ItemA = Extract<ProbeItem, { kind: 'A' }>;
@@ -29,7 +29,7 @@ export default function ProbeA({
   practice,
   onNext,
 }: {
-  set: 1 | 2;
+  set: ProbeSet;
   item: ItemA;
   rand: ItemRand;
   index: number;
@@ -38,7 +38,8 @@ export default function ProbeA({
   onNext: () => void;
 }) {
   const edited: ClipId = item.cue === 'ref' ? 'orig' : item.cue;
-  const { bufs, error, retry } = useProbeClips(['orig', edited]);
+  const original = baseClip(item.cue);
+  const { bufs, error, retry } = useProbeClips([original, edited], set);
   const [listens, setListens] = useState({ A: 0, B: 0 });
   const [value, setValue] = useState<number | null>(null);
   const [showWhy, setShowWhy] = useState(false);
@@ -47,7 +48,7 @@ export default function ProbeA({
   const [note, setNote] = useState('');
   const done = useRef(false);
 
-  const clipFor = (side: 'A' | 'B'): ClipId => ((side === 'A') === rand.origIsA ? 'orig' : edited);
+  const clipFor = (side: 'A' | 'B'): ClipId => ((side === 'A') === rand.origIsA ? original : edited);
   const listen = (side: 'A' | 'B') => {
     const b = bufs?.[clipFor(side)];
     if (!b) return;

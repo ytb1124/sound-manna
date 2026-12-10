@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine } from '../../audio/engine';
-import { getProbeClip, type ClipId } from '../../audio/probeAudio';
+import { getProbeClip, probeSongTitle, type ClipId } from '../../audio/probeAudio';
+import type { ProbeSet } from '../../types';
 import { AVAILABLE_A_CUES } from '../../config/probes';
 import { Icon } from '../../components/ui/Icon';
 import { InAppNotice } from '../../components/InAppNotice';
@@ -11,7 +12,7 @@ import './probe.css';
 
 const ORDER: ClipId[] = ['orig', ...AVAILABLE_A_CUES];
 
-export default function ProbeIntro({ total, onDone }: { total: number; onDone: () => void }) {
+export default function ProbeIntro({ set, total, onDone }: { set: ProbeSet; total: number; onDone: () => void }) {
   const [pos, setPos] = useState<number | null>(null); // 지금 몇 번째(0~4), null = 재생 안 함
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,10 +37,10 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
     try {
       let bufs: AudioBuffer[];
       try {
-        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id)));
+        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id, set)));
       } catch {
         await new Promise((r) => setTimeout(r, 700)); // 한 번 저절로 다시 해 본다
-        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id)));
+        bufs = await Promise.all(ORDER.map((id) => getProbeClip(ctx, id, set)));
       }
       if (run.current !== my) return;
       setBusy(false);
@@ -73,6 +74,9 @@ export default function ProbeIntro({ total, onDone }: { total: number; onDone: (
             ko`어떤 소리 변화가 내 귀에 잘 잡히는지 알아보는 ${total}문항이에요. 정답은 없어요.`,
             `${total} questions to find out which sound changes your ears pick up well. There are no right answers.`,
           )}
+        </p>
+        <p style={{ margin: 0, fontWeight: 600 }}>
+          {tx(ko`이번 세트(${set})는 「${probeSongTitle(set)}」의 한 부분을 들어요.`, `Set ${set} uses a short part of "${probeSongTitle(set)}".`)}
         </p>
         <p style={{ margin: 0 }}>
           {tx(ko`질문에 나올 소리 ${ORDER.length}개를 한 번씩 이어서 들려 드려요. 30초쯤 걸려요.`, `We'll play the ${ORDER.length} sounds from the questions, one after another. It takes about 30 seconds.`)}

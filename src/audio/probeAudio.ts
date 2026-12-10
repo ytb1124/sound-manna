@@ -1,28 +1,40 @@
-// 단서 질문 편집본(구성안 6.2–6.3절). 곡 1의 3–4줄 구간(옥타브 도약 포함)을 실제 스템으로 브라우저에서 만든다.
-// 모든 편집본은 단서 하나만 바꾸고 원본과 같은 크기로 맞춘다(로빙 없음).
-// 높낮이(contour)·리듬(rhythm) 편집본은 트럼펫 다른 테이크가 있어야 해서(음높이를 옮기는 처리는 쓰지 않는다) 아직 만들 수 없다.
-// 실제 편집 파일이 생기면 PROBE_FILES에 경로를 넣으면 그 파일을 쓴다.
+// 단서 질문 편집본(구성안 6.2–6.3절). 세트마다 곡이 다르다: 세트 1 = 곡 1, 세트 2 = 곡 2, 세트 3 = 곡 3.
+// 질문 구간만 미리 잘라 둔 스템(public/audio/probe/, scripts/cut-probe-clips.mjs)으로 브라우저에서 만든다.
+// 모든 편집본은 단서 하나만 바꾸고 같은 크기로 맞춘다(로빙 없음). 차이를 분명히 알 수 있게 "강"으로 바꾼다.
+// 리듬은 음높이가 없는 타악기의 타격 위치만 옮긴다. 높낮이(contour)는 따로 녹음한 소리가 있어야 해서 아직 만들 수 없다.
 
 import { SONGS, beatToSec } from '../config/songs';
 import { tx } from '../i18n';
-import type { CueId, EmphId, StemId } from '../types';
+import type { CueId, EmphId, ProbeSet, SongId } from '../types';
 import { fetchTimeline } from './timeline';
 
-export type ClipId = 'orig' | CueId | `emph_${EmphId}`;
+export type ClipId = 'orig' | 'rhythm_orig' | CueId | `emph_${EmphId}`;
 
-/** 실제 파일 경로(구성안 8.2절 파일명). null이면 자리표시 */
-export const PROBE_FILES: Record<ClipId, string | null> = {
-  orig: null, // '/audio/p_hbd_orig.wav'
-  attack: null,
-  bright: null,
-  contour: null,
-  rhythm: null,
-  emph_melody: null,
-  emph_rhythm: null,
-  emph_bass: null,
-  emph_attack: null,
-  emph_clarity: null,
+/** 원본 쪽에 틀 소리. 리듬 질문은 두 소리 모두 타악기를 키워서 견준다 */
+export const baseClip = (cue: CueId | 'ref'): ClipId => (cue === 'rhythm' ? 'rhythm_orig' : 'orig');
+
+interface ProbeSong {
+  song: SongId;
+  /** 질문 구간(박). scripts/cut-probe-clips.mjs와 같아야 한다 */
+  beats: [number, number];
+  /** 구간 처음에서 첫 마디 첫 박까지의 박 수 */
+  downbeat: number;
+  stems: string[];
+  melody: string;
+  percussion: string;
+  /** 리듬 질문에서 두 소리 모두 타악기를 키우는 값(dB). 타악기 녹음이 작은 곡일수록 크게 */
+  rhythmDb: number;
+  /** 한 옥타브 위 베이스(곡 1에만 있다) */
+  bassHigh?: string;
+}
+
+export const PROBE_SONGS: Record<ProbeSet, ProbeSong> = {
+  1: { song: 'hbd', beats: [23, 35], downbeat: 1, stems: ['piano', 'cajon', 'trumpet', 'bass'], melody: 'trumpet', percussion: 'cajon', rhythmDb: 11, bassHigh: 'bass_oct' },
+  2: { song: 'nemo', beats: [108, 124], downbeat: 0, stems: ['vocal', 'piano', 'elec', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', rhythmDb: 11 },
+  3: { song: 'morning', beats: [100, 116], downbeat: 0, stems: ['vocal', 'keyboard', 'bass', 'drums'], melody: 'vocal', percussion: 'drums', rhythmDb: 4 },
 };
+
+export const probeSongTitle = (set: ProbeSet) => SONGS[PROBE_SONGS[set].song].title;
 
 /** 공개 표에 쓰는 "바꾼 것" 설명(리포트·내보내기, probe_manifest 역할) */
 export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; placeholderNote?: string }> = {
@@ -30,18 +42,22 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
     get label() { return tx('원본', 'Original'); },
     get change() { return tx('바꾸지 않았어요(같은 소리를 두 번)', 'Nothing changed (the same sound twice)'); },
   },
+  rhythm_orig: {
+    get label() { return tx('원본', 'Original'); },
+    get change() { return tx('원래 리듬이에요(타악기만 조금 키웠어요)', 'The original rhythm (only the percussion is a little louder)'); },
+  },
   attack: {
     get label() { return tx('시작 소리', 'Note start'); },
     get change() {
       return tx(
-        '시작 소리를 부드럽게 했어요(소리가 커지는 데 트럼펫·베이스 약 50 ms, 카혼 약 25 ms)',
-        'Made the note starts softer (each note takes longer to reach full volume: about 50 ms for trumpet and bass, about 25 ms for cajon)',
+        '시작 소리를 많이 부드럽게 했어요(음이 커지는 데 약 0.2초, 타악기는 약 0.08초)',
+        'Made the note starts much softer (each note takes about 0.2 s to reach full volume, percussion about 0.08 s)',
       );
     },
   },
   bright: {
     get label() { return tx('밝기', 'Brightness'); },
-    get change() { return tx('높은 소리를 줄여 어둡게 했어요(약 1.5 kHz 위를 줄임)', 'Turned down high sounds to make it darker (cut above about 1.5 kHz)'); },
+    get change() { return tx('높은 소리를 많이 줄여 어둡게 했어요(약 1 kHz 위를 줄임)', 'Turned high sounds down a lot to make it darker (cut above about 1 kHz)'); },
   },
   contour: {
     get label() { return tx('높낮이', 'Pitch'); },
@@ -55,27 +71,21 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
   },
   rhythm: {
     get label() { return tx('리듬', 'Rhythm'); },
-    get change() { return tx('"따-단" 하고 튀는 리듬을 고르게 바꿨어요(박자는 그대로)', 'Made the bouncy "da-dum" rhythm even (the beat stays the same)'); },
-    get placeholderNote() {
-      return tx(
-        '지금은 이 소리를 만들지 않아요(트럼펫을 따로 녹음한 소리가 있어야 해요). 이 설명은 예전 기록에만 나와요.',
-        "This sound isn't made right now (it needs a separately recorded trumpet). This note only appears in older records.",
-      );
-    },
+    get change() { return tx('타악기가 치는 자리를 엇박으로 옮겼어요(빠르기와 마디 첫 박은 그대로)', 'Moved the percussion hits off the beat (same speed, same first beat of each bar)'); },
   },
-  emph_melody: { get label() { return tx('멜로디 강조', 'Melody boost'); }, get change() { return tx('트럼펫 +6 dB', 'Trumpet +6 dB'); } },
-  emph_rhythm: { get label() { return tx('박 강조', 'Beat boost'); }, get change() { return tx('카혼 +6 dB', 'Cajon +6 dB'); } },
+  emph_melody: { get label() { return tx('멜로디 강조', 'Melody boost'); }, get change() { return tx('멜로디(트럼펫이나 노래) +9 dB', 'Melody (trumpet or singing) +9 dB'); } },
+  emph_rhythm: { get label() { return tx('박 강조', 'Beat boost'); }, get change() { return tx('타악기(카혼이나 드럼) +9 dB', 'Percussion (cajon or drums) +9 dB'); } },
   emph_bass: {
     get label() { return tx('저음 강조', 'Bass boost'); },
-    get change() { return tx('베이스 +6 dB, 한 옥타브 위 베이스를 −6 dB로 겹침', 'Bass +6 dB, plus the bass one octave up at −6 dB'); },
+    get change() { return tx('베이스 +9 dB(곡 1은 한 옥타브 위 베이스도 겹침)', 'Bass +9 dB (Song 1 also adds the bass one octave up)'); },
   },
   emph_attack: {
     get label() { return tx('시작 소리 강조', 'Note start boost'); },
-    get change() { return tx('모든 악기의 음이 시작된 직후 약 30 ms를 +6 dB 키움', 'First ~30 ms of every note on all instruments +6 dB'); },
+    get change() { return tx('모든 악기의 음이 시작된 직후 약 30 ms를 +9 dB 키움', 'First ~30 ms of every note on all instruments +9 dB'); },
   },
   emph_clarity: {
     get label() { return tx('또렷함 강조', 'Clarity boost'); },
-    get change() { return tx('1–3 kHz 대역 +6 dB(소리 맞추기 ④의 "또렷하게"와 같은 처리)', '1–3 kHz band +6 dB (the same as "clearer" in Sound setup step 4)'); },
+    get change() { return tx('1–3 kHz 대역 +9 dB', '1–3 kHz band +9 dB'); },
   },
 };
 
@@ -83,41 +93,37 @@ export const PROBE_MANIFEST: Record<ClipId, { label: string; change: string; pla
 export const CLIP_LOUDNESS_DB = -26;
 const PEAK_LIMIT_DB = -1;
 
-type RenderStemId = Extract<StemId, 'piano' | 'cajon' | 'trumpet' | 'bass' | 'bassOct'>;
-const STEM_URLS: Record<RenderStemId, { audio: string; tl?: string }> = {
-  piano: { audio: '/audio/hbd_stem_piano.flac', tl: '/audio/tl_hbd_piano.json' },
-  cajon: { audio: '/audio/hbd_stem_cajon.flac', tl: '/audio/tl_hbd_cajon.json' },
-  trumpet: { audio: '/audio/hbd_stem_trumpet.flac', tl: '/audio/tl_hbd_trumpet.json' },
-  bass: { audio: '/audio/hbd_stem_bass.flac', tl: '/audio/tl_hbd_bass.json' },
-  bassOct: { audio: '/audio/hbd_stem_bass_oct.flac' },
-};
-const MIX_STEMS: RenderStemId[] = ['piano', 'cajon', 'trumpet', 'bass'];
-
 interface Recipe {
-  /** 스템별 가감(dB). 방 기본 균형(모두 0 dB)에서 더한다 */
-  gainDb?: Partial<Record<RenderStemId, number>>;
+  /** 역할별 가감(dB). 방 기본 균형(모두 0 dB)에서 더한다 */
+  gain?: { melody?: number; percussion?: number; bass?: number; bassHigh?: number };
   /** 합에 거는 필터 */
   filter?: BiquadFilterOptions;
-  /** 음 시작마다 소리가 커지는 데 걸리는 시간(초). 스템별 */
-  softAttackSec?: Partial<Record<RenderStemId, number>>;
-  /** 음 시작 직후 이 시간(초) 동안만 +dB 더하는 스템 */
-  sharpAttack?: { stems: RenderStemId[]; db: number; sec: number };
+  /** 음 시작마다 소리가 커지는 데 걸리는 시간(초) */
+  softAttack?: { sec: number; percussionSec: number };
+  /** 음 시작 직후 이 시간(초) 동안만 +dB */
+  sharpAttack?: { db: number; sec: number };
+  /** 타악기를 곡마다 정한 값(rhythmDb)만큼 키운다 */
+  rhythmMix?: boolean;
+  /** 타악기 타격을 엇박으로 옮긴다 */
+  offbeat?: boolean;
 }
 
 const RECIPES: Partial<Record<ClipId, Recipe>> = {
   orig: {},
-  attack: { softAttackSec: { trumpet: 0.05, bass: 0.05, cajon: 0.025 } },
-  bright: { filter: { type: 'lowpass', frequency: 1500, Q: Math.SQRT1_2 } }, // 2차 = 12 dB/옥타브
-  emph_melody: { gainDb: { trumpet: 6 } },
-  emph_rhythm: { gainDb: { cajon: 6 } },
-  emph_bass: { gainDb: { bass: 6, bassOct: -6 } },
-  // 소리 맞추기 ④ "또렷하게"와 같은 처리(엔진의 eqMid: 1.7 kHz 중심 peaking, Q 0.9)를 +6 dB로
-  emph_clarity: { filter: { type: 'peaking', frequency: 1700, Q: 0.9, gain: 6 } },
-  emph_attack: { sharpAttack: { stems: ['piano', 'cajon', 'trumpet', 'bass'], db: 6, sec: 0.03 } },
+  attack: { softAttack: { sec: 0.2, percussionSec: 0.08 } },
+  bright: { filter: { type: 'lowpass', frequency: 1000, Q: Math.SQRT1_2 } }, // 2차 = 12 dB/옥타브
+  rhythm_orig: { rhythmMix: true },
+  rhythm: { rhythmMix: true, offbeat: true },
+  emph_melody: { gain: { melody: 9 } },
+  emph_rhythm: { gain: { percussion: 9 } },
+  emph_bass: { gain: { bass: 9, bassHigh: -3 } },
+  // 소리 맞추기 ④ "또렷하게"와 같은 대역(1.7 kHz 중심 peaking, Q 0.9)
+  emph_clarity: { filter: { type: 'peaking', frequency: 1700, Q: 0.9, gain: 9 } },
+  emph_attack: { sharpAttack: { db: 9, sec: 0.03 } },
 };
 
 /** 단서 편집본으로 만들 수 있는 클립 */
-export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'attack', 'bright', 'emph_melody', 'emph_rhythm', 'emph_bass', 'emph_attack', 'emph_clarity'];
+export const AVAILABLE_CLIPS: ClipId[] = ['orig', 'rhythm_orig', 'attack', 'bright', 'rhythm', 'emph_melody', 'emph_rhythm', 'emph_bass', 'emph_attack', 'emph_clarity'];
 
 /** 편집본을 만드는 표본 속도. 기기 문맥(ctx.sampleRate)이 44.1·48 kHz 어느 쪽이든 같게 만들고, 재생할 때 브라우저가 맞춘다 */
 export const CLIP_RATE = 48000;
@@ -158,69 +164,46 @@ function newOffline(channels: number, length: number, rate: number): OfflineAudi
 const cache = new Map<string, Promise<AudioBuffer>>();
 const stemCache = new Map<string, Promise<{ data: Float32Array<ArrayBuffer>; onsets: number[] }>>();
 
-/** 곡 1의 B 구간(3–4줄, 초). 끝에 0.4초 여음을 더한다 */
-export function probeRegion() {
-  const s = SONGS.hbd;
-  const b = s.lines.find((l) => l.id === 'b')!;
-  return { start: beatToSec(s, b.startBeat), end: beatToSec(s, b.endBeat) + 0.4 };
-}
-
-export function getProbeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
-  const key = id;
+export function getProbeClip(_ctx: BaseAudioContext, id: ClipId, set: ProbeSet): Promise<AudioBuffer> {
+  const key = `${set}:${id}`;
   let hit = cache.get(key);
   if (!hit) {
-    hit = makeClip(ctx, id);
+    if (!RECIPES[id]) return Promise.reject(new Error(`probe clip "${id}" is not available (needs a separate take)`));
+    hit = renderClip(CLIP_RATE, id, set);
     cache.set(key, hit);
     hit.catch(() => cache.delete(key)); // 실패는 기억하지 않는다
   }
   return hit;
 }
 
-async function makeClip(ctx: BaseAudioContext, id: ClipId): Promise<AudioBuffer> {
-  const url = PROBE_FILES[id];
-  if (url) {
-    const res = await fetch(url).catch((e) => {
-      throw new ProbeAudioError('fetch', String(e));
-    });
-    if (!res.ok) throw new ProbeAudioError('fetch', `${url}: ${res.status}`);
-    return decode(ctx, await res.arrayBuffer());
-  }
-  if (!RECIPES[id]) throw new Error(`probe clip "${id}" is not available (needs a separate trumpet take)`);
-  return renderClip(CLIP_RATE, id);
-}
-
-/** 한 스템의 구간 조각과 그 안의 음 시작 시각(조각 처음 = 0초) */
-function loadStem(sampleRate: number, sid: RenderStemId) {
-  const key = `${sid}:${sampleRate}`;
+/** 미리 잘라 둔 스템 조각과 그 안의 음 시작 시각(조각 처음 = 0초) */
+function loadStem(sampleRate: number, set: ProbeSet, stem: string) {
+  const { song, beats } = PROBE_SONGS[set];
+  const key = `${song}:${stem}:${sampleRate}`;
   let hit = stemCache.get(key);
   if (!hit) {
     hit = (async () => {
-      const { start, end } = probeRegion();
-      const u = STEM_URLS[sid];
-      const [bytes, tl] = await Promise.all([
-        fetch(u.audio)
-          .then((r) => {
-            if (!r.ok) throw new Error(`${u.audio}: ${r.status}`);
-            return r.arrayBuffer();
-          })
-          .catch((e) => {
-            throw new ProbeAudioError('fetch', e instanceof Error ? e.message : String(e));
-          }),
-        u.tl
-          ? fetchTimeline(u.tl).then((t) => {
-              if (!t) throw new ProbeAudioError('fetch', `${u.tl}: no timeline`); // 음 시작 시각 없이는 편집본이 달라지지 않는다
-              return t;
-            })
-          : Promise.resolve(null),
-      ]);
+      const url = `/audio/probe/${song}_${stem}.flac`;
+      const bytes = await fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`${url}: ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .catch((e) => {
+          throw new ProbeAudioError('fetch', e instanceof Error ? e.message : String(e));
+        });
       // 디코딩용 문맥(소리는 내지 않는다). 스템은 모노
       const dec = await decode(newOffline(1, 1, sampleRate), bytes);
-      const all = dec.getChannelData(0);
-      const i0 = Math.round(start * dec.sampleRate);
-      const len = Math.round((end - start) * dec.sampleRate);
-      const data = new Float32Array(len);
-      data.set(all.subarray(i0, i0 + len));
-      const onsets = (tl?.onsets ?? []).map((o) => o.t - start).filter((t) => t > -0.05 && t < end - start);
+      const data = new Float32Array(dec.length);
+      data.set(dec.getChannelData(0));
+      let onsets: number[] = [];
+      if (stem !== 'bass_oct') {
+        const tlUrl = `/audio/tl_${song}_${stem}.json`;
+        const tl = await fetchTimeline(tlUrl);
+        if (!tl) throw new ProbeAudioError('fetch', `${tlUrl}: no timeline`); // 음 시작 시각 없이는 편집본이 달라지지 않는다
+        const start = beatToSec(SONGS[song], beats[0]);
+        onsets = (tl.onsets ?? []).map((o) => o.t - start).filter((t) => t > -0.05 && t < data.length / sampleRate);
+      }
       return { data, onsets };
     })();
     stemCache.set(key, hit);
@@ -229,16 +212,37 @@ function loadStem(sampleRate: number, sid: RenderStemId) {
   return hit;
 }
 
-/** 음 시작마다 소리를 0에서 rise초 동안 올린다(길이·리듬은 그대로, 시작 부분만 부드럽게) */
-function softAttack(g: AudioParam, onsets: number[], rise: number) {
-  g.setValueAtTime(1, 0);
-  for (const t of onsets) {
-    if (t < 0.02) continue;
-    // 시작 직전 8 ms에 걸쳐 내렸다가 시작 시각부터 rise 동안 올린다(앞 음의 끝과 겹치지 않게 앞 음이 가까우면 짧게)
-    g.setValueAtTime(1, Math.max(0, t - 0.012));
-    g.linearRampToValueAtTime(0.0, t - 0.003);
-    g.linearRampToValueAtTime(1, t - 0.003 + rise);
+/**
+ * 타악기 엇박: 마디 첫 박이 아닌 박마다 앞 반 박과 뒤 반 박을 맞바꾼다.
+ * 첫 박과 빠르기는 그대로이고, 나머지 타격은 "그리고" 자리로 옮겨 간다. 타격 앞머리가 잘리지 않게 15 ms 앞에서 자른다.
+ */
+function offbeat(data: Float32Array<ArrayBuffer>, sampleRate: number, beatSec: number, downbeat: number, meter: number) {
+  const out = new Float32Array(data);
+  const half = Math.round((beatSec / 2) * sampleRate);
+  const fade = Math.round(0.005 * sampleRate);
+  for (let b = 0; ; b++) {
+    const i0 = Math.max(0, Math.round((b * beatSec - 0.015) * sampleRate));
+    if (i0 + 2 * half > data.length) break;
+    if ((((b - downbeat) % meter) + meter) % meter === 0) continue;
+    for (let i = 0; i < half; i++) {
+      const w = Math.min(1, i / fade, (half - 1 - i) / fade); // 자른 곳 잡음 방지
+      out[i0 + i] = data[i0 + half + i] * w;
+      out[i0 + half + i] = data[i0 + i] * w;
+    }
   }
+  return out;
+}
+
+/** 음 시작마다 소리를 0에서 sec초 동안 올린다(다음 음 시작까지). 길이·리듬은 그대로, 시작 부분만 부드럽게 */
+function softAttack(data: Float32Array<ArrayBuffer>, sampleRate: number, onsets: number[], sec: number) {
+  const out = new Float32Array(data);
+  const rise = Math.round(sec * sampleRate);
+  onsets.forEach((t, k) => {
+    const i0 = Math.max(0, Math.round((t - 0.003) * sampleRate));
+    const next = k + 1 < onsets.length ? Math.round((onsets[k + 1] - 0.003) * sampleRate) : data.length;
+    for (let i = i0; i < Math.min(i0 + rise, next, data.length); i++) out[i] = data[i] * ((i - i0) / rise) ** 2;
+  });
+  return out;
 }
 
 /** 음 시작 직후 sec 동안만 db만큼 더 키운다(5 ms 올림 + 부드럽게 내림, 클릭 없음) */
@@ -274,10 +278,12 @@ export function peakDb(data: Float32Array): number {
   return 20 * Math.log10(m || 1e-9);
 }
 
-async function renderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> {
+async function renderClip(sampleRate: number, id: ClipId, set: ProbeSet): Promise<AudioBuffer> {
   const r = RECIPES[id]!;
-  const sids: RenderStemId[] = r.gainDb?.bassOct != null ? [...MIX_STEMS, 'bassOct'] : MIX_STEMS;
-  const stems = await Promise.all(sids.map((s) => loadStem(sampleRate, s)));
+  const p = PROBE_SONGS[set];
+  const meta = SONGS[p.song];
+  const sids = r.gain?.bassHigh != null && p.bassHigh ? [...p.stems, p.bassHigh] : p.stems;
+  const stems = await Promise.all(sids.map((s) => loadStem(sampleRate, set, s)));
   const len = stems[0].data.length;
   const off = newOffline(1, len, sampleRate);
   const bus = new GainNode(off);
@@ -285,15 +291,19 @@ async function renderClip(sampleRate: number, id: ClipId): Promise<AudioBuffer> 
   if (r.filter) tail = bus.connect(new BiquadFilterNode(off, r.filter));
   tail.connect(off.destination);
   sids.forEach((sid, k) => {
-    const { data, onsets } = stems[k];
+    const { onsets } = stems[k];
+    let { data } = stems[k];
+    const perc = sid === p.percussion;
+    if (r.softAttack) data = softAttack(data, sampleRate, onsets, perc ? r.softAttack.percussionSec : r.softAttack.sec);
+    if (r.offbeat && perc) data = offbeat(data, sampleRate, 60 / meta.bpm, p.downbeat, meta.meter);
     const b = off.createBuffer(1, len, sampleRate);
-    b.copyToChannel(data, 0);
+    b.copyToChannel(data.subarray(0, len), 0);
     const src = new AudioBufferSourceNode(off, { buffer: b });
-    const trim = new GainNode(off, { gain: Math.pow(10, (r.gainDb?.[sid] ?? 0) / 20) });
+    const role = perc ? 'percussion' : sid === p.melody ? 'melody' : sid === 'bass' ? 'bass' : sid === p.bassHigh ? 'bassHigh' : null;
+    const db = ((role && r.gain?.[role]) || 0) + (r.rhythmMix && perc ? p.rhythmDb : 0);
+    const trim = new GainNode(off, { gain: Math.pow(10, db / 20) });
     const env = new GainNode(off, { gain: 1 });
-    const rise = r.softAttackSec?.[sid];
-    if (rise) softAttack(env.gain, onsets, rise);
-    if (r.sharpAttack?.stems.includes(sid)) sharpAttack(env.gain, onsets, r.sharpAttack.db, r.sharpAttack.sec);
+    if (r.sharpAttack) sharpAttack(env.gain, onsets, r.sharpAttack.db, r.sharpAttack.sec);
     src.connect(env).connect(trim).connect(bus);
     src.start();
   });

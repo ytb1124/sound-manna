@@ -1,4 +1,6 @@
 // S3. 나의 청취 단서 (구성안 3.3절 S3, 6.4절)
+import { probeSongTitle } from '../../audio/probeAudio';
+import { nextProbeSet } from '../../config/probes';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
@@ -41,7 +43,7 @@ export default function Report() {
   }, [total]);
 
   const revealed = probe.completedSets.length > 0;
-  const nextSet: 1 | 2 = probe.completedSets.includes(1) && !probe.completedSets.includes(2) ? 2 : 1;
+  const nextSet = nextProbeSet(probe.completedSets) ?? 1;
   const reflections = probe.reflections.filter((r) => probe.completedSets.includes(r.set));
   const hist = historyLines(profile);
 
@@ -108,8 +110,8 @@ export default function Report() {
                   {tx('그 카드로 가서 다시 듣기', 'Go to that card and listen again')}
                 </button>
               ) : (
-                <Link to={data.next.href ?? '/probe/set2'} className="btn btn-primary">
-                  {data.next.kind === 'differ' ? tx('합주실로 가기', 'Go to the Ensemble Room') : tx('세트 2 시작하기', 'Start Set 2')}
+                <Link to={data.next.href ?? '/room/hbd'} className="btn btn-primary">
+                  {data.next.set ? tx(ko`세트 ${data.next.set} 시작하기`, `Start Set ${data.next.set}`) : tx('합주실로 가기', 'Go to the Ensemble Room')}
                 </Link>
               )}
             </div>
@@ -265,7 +267,7 @@ export default function Report() {
                 <tbody>
                   {reveal.map((r) => (
                     <tr key={`${r.set}-${r.itemId}`}>
-                      <td>{tx('세트', 'Set')} {r.set} · {r.n}</td>
+                      <td>{tx('세트', 'Set')} {r.set} · {r.n}<div className="small muted">{probeSongTitle(r.set)}</div></td>
                       <td>
                         {r.text}
                         {r.note && <div className="small muted">{r.note}</div>}

@@ -2,8 +2,8 @@
 // 화면과 분리했고, 기준값은 RULES로 export해 화면의 "이 결과는 어떻게 만들었나요?"에 그대로 보여 준다.
 // 아래 기준값은 모두 설계값(추론)이며 근거가 없다.
 
-import { emphClip, PROBE_MANIFEST, type ClipId } from '../audio/probeAudio';
-import { AVAILABLE_A_CUES, REFLECTION_CHIPS, REPORT_CUES, type ReportCue } from '../config/probes';
+import { emphClip, probeSongTitle, PROBE_MANIFEST, type ClipId } from '../audio/probeAudio';
+import { AVAILABLE_A_CUES, nextProbeSet, PROBE_SETS, REFLECTION_CHIPS, REPORT_CUES, type ReportCue } from '../config/probes';
 import type { ProbeState } from './probe';
 import { summarizeLog } from './log';
 import type {
@@ -14,6 +14,7 @@ import type {
   ProbeResponse,
   ProbeResponseA,
   ProbeResponseB,
+  ProbeSet,
   Reflection,
 } from '../types';
 import { ALL_INSTRUMENTS, INSTRUMENTS } from '../types';
@@ -53,12 +54,12 @@ function liveList(items: (() => string)[]): string[] {
 /** 화면에 그대로 보여 줄 규칙 문장 */
 export const RULE_TEXT: string[] = liveList([
   () => tx(
-    ko`차이가 들렸나요: 원본끼리 비교한 기준 쌍에 표시한 값의 평균이 "기준값"이에요. 포인트값 = 그 포인트를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 포인트값이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
-    `Could you hear a difference?: the "baseline" is the average of your ratings for the pairs where both sounds were the original. Point value = the average of your ratings for the sound with that point changed − the baseline (0 if below 0). A point value of ${RULES.feelBig} or more is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
+    ko`차이가 들렸나요: 곡마다 원본끼리 비교한 쌍에 표시한 값이 그 곡의 "기준값"이에요. 곡별 포인트값 = 그 곡에서 그 포인트를 바꾼 소리에 표시한 값의 평균 − 기준값 (0보다 작으면 0). 곡별 값을 평균한 것이 ${RULES.feelBig} 이상이면 "크게 느낌", ${RULES.feelSome}–${RULES.feelBig - 1}이면 "조금 느낌", ${RULES.feelSome} 미만이면 "거의 못 느낌"이라고 말해요. 건너뛴 문항은 빼요.`,
+    `Could you hear a difference?: for each song, your rating for the original-vs-original pair is that song's "baseline". Point value per song = the average of your ratings for the sound with that point changed in that song − the baseline (0 if below 0). If the average across songs is ${RULES.feelBig} or more it is "Felt a big difference", ${RULES.feelSome}–${RULES.feelBig - 1} is "Felt some difference", and under ${RULES.feelSome} is "Barely felt a difference". Skipped questions are left out.`,
   ),
   () => tx(
-    ko`흔들림: 같은 포인트에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 포인트는 "한 번만 들었어요"라고 적어요.`,
-    `Not steady: if your two ratings for the same point differ by ${RULES.shaky} or more, we write "Not steady yet". If you heard a point only once, we write "Heard only once".`,
+    ko`흔들림: 같은 곡에서 같은 포인트에 표시한 두 값이 ${RULES.shaky} 이상 차이 나면 "아직 흔들려요"라고 적어요. 한 번만 들은 포인트는 "한 번만 들었어요"라고 적어요. 곡이 다르면 값이 다른 것이 자연스러워서 흔들림으로 보지 않아요.`,
+    `Not steady: if your two ratings for the same point in the same song differ by ${RULES.shaky} or more, we write "Not steady yet". If you heard a point only once, we write "Heard only once". Different songs can naturally give different values, so that doesn't count.`,
   ),
   () => tx(
     ko`주의문: 기준값이 ${RULES.refCaution} 이상이면 "차이가 없을 때도 다르다고 느끼는 편이에요. 값을 조심해서 보세요."를 보여 줘요.`,
@@ -93,8 +94,8 @@ export const RULE_TEXT: string[] = liveList([
 /** 6.5절 한계 요약 */
 export const LIMIT_TEXT: string[] = liveList([
   () => tx(
-    '연구에서는 포인트를 가늠하려고 수백 쌍을 들었어요. 여기서는 포인트당 두세 번만 들었어요. 이 정도로 개인의 포인트를 믿을 만하게 알 수 있는지는 확인된 적이 없어요.',
-    'In research, people listened to hundreds of pairs to estimate their points. Here you listened only two or three times per point. No one has checked whether this is enough to know a person\'s points reliably.',
+    '연구에서는 포인트를 가늠하려고 수백 쌍을 들었어요. 여기서는 포인트당 곡마다 한두 번만 들었어요. 이 정도로 개인의 포인트를 믿을 만하게 알 수 있는지는 확인된 적이 없어요.',
+    'In research, people listened to hundreds of pairs to estimate their points. Here you listened only once or twice per point in each song. No one has checked whether this is enough to know a person\'s points reliably.',
   ),
   () => tx(
     '내가 말한 것과 실제로 쓴 포인트가 얼마나 일치하는지도 인공와우 음악에서는 연구된 적이 없어요.',
@@ -151,6 +152,10 @@ export interface CueSummary {
     differentGood: number;
   };
   say: { chipCount: number; notes: string[] };
+  /** 곡(세트)마다의 차이 느낌 */
+  bySet: { set: ProbeSet; level: FeelLevel }[];
+  /** [다시 들어 보기]에 쓸 세트(가장 최근에 답한 곡) */
+  replaySet: ProbeSet;
   /** 일치 판단에 쓰는 세 소스 */
   sources: { feelBig: boolean; picked: boolean; chips: boolean };
   hasData: boolean;
@@ -181,7 +186,8 @@ export interface LogFacts {
 }
 
 export interface NextStep {
-  kind: 'shaky' | 'differ' | 'set2';
+  kind: 'shaky' | 'differ' | 'more';
+  set?: ProbeSet;
   text: string;
   cue?: ReportCue;
   href?: string;
@@ -203,7 +209,7 @@ export interface ReportData {
   /** 답이 절반 미만이라 견줄 내용이 없음 */
   mostlyEmpty: boolean;
   /** 다시 하기를 권할 세트(답이 빈 질문이 있는 세트) */
-  redoSet: 1 | 2;
+  redoSet: ProbeSet;
   ref: { mean: number | null; n: number; caution: boolean };
   cues: CueSummary[];
   bass: { appeared: number; chosen: number };
@@ -266,12 +272,17 @@ export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
   const cues: CueSummary[] = REPORT_CUES.map((c) => {
     const items = A.filter((r) => r.cue === c.aCue);
     const ratings = items.filter(rated).map((r) => r.rating as number);
-    let level: FeelLevel | null = null;
-    if (ratings.length) {
-      const delta = Math.max(0, mean(ratings) - refBase);
-      level = delta >= RULES.feelBig ? 'big' : delta >= RULES.feelSome ? 'some' : 'none';
-    }
-    const shaky = ratings.length >= 2 && Math.max(...ratings) - Math.min(...ratings) >= RULES.shaky;
+    const levelOf = (d: number): FeelLevel => (d >= RULES.feelBig ? 'big' : d >= RULES.feelSome ? 'some' : 'none');
+    // 곡마다 원래 음색이 달라, 기준값과 값은 곡 안에서 따로 잡은 뒤 평균한다
+    const perSet = PROBE_SETS.flatMap((set) => {
+      const xs = items.filter((r) => r.set === set).filter(rated).map((r) => r.rating as number);
+      if (!xs.length) return [];
+      const own = A.filter((r) => r.set === set && r.cue === 'ref').filter(rated).map((r) => r.rating as number);
+      return [{ set, delta: Math.max(0, mean(xs) - (own.length ? mean(own) : refBase)), spread: Math.max(...xs) - Math.min(...xs) }];
+    });
+    const level = perSet.length ? levelOf(mean(perSet.map((x) => x.delta))) : null;
+    const shaky = perSet.some((x) => x.spread >= RULES.shaky);
+    const latest = [...items].filter(rated).sort((x, y) => y.at.localeCompare(x.at))[0];
 
     // (2) 고른 것
     const bs = B.filter((r) => (r.a === c.bEmph || r.b === c.bEmph) && r.clearer !== null);
@@ -304,6 +315,8 @@ export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
       instrument: c.instrument,
       aCue: c.aCue,
       feel: { level, n: ratings.length, shaky, once: ratings.length === 1 },
+      bySet: perSet.map((x) => ({ set: x.set, level: levelOf(x.delta) })),
+      replaySet: latest?.set ?? 1,
       pick: { appeared: bs.length, chosen, sure, some, unsure, differentGood },
       say: { chipCount, notes },
       sources: {
@@ -326,7 +339,7 @@ export function buildReport(state: ProbeState, events: LogEvent[]): ReportData {
   const consistency = buildConsistency(A);
   const log = buildLogFacts(events);
   const sentences = buildSentences(cues, log);
-  const next = buildNext(cues);
+  const next = buildNext(cues, state.completedSets);
 
   return {
     hasResponses: state.responses.length > 0,
@@ -379,15 +392,6 @@ function buildConsistency(A: ProbeResponseA[]): ConsistencyItem[] {
     if (!orig || orig.rating === null) continue;
     const level = consistencyLevel(Math.abs(orig.rating - r.rating));
     out.push({ kind: 'within', label: `${tx('세트', 'Set')} ${r.set} · ${cueName(r.cue)}`, level, text: CONSIST_TEXT[level] });
-  }
-  // 세트 간: 세트 1·2의 같은 단서(반복 문항 제외)
-  const cueList: (CueId | 'ref')[] = ['ref', 'attack', 'bright', 'contour', 'rhythm'];
-  for (const c of cueList) {
-    const a1 = A.find((x) => x.set === 1 && x.cue === c && !x.isRepeat);
-    const a2 = A.find((x) => x.set === 2 && x.cue === c && !x.isRepeat);
-    if (!a1 || !a2 || a1.rating === null || a2.rating === null) continue;
-    const level = consistencyLevel(Math.abs(a1.rating - a2.rating));
-    out.push({ kind: 'between', label: `${tx('세트 1·2', 'Sets 1 & 2')} · ${cueName(c)}`, level, text: CONSIST_TEXT[level] });
   }
   return out;
 }
@@ -473,7 +477,7 @@ function buildSentences(cues: CueSummary[], log: LogFacts): ReportSentence[] {
   return [...agree, ...differBig, ...differChip, ...logSentence].slice(0, RULES.maxSentences);
 }
 
-function buildNext(cues: CueSummary[]): NextStep {
+function buildNext(cues: CueSummary[], done: ProbeSet[]): NextStep {
   const shaky = cues.find((c) => c.feel.shaky);
   if (shaky) {
     return { kind: 'shaky', cue: shaky.id, text: tx(ko`"${shaky.label}" 질문만 다시 들어 보기`, `Listen again to just the "${shaky.label}" question`) };
@@ -490,12 +494,14 @@ function buildNext(cues: CueSummary[]): NextStep {
         : `합주실에서 "${differ.label}"${withParticle(differ.label)} 관련된 안내 카드 열기`;
     return { kind: 'differ', cue: differ.id, text, href: '/room/hbd' };
   }
-  return { kind: 'set2', text: tx('다른 순서로 다시 비교해 보기(세트 2)', 'Compare the sounds in a different order (Set 2)'), href: '/probe/set2' };
+  const set = nextProbeSet(done);
+  if (set) return { kind: 'more', set, text: tx(ko`다른 곡으로 비교해 보기(세트 ${set} · ${probeSongTitle(set)})`, `Compare with another song (Set ${set} · ${probeSongTitle(set)})`), href: `/probe/set${set}` };
+  return { kind: 'more', text: tx('합주실에서 세 곡을 더 들어 보기', 'Listen to the three songs more in the Ensemble Room'), href: '/room/hbd' };
 }
 
 // ───────── 공개 표 ─────────
 export interface RevealRow {
-  set: 1 | 2;
+  set: ProbeSet;
   n: number;
   itemId: string;
   text: string;
@@ -530,7 +536,7 @@ export function describeChange(r: ProbeResponse): { text: string; note?: string 
 /** 끝낸 세트의 문항을 풀어 쓴 순서(응답한 시각순)로 번호를 매긴다 */
 export function buildRevealRows(state: ProbeState): RevealRow[] {
   const rows: RevealRow[] = [];
-  for (const set of [1, 2] as const) {
+  for (const set of PROBE_SETS) {
     if (!state.completedSets.includes(set)) continue;
     const rs = state.responses.filter((r) => r.set === set).sort((x, y) => x.at.localeCompare(y.at));
     rs.forEach((r, i) => {

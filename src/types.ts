@@ -133,13 +133,16 @@ export type CueId = 'attack' | 'bright' | 'contour' | 'rhythm';
 export type EmphId = 'melody' | 'rhythm' | 'bass' | 'attack' | 'clarity';
 export type ChipId = 'attack' | 'bright' | 'pitch' | 'rhythm' | 'loudness' | 'visual' | 'unsure' | 'other';
 
+/** 잠깐 질문 세트. 세트마다 곡이 다르다(1 = 곡 1, 2 = 곡 2, 3 = 곡 3) */
+export type ProbeSet = 1 | 2 | 3;
+
 export type ProbeItem =
   | { kind: 'A'; id: string; cue: CueId | 'ref'; repeatOf?: string }
   | { kind: 'B'; id: string; pair: [EmphId, EmphId] };
 
 export interface ProbeResponseA {
   kind: 'A';
-  set: 1 | 2;
+  set: ProbeSet;
   itemId: string;
   cue: CueId | 'ref';
   isRepeat: boolean;
@@ -163,7 +166,7 @@ export interface ProbeResponseA {
 
 export interface ProbeResponseB {
   kind: 'B';
-  set: 1 | 2;
+  set: ProbeSet;
   itemId: string;
   /** 화면의 A, B에 놓인 강조 버전 */
   a: EmphId;
@@ -181,7 +184,7 @@ export interface ProbeResponseB {
 export type ProbeResponse = ProbeResponseA | ProbeResponseB;
 
 export interface Reflection {
-  set: 1 | 2;
+  set: ProbeSet;
   chips: ChipId[];
   text: string;
   revised: string | null;

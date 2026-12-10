@@ -3,7 +3,7 @@ import { engine } from '../../audio/engine';
 import { emphClip } from '../../audio/probeAudio';
 import { tx } from '../../i18n';
 import { addProbeResponse } from '../../store/probe';
-import type { ProbeItem, ProbeResponseB } from '../../types';
+import type { ProbeItem, ProbeResponseB, ProbeSet } from '../../types';
 import { Choices, ClipFailure, ListenButton, ProgressBar, useProbeClips, type ItemRand } from './probeShared';
 
 type ItemB = Extract<ProbeItem, { kind: 'B' }>;
@@ -16,7 +16,7 @@ export default function ProbeB({
   total,
   onNext,
 }: {
-  set: 1 | 2;
+  set: ProbeSet;
   item: ItemB;
   rand: ItemRand;
   index: number;
@@ -24,7 +24,7 @@ export default function ProbeB({
   onNext: () => void;
 }) {
   const [a, b] = rand.flip ? [item.pair[1], item.pair[0]] : item.pair;
-  const { bufs, error, retry } = useProbeClips([emphClip(a), emphClip(b)]);
+  const { bufs, error, retry } = useProbeClips([emphClip(a), emphClip(b)], set);
   const [listens, setListens] = useState({ A: 0, B: 0 });
   const [clearer, setClearer] = useState<ProbeResponseB['clearer']>(null);
   const [confidence, setConfidence] = useState<ProbeResponseB['confidence']>(null);

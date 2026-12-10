@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon';
 import { ko, tx } from '../../i18n';
 import { logEvent } from '../../store/log';
 import { AVAILABLE_A_CUES } from '../../config/probes';
-import type { CueId, EmphId, ProbeItem } from '../../types';
+import type { CueId, EmphId, ProbeItem, ProbeSet } from '../../types';
 import './probe.css';
 
 export type ProbeStage = 'intro' | 'practice' | 'items' | 'reflect' | 'done';
@@ -19,7 +19,7 @@ export interface ItemRand {
 }
 
 export interface ProbeSession {
-  set: 1 | 2;
+  set: ProbeSet;
   items: ProbeItem[];
   rand: Record<string, ItemRand>;
   practiceRand: ItemRand;
@@ -31,9 +31,9 @@ export function makeRand(): ItemRand {
   return { origIsA: Math.random() < 0.5, flip: Math.random() < 0.5 };
 }
 
-const skey = (set: number) => `cihall.probeSession.set${set}`;
+const skey = (set: number) => `cihall.probeSession2.set${set}`;
 
-export function loadSession(set: 1 | 2): ProbeSession | null {
+export function loadSession(set: ProbeSet): ProbeSession | null {
   try {
     const raw = sessionStorage.getItem(skey(set));
     if (!raw) return null;
@@ -74,7 +74,7 @@ export function saveSession(s: ProbeSession) {
     /* 저장 안 돼도 계속 */
   }
 }
-export function clearSession(set: 1 | 2) {
+export function clearSession(set: ProbeSet) {
   try {
     sessionStorage.removeItem(skey(set));
   } catch {
@@ -88,8 +88,8 @@ export interface ClipError {
 }
 
 /** 클립을 미리 만들어 둔다. 실패하면 한 번 저절로 다시 해 보고, 그래도 안 되면 error를 돌려준다(retry로 다시 시도) */
-export function useProbeClips(ids: ClipId[]) {
-  const key = ids.join('|');
+export function useProbeClips(ids: ClipId[], set: ProbeSet) {
+  const key = `${set}:${ids.join('|')}`;
   const [bufs, setBufs] = useState<Partial<Record<ClipId, AudioBuffer>> | null>(null);
   const [error, setError] = useState<ClipError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -119,7 +119,7 @@ export function useProbeClips(ids: ClipId[]) {
         clearTimeout(timer);
       };
     }
-    Promise.all(ids.map((id) => getProbeClip(ctx, id)))
+    Promise.all(ids.map((id) => getProbeClip(ctx, id, set)))
       .then((arr) => {
         if (!alive) return;
         const o: Partial<Record<ClipId, AudioBuffer>> = {};

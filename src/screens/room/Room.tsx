@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { nextProbeSet } from '../../config/probes';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { engine, useEngineState } from '../../audio/useEngine';
 import { InstrumentCard, VolumeStrip, volumeWord } from '../../components/instruments/InstrumentCard';
@@ -315,7 +316,8 @@ function RoomInner({ song }: { song: SongId }) {
   };
 
   const sets = probe.completedSets;
-  const probeTarget = !sets.includes(1) ? '/probe/set1' : !sets.includes(2) ? '/probe/set2' : '/report';
+  const nextSet = nextProbeSet(sets);
+  const probeTarget = nextSet ? `/probe/set${nextSet}` : '/report';
 
   return (
     <main className="page room-page" inert={!ready}>
