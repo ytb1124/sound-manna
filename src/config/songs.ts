@@ -32,10 +32,15 @@ export interface SongConfig {
   /** 자리표시 소리의 곡 길이(초, 임시값). 실제 파일이 있으면 파일 길이를 쓴다 */
   placeholderDurationSec: number;
   /**
-   * 곡 보정(dB). 마스터 앞에서 곡 전체에 더해, 기본 믹스(모든 악기 켬, 악기 크기 0 dB)의 통합 라우드니스를 세 곡 모두 −23 LUFS로 맞춘다.
-   * 값은 `node scripts/measure-loudness.mjs --suggest`로 다시 잰다. 스템 파일이나 spreadPan을 바꾸면 다시 잰다.
+   * 곡 보정(dB). 마스터 앞에서 곡 전체에 더한다. 세 곡의 통합 라우드니스가 이미 0.3 LU 안이라 지금은 모두 0.
+   * 값은 `node scripts/measure-loudness.mjs --suggest`로 잰다.
    */
   gainDb: number;
+  /**
+   * 곡 위치(초)에 따른 추가 보정 곡선. 점 사이는 dB로 직선, 처음 점 앞·마지막 점 뒤는 그 값을 유지한다.
+   * 구간 반복·곡 반복으로 곡 처음으로 돌아가면 곡선도 처음부터 다시 시작한다. 없으면 0 dB.
+   */
+  gainEnvelope?: { t: number; db: number }[];
   /** 이 곡의 악기(카드·목록 순서). 스템은 악기마다 하나씩 있어야 한다 */
   instruments: InstrumentId[];
   /** 악기 기본 그림 대신 쓸 그림(예: 곡 2·3의 베이스는 일렉 베이스) */
@@ -69,7 +74,12 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 100,
     startOffsetSec: 0.6,
     placeholderDurationSec: 56.4, // 실제 파일이 있으면 쓰이지 않는다
-    gainDb: -2.7,
+    gainDb: 0,
+    // 처음 25초를 ≈ −21 LUFS로(곡 1은 기본이 −21.2라 +2 dB만). 1절이 끝나고 2절이 시작하는 21.6초(박 35)까지 dB 직선으로 내린다.
+    gainEnvelope: [
+      { t: 0, db: 2 },
+      { t: 21.6, db: 0 },
+    ],
     instruments: ['piano', 'cajon', 'trumpet', 'bass'],
     labels: { bass: () => tx('콘트라베이스', 'Bass') },
     shortLabels: { bass: () => tx('콘트라', 'Dbl bass') },
@@ -111,7 +121,23 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 115,
     startOffsetSec: 0.0894,
     placeholderDurationSec: 105.3, // 실제 파일이 있으면 쓰이지 않는다
-    gainDb: -2.8,
+    gainDb: 0,
+    // 원래 소리는 −32 LUFS(0–5초)에서 시작해 거의 55초(후렴)까지 −27~−22 LUFS로 작다. 그래서 곡이 −20 LUFS 근처로 올라오는 55초까지,
+    // 5초 창마다 −20 ± 2 LUFS가 되도록 보정을 여러 점으로 나눠 dB 직선으로 잇는다(창별 측정은 `node scripts/measure-loudness.mjs`).
+    // 보정은 최대 +8 dB로 제한한다(0–5초는 그래서 −24.7로 조금 작다). +8로 시작해 밴드가 들어오는 20.959초 근처까지 +5로 천천히 내리고,
+    // 소리가 작아지는 35–45초에 다시 올렸다가 55초에 0 dB. 55–60초 창(−18.8)은 원래 후렴 소리다.
+    gainEnvelope: [
+      { t: 0, db: 8 },
+      { t: 4, db: 8 },
+      { t: 6, db: 7 },
+      { t: 10, db: 6 },
+      { t: 20, db: 5 },
+      { t: 30, db: 4 },
+      { t: 37, db: 6 },
+      { t: 42, db: 6.5 },
+      { t: 48, db: 3 },
+      { t: 55, db: 0 },
+    ],
     instruments: ['vocal', 'piano', 'elec', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
     labels: { bass: () => tx('일렉 베이스', 'Electric bass') },
@@ -151,7 +177,12 @@ export const SONGS: Record<SongId, SongConfig> = {
     bpm: 128,
     startOffsetSec: -0.0105, // 실제 드럼 첫 타격을 재어 -0.0225에서 고침(박 격자와 소리 어긋남 ≈ 12ms)
     placeholderDurationSec: 191.9, // 실제 파일이 있으면 쓰이지 않는다
-    gainDb: -3.0,
+    gainDb: 0,
+    // 처음 25초를 ≈ −21 LUFS로. 첫 구간(앞 8마디 + 보컬 1·2구절)이 끝나는 박 64(29.99초)까지 dB 직선으로 내린다. 베이스는 32.3초에 들어온다.
+    gainEnvelope: [
+      { t: 0, db: 3.5 },
+      { t: 29.99, db: 0 },
+    ],
     instruments: ['vocal', 'keyboard', 'bass', 'drums'],
     figure: { bass: 'elecBass' },
     labels: { bass: () => tx('일렉 베이스', 'Electric bass') },
@@ -193,3 +224,14 @@ export const hasBassOct = (id: SongId | null | undefined) => !!SONGS[id ?? 'hbd'
 
 export const beatSec = (song: SongConfig) => 60 / song.bpm;
 export const beatToSec = (song: SongConfig, beat: number) => song.startOffsetSec + beat * beatSec(song);
+
+/** 곡 위치 t(초)에서 gainEnvelope의 값(dB). 곡선이 없으면 0 */
+export const envelopeDb = (song: SongConfig | null | undefined, t: number): number => {
+  const e = song?.gainEnvelope;
+  if (!e?.length) return 0;
+  if (t <= e[0].t) return e[0].db;
+  for (let i = 1; i < e.length; i++) {
+    if (t < e[i].t) return e[i - 1].db + ((e[i].db - e[i - 1].db) * (t - e[i - 1].t)) / (e[i].t - e[i - 1].t);
+  }
+  return e[e.length - 1].db;
+};

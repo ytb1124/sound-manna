@@ -2,7 +2,7 @@
 // 그래프: 스템마다 [소스 → 뮤트 게인 → 사용자 게인 → 저음 쉘프 → (펼침일 때만 패너) → 분석기] → EQ 저음 → EQ 또렷함 → 밸런스 → 마스터 → (원음 | CI 체험 보코더) → 출력
 // 단서 질문·보정 클립은 clipIn(EQ 뒤)으로 들어가 마스터 크기·라우팅만 적용된다(4.4절).
 
-import { SONGS, beatToSec, hasBassOct, instrumentsOf, type SongConfig } from '../config/songs';
+import { SONGS, beatToSec, envelopeDb, hasBassOct, instrumentsOf, type SongConfig } from '../config/songs';
 import { effectiveInstGain, profileStore, updateProfile } from '../store/profile';
 import { tx } from '../i18n';
 import { createStore } from '../store/storage';
@@ -107,6 +107,10 @@ class AudioEngine {
   private eqMid!: BiquadFilterNode;
   private balance!: StereoPannerNode;
   private master!: GainNode;
+  /** 곡 위치에 따른 보정 곡선(songs.ts gainEnvelope)을 받는 곡 단위 게인. 클립은 거치지 않는다 */
+  private songEnv!: GainNode;
+  /** 곡 곡선을 이 시각(컨텍스트 시각)의 곡 위치까지 예약했다 */
+  private envCursor: { t: number; pos: number } | null = null;
   private dry!: GainNode;
   private wet!: GainNode;
   private vocoder: Vocoder | null = null;
@@ -189,10 +193,12 @@ class AudioEngine {
     this.eqMid = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 1700, Q: 0.9, gain: 0 });
     this.balance = new StereoPannerNode(ctx, { pan: 0 });
     this.master = new GainNode(ctx, { gain: 1 });
+    this.songEnv = new GainNode(ctx, { gain: 1 });
     this.clipIn = new GainNode(ctx, { gain: 1 });
     this.dry = new GainNode(ctx, { gain: 1 });
     this.wet = new GainNode(ctx, { gain: 0 });
     this.eqLow.connect(this.eqMid).connect(this.balance).connect(this.master).connect(this.dry).connect(ctx.destination);
+    this.songEnv.connect(this.eqLow);
     this.wet.connect(ctx.destination);
     this.clipIn.connect(this.balance);
     for (const id of ALL_STEMS) {
@@ -226,7 +232,7 @@ class AudioEngine {
     s.mute.connect(s.user).connect(s.shelf);
     if (spread) s.shelf.connect(s.pan).connect(s.analyser);
     else s.shelf.connect(s.analyser); // 모노 → 스테레오 업믹스는 L=R
-    s.analyser.connect(this.eqLow);
+    s.analyser.connect(this.songEnv);
     s.spread = spread;
   }
 
@@ -254,7 +260,7 @@ class AudioEngine {
     const p = this.settings();
     const { bypass } = this.state;
     const songId = this.state.songId;
-    this.ramp(this.master.gain, dbToLin(p.masterGainDb + (this.song?.gainDb ?? 0))); // 곡 보정(songs.ts gainDb) + 사용자 마스터
+    this.ramp(this.master.gain, dbToLin(p.masterGainDb + (this.song?.gainDb ?? 0))); // 곡 보정(songs.ts gainDb) + 사용자 마스터. 곡 곡선은 songEnv가 따로 곱한다
     this.ramp(this.eqLow.gain, bypass ? 0 : p.eqLowDb);
     this.ramp(this.eqMid.gain, bypass ? 0 : p.eqMidDb);
     this.eqMid.frequency.setValueAtTime(p.eqMidHz, this.ctx.currentTime);
@@ -344,6 +350,7 @@ class AudioEngine {
     this.patch({ songId: id, loading: true, error: null, playing: false, section: null, repeat: false, solo: null, soloSet: [], on: allInst(true), loadProgress: null });
     this.pausedAt = 0;
     this.loopRegion = null;
+    this.setEnvStatic(0);
     try {
       let reported = false;
       const data = await this.buildSongBuffers(this.song, shape, ctl.signal, (loadProgress) => {
@@ -537,6 +544,70 @@ class AudioEngine {
     return this.stems[id]?.analyser ?? null;
   }
 
+  // ───────── 곡 보정 곡선(gainEnvelope) ─────────
+  /** 지금 곡 곡선의 게인(dB). 곡선이 없으면 0 */
+  get songEnvDb(): number {
+    return this.ctx ? 20 * Math.log10(Math.max(1e-6, this.songEnv.gain.value)) : 0;
+  }
+
+  /** 멈춘 상태: 곡 위치 pos의 값으로 짧게 옮긴다(곡 불러오기·일시정지·찾기·구간 바꿈) */
+  private setEnvStatic(pos: number) {
+    if (!this.ctx) return;
+    this.envCursor = null;
+    const g = this.songEnv.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(dbToLin(envelopeDb(this.song, pos)), t + 0.02);
+  }
+
+  /** 재생 시작: 지금 값에서 pos의 값으로 start(컨텍스트 시각)까지 이어 붙인 뒤 곡선을 예약한다 */
+  private startEnv(pos: number, start: number) {
+    const e = this.song?.gainEnvelope;
+    const g = this.songEnv.gain;
+    const now = this.ctx!.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(dbToLin(envelopeDb(this.song, pos)), start);
+    this.envCursor = e ? { t: start, pos } : null;
+    this.pumpEnv();
+  }
+
+  /**
+   * 곡선을 앞으로 3초 치 예약한다(재생 중 감시 타이머가 계속 부른다). dB로 직선 = 진폭으로는 지수이므로 0.1초 단위로 잘라 선형 램프를 잇는다.
+   * 반복 구간 끝에서는 10 ms 램프로 곡 처음 값으로 돌아간다(오디오 소스의 반복과 같은 시각).
+   */
+  private pumpEnv() {
+    const c = this.envCursor;
+    const e = this.song?.gainEnvelope;
+    if (!c || !e || !this.ctx || !this.state.playing) return;
+    const g = this.songEnv.gain;
+    const until = this.ctx.currentTime + 3;
+    const last = e[e.length - 1].t;
+    const L = this.loopRegion && this.loopRegion.end - this.loopRegion.start > 0.3 ? this.loopRegion : null;
+    let { t, pos } = c;
+    while (t < until) {
+      const regionEnd = L ? L.end : Infinity;
+      if (pos >= last) {
+        // 곡선이 끝난 뒤는 값이 일정하다. 반복이 없으면 더 예약할 게 없다
+        if (!L) { t = Infinity; break; }
+        t += regionEnd - pos;
+        pos = regionEnd;
+      } else {
+        const step = Math.min(0.1, last - pos, regionEnd - pos);
+        t += step;
+        pos += step;
+        g.linearRampToValueAtTime(dbToLin(envelopeDb(this.song, pos)), t);
+      }
+      if (L && pos >= L.end - 1e-9) {
+        g.setValueAtTime(dbToLin(envelopeDb(this.song, L.end)), t);
+        g.linearRampToValueAtTime(dbToLin(envelopeDb(this.song, L.start)), t + 0.01);
+        pos = L.start;
+      }
+    }
+    this.envCursor = { t, pos };
+  }
+
   // ───────── (3) 재생 ─────────
   play(offset?: number) {
     if (!this.ctx || !this.ready) return;
@@ -568,6 +639,7 @@ class AudioEngine {
     this.startCtxTime = t0;
     this.startOffset = off;
     this.patch({ playing: true });
+    this.startEnv(off, t0);
     this.startMonitor();
   }
 
@@ -576,6 +648,7 @@ class AudioEngine {
     this.pausedAt = this.position();
     this.stopSources();
     this.patch({ playing: false });
+    this.setEnvStatic(this.pausedAt);
   }
 
   togglePlay() {
@@ -587,6 +660,7 @@ class AudioEngine {
     const clamped = Math.max(0, Math.min(t, this.state.duration - 0.05));
     this.pausedAt = clamped;
     if (this.state.playing) this.play(clamped);
+    else this.setEnvStatic(clamped);
   }
 
   /** 구간 선택(null = 전체). repeat = 그 구간을 반복 */
@@ -595,7 +669,10 @@ class AudioEngine {
     this.patch({ section, repeat });
     const start = section ? section.start : 0;
     if (this.state.playing) this.play(changed ? start : this.position());
-    else if (changed) this.pausedAt = start;
+    else if (changed) {
+      this.pausedAt = start;
+      this.setEnvStatic(start);
+    }
   }
 
   private stopSources() {
@@ -747,12 +824,14 @@ class AudioEngine {
   private startMonitor() {
     this.stopMonitor();
     this.monitorTimer = window.setInterval(() => {
+      this.pumpEnv();
       if (!this.state.playing || this.loopRegion) return;
       const end = this.state.section ? this.state.section.end : this.state.duration;
       const raw = this.ctx!.currentTime - this.startCtxTime + this.startOffset;
       if (raw >= end) {
         this.pause();
         this.pausedAt = this.state.section ? this.state.section.start : 0;
+        this.setEnvStatic(this.pausedAt);
       }
     }, 50);
   }
