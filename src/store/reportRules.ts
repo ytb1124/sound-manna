@@ -70,10 +70,6 @@ export const RULE_TEXT: string[] = liveList([
     `Hearing it again: when you heard the same two sounds again, if your two ratings differ by less than ${RULES.consistSame}, we write "about the same"; ${RULES.consistSame}–${RULES.consistDiff - 1}, "a little different"; ${RULES.consistDiff} or more, "quite different". This says nothing about good or bad.`,
   ),
   () => tx(
-    '더 잘 들린 것: 포인트마다 그 포인트를 강조한 소리를 "더 또렷해요"로 고른 횟수를, 그 포인트가 나온 쌍의 수와 함께 보여 줘요. 확신도는 확실해요(진하게)·조금·잘 모르겠어요(연하게)로 따로 적어요. "더 좋은 쪽"이 "더 또렷한 쪽"과 다르면 "더 또렷한 쪽과 더 좋은 쪽이 달랐어요"라고 따로 적어요.',
-    'What sounded clearer: for each point, how many times you picked the sound that brings out that point as "clearer", shown with the number of pairs that had that point. How sure you were is shown separately: Sure (darker), Somewhat, Not sure (lighter). If the "better" side was not the "clearer" side, we note "The clearer side and the better side were different".',
-  ),
-  () => tx(
     '내가 선택한 것: 질문마다 고른 칩과 마지막 질문에서 고른 칩을 포인트별로 합쳐 센 횟수예요. 한 줄로 적은 내용은 그대로 옮겨요.',
     'What I chose: the chips you picked in each question and in the last question, counted together for each point. Anything you wrote is shown as you wrote it.',
   ),
@@ -82,8 +78,8 @@ export const RULE_TEXT: string[] = liveList([
     "What I did in the room: from your Ensemble Room record, we only name instruments. We don't turn the record into points (turning up the drum could be for the rhythm, or because the melody was hard to hear).",
   ),
   () => tx(
-    ko`일치·엇갈림 문장: ①크게 느낌 ②선택 ${RULES.pickMin}회 이상 ③칩 ${RULES.chipMany}회 이상, 이 세 가지 중 2개 이상이 같은 포인트를 가리키면 "같은 방향", 크게 느꼈는데 칩·선택에 한 번도 없으면 "흥미로운 차이", 칩은 많은데 거의 못 느꼈으면 "다른 포인트가 섞였을 수 있어요"라고 적어요. 최대 ${RULES.maxSentences}개예요.`,
-    `Agree/differ sentences: ① felt a big difference ② picked ${RULES.pickMin} or more times ③ chips ${RULES.chipMany} or more times. If 2 or more of these point to the same point, we say it "pointed the same way". If you felt a big difference but never picked it in chips or choices, we call it "an interesting difference". If you picked the chip often but barely felt a difference, we say "another point may have mixed in". At most ${RULES.maxSentences} sentences.`,
+    ko`일치·엇갈림 문장: ①크게 느낌 ②칩 ${RULES.chipMany}회 이상, 둘 다 해당하면 "같은 방향", 크게 느꼈는데 칩으로 한 번도 안 골랐거나 자주 골랐는데 거의 못 느끼면 "흥미로운 차이"로 써요.`,
+    `Agree/differ sentences: ① felt a big difference ② chips ${RULES.chipMany} or more times. If both apply we say it "pointed the same way". If you felt a big difference but never picked its chip, or picked it often but barely felt a difference, we call it "an interesting difference".`,
   ),
   () => tx(
     '다음에 해 볼 것: "아직 흔들려요" 포인트가 있으면 그 질문 다시 듣기, 없으면 엇갈린 포인트의 안내 카드, 둘 다 없으면 세트 2 해 보기 순으로 하나만 골라요.',

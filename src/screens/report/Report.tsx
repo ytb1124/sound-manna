@@ -143,8 +143,8 @@ export default function Report() {
           <h2 id="rep-empty">{tx('아직 답한 질문이 없어요', "You haven't answered any questions yet")}</h2>
           <p>
             {tx(
-              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지·더 잘 들린 것·내가 선택한 것이 나란히 모여요.',
-              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, what sounded clearer, and what you chose will appear here side by side.',
+              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지와 내가 선택한 것이 모여요.',
+              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, and what you chose will appear here.',
             )}
           </p>
           <div className="row">
@@ -160,8 +160,8 @@ export default function Report() {
             <h2 id="rep-cues">{tx('포인트별로 나란히 보기', 'Side by side, by point')}</h2>
             <p className="small muted">
               {tx(
-                '점수나 순위는 없어요. "차이가 들렸나요"는 두 소리가 얼마나 다르게 느껴졌는지, "더 잘 들린 것"은 어느 쪽을 더 또렷하다고 골랐는지, "내가 선택한 것"은 구별할 때 무엇을 들었는지 직접 고른 것이에요. 자세한 내용은 "자세히 보기"에서 볼 수 있어요.',
-                'There are no scores or rankings. "Could you hear a difference?" is how different the two sounds felt. "What sounded clearer" is which one you picked as clearer. "What you chose" is what you chose as what you listened for to tell them apart. Open "See details" to read more.',
+                '점수나 순위는 없어요. "차이가 들렸나요"는 두 소리가 얼마나 다르게 느껴졌는지, "내가 선택한 것"은 구별할 때 무엇을 들었는지 직접 고른 것이에요. 자세한 내용은 "자세히 보기"에서 볼 수 있어요.',
+                'There are no scores or rankings. "Could you hear a difference?" is how different the two sounds felt. "What you chose" is what you chose as what you listened for to tell them apart. Open "See details" to read more.',
               )}
             </p>
             {data.ref.n === 0 && (

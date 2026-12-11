@@ -31,7 +31,7 @@ export function makeRand(): ItemRand {
   return { origIsA: Math.random() < 0.5, flip: Math.random() < 0.5 };
 }
 
-const skey = (set: number) => `cihall.probeSession3.set${set}`;
+const skey = (set: number) => `cihall.probeSession4.set${set}`;
 
 export function loadSession(set: ProbeSet): ProbeSession | null {
   try {

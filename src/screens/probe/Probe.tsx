@@ -5,7 +5,7 @@ import { probeSongTitle } from '../../audio/probeAudio';
 import { buildSet } from '../../config/probes';
 import { ko, tx } from '../../i18n';
 import { addReflection, completeSet, markPracticed, probeStore } from '../../store/probe';
-import type { CueId, ProbeItem, ProbeSet } from '../../types';
+import type { ProbeItem, ProbeSet } from '../../types';
 import ProbeA from './ProbeA';
 import ProbeB from './ProbeB';
 import ProbeIntro from './ProbeIntro';
@@ -13,10 +13,7 @@ import Reflection from './Reflection';
 import { clearSession, loadSession, makeRand, saveSession, type ProbeSession } from './probeShared';
 
 function createSession(set: ProbeSet): ProbeSession {
-  const avoid: CueId[] = probeStore
-    .get()
-    .responses.flatMap((r) => (r.set !== set && r.kind === 'A' && r.isRepeat && r.cue !== 'ref' ? [r.cue] : []));
-  const items = buildSet(set, avoid);
+  const items = buildSet(set);
   const rand: ProbeSession['rand'] = {};
   items.forEach((it) => (rand[it.id] = makeRand()));
   return { set, items, rand, practiceRand: makeRand(), index: 0, stage: 'intro' };

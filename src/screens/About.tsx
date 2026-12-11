@@ -83,7 +83,7 @@ export default function About() {
           <li>{en ? <>Song 2: “{SONGS.nemo.title}”</> : <>곡 2: 「{SONGS.nemo.title}」</>}</li>
           <li>{en ? <>Song 3: “{SONGS.morning.title}”</> : <>곡 3: 「{SONGS.morning.title}」</>}</li>
           <li>{tx('곡 2와 3도 실제 녹음이에요. 곡마다 악기 구성이 달라요(보컬, 드럼, 기타, 키보드 등). 곡은 열 때 하나씩 내려받아요.', 'Songs 2 and 3 are real recordings too. Each song has its own set of instruments (vocals, drums, guitar, keyboard and more). A song is downloaded only when you open it.')}</li>
-          <li>{tx('잠깐 질문은 세 세트이고, 세트마다 다른 곡의 실제 녹음으로 비교 소리를 만들었어요. 리듬과 높낮이 질문은 지금 녹음만으로는 제대로 확인하기 어려워서 하지 않아요.', "Each of the three sets of quick questions uses a real recording from a different song. We don't ask about rhythm or pitch, because we can't check them properly with the recordings we have now.")}</li>
+          <li>{tx('잠깐 질문은 세 세트이고, 세트마다 다른 곡의 실제 녹음으로 비교 소리를 만들었어요. 지금은 밝기만 물어봐요. 시작 소리, 높낮이, 리듬은 추후 업데이트할 예정이에요.', "Each of the three sets of quick questions uses a real recording from a different song. For now we only ask about brightness. Note starts, pitch and rhythm are planned for a later update.")}</li>
         </ul>
       </section>
 
