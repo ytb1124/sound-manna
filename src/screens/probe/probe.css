@@ -16,3 +16,16 @@
 .probe-why { color: var(--body); }
 .probe-q { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
 .probe-exit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+
+/* 시작 전 안내: 낱말 중간에서 끊지 않고, 줄 길이를 고르게 */
+.probe-lines,
+.probe-about p {
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.probe-about p + p {
+  margin-top: 8px;
+}
