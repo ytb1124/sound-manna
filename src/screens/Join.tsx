@@ -35,7 +35,7 @@ const questions = (): Q[] => [
       ['unknown', tx('잘 모르겠어요', 'Not sure')],
     ],
   },
-  { key: 'maker', title: tx('인공와우 회사', 'CI manufacturer'), options: [['cochlear', tx('코클리어', 'Cochlear')], ['medel', tx('메드엘', 'MED-EL')], ['ab', tx('어드밴스드 바이오닉스', 'Advanced Bionics')], ['oticon', tx('오티콘', 'Oticon')], ['unknown', tx('잘 모르겠어요', 'Not sure')]] },
+  { key: 'maker', title: tx('인공와우 회사', 'CI manufacturer'), options: [['cochlear', tx('코클리어', 'Cochlear')], ['medel', tx('메델', 'MED-EL')], ['ab', tx('AB', 'AB')], ['unknown', tx('잘 모르겠어요 (+기타, 보청기 등)', 'Not sure (+ other, hearing aid, etc.)')]] },
   { key: 'music', title: tx('음악 경험', 'Music experience'), options: [['none', tx('배운 적 없어요', 'Never learned music')], ['some', tx('조금 배웠어요', 'Learned a little')], ['regular', tx('꾸준히 하거나 했어요', 'Play, or used to play, regularly')]] },
   { key: 'route', title: tx('이 앱을 주로 듣는 방법', 'How you usually listen to this app'), options: [['direct', tx('프로세서에 직접 연결', 'Streamed to your processor')], ['speaker', tx('스피커', 'Speakers')], ['headphones', tx('이어폰·헤드폰', 'Earphones or headphones')]] },
 ];

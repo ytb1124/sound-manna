@@ -63,7 +63,7 @@ export type SongId = 'hbd' | 'nemo' | 'morning';
 
 export type DeviceConfig = 'bilateral' | 'unilateral' | 'bimodal' | 'ssd' | 'unknown';
 export type Route = 'direct' | 'speaker' | 'headphones';
-export type Maker = 'cochlear' | 'medel' | 'ab' | 'oticon' | 'unknown' | null;
+export type Maker = 'cochlear' | 'medel' | 'ab' | 'unknown' | null;
 export type BassAssist = 'none' | 'boost' | 'octaveUp';
 export type ExploreView = 'wave' | 'spec' | 'sgram';
 export type ViewMode = 'off' | 'lanes' | ExploreView;

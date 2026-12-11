@@ -33,10 +33,9 @@ export const ROUTE_LABEL: Record<Route, string> = {
 };
 export const MAKER_LABEL: Record<NonNullable<Maker>, string> = {
   get cochlear() { return tx('코클리어', 'Cochlear'); },
-  get medel() { return tx('메드엘', 'MED-EL'); },
-  get ab() { return tx('어드밴스드 바이오닉스', 'Advanced Bionics'); },
-  get oticon() { return tx('오티콘', 'Oticon'); },
-  get unknown() { return tx('잘 모르겠어요', 'Not sure'); },
+  get medel() { return tx('메델', 'MED-EL'); },
+  get ab() { return tx('AB', 'AB'); },
+  get unknown() { return tx('잘 모르겠어요 (+기타, 보청기 등)', 'Not sure (+ other, hearing aid, etc.)'); },
 };
 const ROUTE_REC: Partial<Record<DeviceConfig, Route>> = {
   ssd: 'speaker', bimodal: 'speaker', unilateral: 'direct', bilateral: 'direct',
@@ -81,7 +80,7 @@ export function LoopPlayer({ label }: { label?: string }) {
 export function Step1({ d, set }: StepProps) {
   const configs: DeviceConfig[] = ['bilateral', 'unilateral', 'bimodal', 'ssd', 'unknown'];
   const routes: Route[] = ['direct', 'speaker', 'headphones'];
-  const makers: NonNullable<Maker>[] = ['cochlear', 'medel', 'ab', 'oticon', 'unknown'];
+  const makers: NonNullable<Maker>[] = ['cochlear', 'medel', 'ab', 'unknown'];
   return (
     <div className="stack-lg">
       <p className="cal-note">{tx('처음 소리를 정하는 데만 써요. 시험이 아니에요.', "This is only used to set up your first sound. It isn't a test.")}</p>
@@ -137,7 +136,6 @@ const MUSIC_PROGRAM_WHERE: Partial<Record<NonNullable<Maker>, string>> = {
   get cochlear() { return tx('Nucleus Smart 앱이나 리모컨', 'the Nucleus Smart app or remote'); },
   get medel() { return tx('AudioKey 앱이나 리모컨', 'the AudioKey app or remote'); },
   get ab() { return tx('AB Remote 앱이나 프로세서 버튼', 'the AB Remote app or the processor button'); },
-  get oticon() { return tx('Oticon Medical Streamer나 앱', 'the Oticon Medical Streamer or app'); },
 };
 
 /** 음악 듣기용 프로그램(맵)으로 바꾸라는 안내. 피드백(10/28): 소리 맞추기 첫 단계에서 먼저 알려 준다 */

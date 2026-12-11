@@ -40,6 +40,8 @@ function load(): Profile {
   return {
     ...DEFAULT_PROFILE,
     ...saved,
+    // 오티콘은 보청기 브랜드라 보기에서 뺐다. 예전에 고른 값은 '잘 모르겠어요 (+기타, 보청기 등)'으로 옮긴다
+    maker: (saved.maker as string) === 'oticon' ? 'unknown' : saved.maker ?? null,
     instGainDb: { ...DEFAULT_PROFILE.instGainDb, ...(saved.instGainDb ?? {}) },
     viz: {
       ...DEFAULT_PROFILE.viz,
