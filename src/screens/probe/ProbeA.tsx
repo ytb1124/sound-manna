@@ -48,7 +48,9 @@ export default function ProbeA({
   const [note, setNote] = useState('');
   const done = useRef(false);
 
-  const clipFor = (side: 'A' | 'B'): ClipId => ((side === 'A') === rand.origIsA ? original : edited);
+  // 연습은 A=원본, B=바꾼 소리로 고정해 두 소리가 어떻게 다른지 바로 알 수 있게 한다
+  const origIsA = practice || rand.origIsA;
+  const clipFor = (side: 'A' | 'B'): ClipId => ((side === 'A') === origIsA ? original : edited);
   const listen = (side: 'A' | 'B') => {
     const b = bufs?.[clipFor(side)];
     if (!b) return;

@@ -114,6 +114,11 @@ function setSessionType(type: 'playback' | 'auto') {
   }
 }
 
+// 잠재우기는 아이폰·아이패드의 재생 표시 때문에 넣었다. 다른 기기에서는 필요 없고, 다시 깨울 때 Safari에서 소리가 깨질 수 있다
+const IS_IOS =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
 class AudioEngine {
   readonly store = createStore<EngineState>(initialState);
   ctx: AudioContext | null = null;
@@ -193,10 +198,14 @@ class AudioEngine {
   /** 소리가 다 멈춘 뒤 잠시 기다렸다가 오디오를 잠재운다 */
   private sleepSoon(ms = 4000) {
     if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    if (!IS_IOS) return;
     this.idleTimer = window.setTimeout(() => {
       this.idleTimer = null;
       const c = this.ctx;
       if (!c || c.state !== 'running' || this.state.playing || this.clipSrc || this.syncTimer !== null) return;
+      // 질문 화면에서는 두 소리를 번갈아 견주므로 중간에 잠재우지 않는다
+      if (window.location.pathname.includes('/probe')) return;
       this.sleeping = true;
       // 'playback'으로 두면 아이폰이 화면 위 재생 표시를 남겨 둔다. 쉬는 동안만 'auto'로 돌린다
       void c.suspend().then(() => {
