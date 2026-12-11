@@ -34,7 +34,7 @@ export const ROUTE_LABEL: Record<Route, string> = {
 export const MAKER_LABEL: Record<NonNullable<Maker>, string> = {
   get cochlear() { return tx('코클리어', 'Cochlear'); },
   get medel() { return tx('메델', 'MED-EL'); },
-  get ab() { return tx('AB', 'AB'); },
+  get ab() { return tx('AB (어드밴스드 바이오닉스)', 'AB (Advanced Bionics)'); },
   get unknown() { return tx('잘 모르겠어요 (+기타, 보청기 등)', 'Not sure (+ other, hearing aid, etc.)'); },
 };
 const ROUTE_REC: Partial<Record<DeviceConfig, Route>> = {
