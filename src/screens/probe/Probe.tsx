@@ -75,31 +75,29 @@ export default function Probe() {
     return (
       <main className="page page-narrow probe-page">
         <div className="stack-lg">
-          <h1 style={{ margin: 0, fontSize: 24 }}>{tx(ko`세트 ${set}까지 마쳤어요`, `You finished Set ${set}`)}</h1>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{tx(ko`세트 ${set}/3을 마쳤어요`, `You finished Set ${set} of 3`)}</h1>
           <p className="lead" style={{ margin: 0 }}>
             {tx('수고하셨어요. 어떤 소리를 바꿨는지는 [나의 청취 포인트]에서 알려 드려요.', 'Thank you. You can see which sounds we changed in [My Listening Points].')}
           </p>
-          <div className="stack">
-            <Link to="/report" className="btn btn-lg btn-primary">{tx('나의 청취 포인트 보기', 'See My Listening Points')}</Link>
-            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
-          </div>
           {following && (
             <div className="stack" style={{ gap: 8 }}>
-              <p className="small" style={{ margin: 0 }}>{tx(ko`다음 세트(${following})의 곡은 「${probeSongTitle(following)}」이에요. 지금 꼭 하지 않아도 돼요.`, `Set ${following} uses "${probeSongTitle(following)}". You don't have to do it right now.`)}</p>
-              <div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    clearSession(following);
-                    nav(`/probe/set${following}`);
-                  }}
-                >
-                  {tx(ko`세트 ${following} 해 보기`, `Try Set ${following}`)}
-                </button>
-              </div>
+              <p style={{ margin: 0 }}>{tx(ko`다음은 세트 ${following}/3, 「${probeSongTitle(following)}」이에요. 지금 꼭 하지 않아도 돼요.`, `Next is Set ${following} of 3, "${probeSongTitle(following)}". You don't have to do it right now.`)}</p>
+              <button
+                type="button"
+                className="btn btn-lg btn-primary"
+                onClick={() => {
+                  clearSession(following);
+                  nav(`/probe/set${following}`);
+                }}
+              >
+                {tx(ko`세트 ${following} 이어서 하기`, `Continue to Set ${following}`)}
+              </button>
             </div>
           )}
+          <div className="stack">
+            <Link to="/report" className={`btn btn-lg ${following ? '' : 'btn-primary'}`}>{tx('나의 청취 포인트 보기', 'See My Listening Points')}</Link>
+            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
+          </div>
         </div>
       </main>
     );

@@ -29,7 +29,7 @@ export default function ProbeIntro({ set, total, onDone }: { set: ProbeSet; tota
           )}
         </p>
         <p className="probe-lines" style={{ fontWeight: 600 }}>
-          {tx(ko`이번 세트(${set})는 「${probeSongTitle(set)}」의 한 부분을 들어요.`, `Set ${set} uses a short part of "${probeSongTitle(set)}".`).replace(
+          {tx(ko`곡 3개를 세 세트로 나눴어요. 지금은 세트 ${set}/3, 「${probeSongTitle(set)}」이에요.`, `Three songs in three sets. This is Set ${set} of 3, "${probeSongTitle(set)}".`).replace(
             /「[^」]*」/g,
             (m) => `${m.replace(/ /g, '\u00a0')}\u2060`, // 제목과 뒤 조사 사이에서 줄을 바꾸지 않는다
           )}
