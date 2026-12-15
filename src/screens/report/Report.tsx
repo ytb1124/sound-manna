@@ -119,6 +119,22 @@ export default function Report() {
         </>
       )}
 
+      {!data.hasResponses && (
+        <section className="card stack" aria-labelledby="rep-empty">
+          <h2 id="rep-empty">{tx('아직 답한 질문이 없어요', "You haven't answered any questions yet")}</h2>
+          <p>
+            {tx(
+              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지와 내가 선택한 것이 모여요.',
+              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, and what you chose will appear here.',
+            )}
+          </p>
+          <div className="rep-actions">
+            <Link to="/probe/set1" className="btn btn-primary btn-lg">{tx('청취 포인트 찾으러 가기', 'Find my listening points')}</Link>
+            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
+          </div>
+        </section>
+      )}
+
       <div className="stack">
         <div className="card card-tone lavender stack" style={{ gap: 8 }}>
           <p>
@@ -137,22 +153,6 @@ export default function Report() {
         </div>
         {!storageAvailable() && <p className="small" role="status">{tx('이 기기에서는 기록이 남지 않아요. 창을 닫으면 사라져요.', "Records aren't kept on this device. They disappear when you close the window.")}</p>}
       </div>
-
-      {!data.hasResponses && (
-        <section className="card stack" aria-labelledby="rep-empty">
-          <h2 id="rep-empty">{tx('아직 답한 질문이 없어요', "You haven't answered any questions yet")}</h2>
-          <p>
-            {tx(
-              '합주실에서 곡을 들어 보고 잠깐 질문에 답하면, 여기에 차이가 들렸는지와 내가 선택한 것이 모여요.',
-              'Listen to a song in the Ensemble Room and answer the Quick questions. Then whether you heard a difference, and what you chose will appear here.',
-            )}
-          </p>
-          <div className="row">
-            <Link to="/probe/set1" className="btn btn-primary btn-lg">{tx('청취 포인트 찾으러 가기', 'Find my listening points')}</Link>
-            <Link to="/room/hbd" className="btn btn-lg">{tx('합주실로', 'Go to the Ensemble Room')}</Link>
-          </div>
-        </section>
-      )}
 
       {data.hasResponses && !data.mostlyEmpty && (
         <>

@@ -29,7 +29,7 @@ export default function Reflection({ onSubmit }: { onSubmit: (chips: ChipId[], t
         <label htmlFor="probe-refl" className="probe-q">{tx('한 줄로 적기 (선택)', 'Write a line (optional)')}</label>
         <input id="probe-refl" className="input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
-      <div className="probe-actions">
+      <div className="probe-actions probe-foot">
         <button type="button" className="btn btn-lg btn-primary" onClick={() => onSubmit(chips, text.trim())}>{tx('끝내기', 'Finish')}</button>
       </div>
     </div>

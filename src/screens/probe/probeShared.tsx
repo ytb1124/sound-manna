@@ -190,7 +190,7 @@ export function ListenButton({
 export function ProgressBar({ index, total, title }: { index: number; total: number; title?: string }) {
   return (
     <div className="probe-progress">
-      <h1 style={{ margin: 0, fontSize: 24 }}>{title ?? tx(ko`잠깐 질문 (${index + 1}/${total})`, `Quick questions (${index + 1}/${total})`)}</h1>
+      <h1>{title ?? tx(ko`잠깐 질문 (${index + 1}/${total})`, `Quick questions (${index + 1}/${total})`)}</h1>
       <div className="probe-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-label={tx('진행', 'Progress')}>
         <span style={{ width: `${((index + 1) / total) * 100}%` }} />
       </div>

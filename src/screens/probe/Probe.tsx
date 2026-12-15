@@ -75,7 +75,7 @@ export default function Probe() {
     return (
       <main className="page page-narrow probe-page">
         <div className="stack-lg">
-          <h1 style={{ margin: 0, fontSize: 24 }}>{tx(ko`세트 ${set}/3을 마쳤어요`, `You finished Set ${set} of 3`)}</h1>
+          <h1>{tx(ko`세트 ${set}/3을 마쳤어요`, `You finished Set ${set} of 3`)}</h1>
           <p className="lead" style={{ margin: 0 }}>
             {tx('수고하셨어요. 어떤 소리를 바꿨는지는 [나의 청취 포인트]에서 알려 드려요.', 'Thank you. You can see which sounds we changed in [My Listening Points].')}
           </p>

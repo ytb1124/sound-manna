@@ -98,6 +98,13 @@ export function ListenFirst({ onView, onDone, onFloat, loading = null }: { onVie
     return () => onFloat?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floating]);
+  // 팝업이 떠 있는 동안에는 뒤 화면을 눌러도, Tab으로 옮겨 가도 닿지 않게 한다(팝업은 body에 띄운다)
+  useEffect(() => {
+    const root = document.getElementById('root');
+    if (!modal || !root) return;
+    root.inert = true;
+    return () => { root.inert = false; };
+  }, [modal]);
   useEffect(() => {
     if (!modal) return;
     const onKey = (e: KeyboardEvent) => {

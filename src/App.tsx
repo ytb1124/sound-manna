@@ -88,6 +88,12 @@ function ThemeSync() {
     const el = document.documentElement;
     if (p.viz.theme === 'system') el.removeAttribute('data-theme');
     else el.setAttribute('data-theme', p.viz.theme);
+    // 휴대폰 브라우저의 위쪽 색을 화면 바탕색에 맞춘다
+    const dark = window.matchMedia('(prefers-color-scheme: dark)');
+    const paint = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--canvas').trim());
+    paint();
+    dark.addEventListener('change', paint);
+    return () => dark.removeEventListener('change', paint);
   }, [p.viz.theme]);
   return null;
 }

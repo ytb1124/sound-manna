@@ -5,6 +5,7 @@ import { InstrumentFigure } from '../components/instruments/InstrumentCard';
 import { useEngineState } from '../audio/useEngine';
 import { useProfile } from '../store/profile';
 import { useProbeState } from '../store/probe';
+import { labelOf } from '../config/songs';
 import { INSTRUMENTS } from '../types';
 import { tx } from '../i18n';
 import './calibrate/calibrate.css';
@@ -43,9 +44,25 @@ export default function Start() {
 
   return (
     <main className="page start-page">
-      <div className="start-hero">
-        <header className="start-intro stack">
-          <h1 className="start-title">{tx('소리와 만나', 'Sound Manna')}</h1>
+      <h1 className="start-title">{tx('소리와 만나', 'Sound Manna')}</h1>
+
+      {/* 첫 화면의 주인공은 무대. 이름표로 어떤 악기를 나눠 듣는지 바로 보이게 한다 */}
+      <div className="start-stage" aria-hidden="true">
+        <div className="start-stage-floor" />
+        <div className="start-stage-band">
+          {INSTRUMENTS.map((id) => (
+            <span key={id} className="start-stage-player">
+              <InstrumentFigure id={id} on />
+              <span className="start-stage-plate">{labelOf('hbd', id)}</span>
+            </span>
+          ))}
+        </div>
+        <div className="start-stage-curtain is-l" />
+        <div className="start-stage-curtain is-r" />
+      </div>
+
+      <div className="start-intro">
+        <div className="stack">
           <p className="lead start-lines">
             {tx(
               '음악을 잘 듣는지 테스트하는 곳이 아니라,\n나만의 청취 포인트를 함께 찾아보는 곳이에요.',
@@ -53,24 +70,8 @@ export default function Start() {
             )}
           </p>
           <p className="start-song start-lines">{songIntro}</p>
-          {/* 좁은 화면에서는 첫 화면에서 바로 누를 수 있게 소개 바로 아래에 둔다(넓은 화면에서는 숨김) */}
-          <div className="start-cta start-cta-narrow">{cta}</div>
-        </header>
-
-        <div className="start-stage" aria-hidden="true">
-          <div className="start-stage-floor" />
-          <div className="start-stage-curtain is-l" />
-          <div className="start-stage-curtain is-r" />
-          <div className="start-stage-valance" />
-          <div className="start-stage-band">
-            {INSTRUMENTS.map((id) => (
-              <span key={id} className="start-stage-player">
-                <InstrumentFigure id={id} on />
-              </span>
-            ))}
-          </div>
-          <div className="start-stage-lip" />
         </div>
+        <div className="start-cta">{cta}</div>
       </div>
 
       <section className="start-flow stack" aria-labelledby="flow-h">
@@ -84,8 +85,7 @@ export default function Start() {
           ))}
         </ol>
         <p style={{ margin: 0 }}>{tx('모두 해서 15–20분쯤 걸려요.', 'It takes about 15–20 minutes in total.')}</p>
-        <div className="start-actions">
-          <div className="start-cta start-cta-wide">{cta}</div>
+        <div>
           <Link to="/about" className="btn btn-ghost btn-sm start-about">
             {tx('이 앱에 대해 더 알아보기', 'Learn more about this app')}
           </Link>

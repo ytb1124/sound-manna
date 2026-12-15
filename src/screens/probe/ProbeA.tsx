@@ -157,7 +157,7 @@ export default function ProbeA({
         )}
       </div>
 
-      <div className="stack" style={{ gap: 8 }}>
+      <div className="stack probe-foot" style={{ gap: 8 }}>
         {!canNext && <p className="probe-why small" role="status" style={{ margin: 0 }}>{why}</p>}
         <div className="probe-actions">
           <button type="button" className="btn btn-lg btn-primary" disabled={!canNext} onClick={() => finish(false)}>{tx('다음', 'Next')}</button>

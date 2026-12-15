@@ -16,7 +16,7 @@ export default function ProbeIntro({ set, total, onDone }: { set: ProbeSet; tota
   return (
     <main className="page page-narrow probe-page">
       <div className="stack-lg">
-        <h1 style={{ margin: 0, fontSize: 24 }}>{tx('시작하기 전에', 'Before you start')}</h1>
+        <h1>{tx('시작하기 전에', 'Before you start')}</h1>
         <div className="card card-soft probe-about">
           {about.map((s) => (
             <p key={s}>{glue(s)}</p>
@@ -35,7 +35,7 @@ export default function ProbeIntro({ set, total, onDone }: { set: ProbeSet; tota
           )}
         </p>
         <InAppNotice />
-        <div className="probe-actions">
+        <div className="probe-actions probe-foot">
           <button type="button" className="btn btn-lg btn-primary" onClick={onDone}>
             {tx('질문 시작하기', 'Start the questions')}
           </button>

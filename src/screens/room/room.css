@@ -442,7 +442,7 @@
    모두 함께 듣기는 동작 단추라 선택된 모양을 다르게(옅은 바탕 + 체크) 한다 */
 .room-page .room-modeseg { grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, auto)); max-width: 100%; min-width: 0; }
 /* 칸이 모자라면 줄바꿈(글자가 옆 단추 위로 넘치지 않는다). 낱말 사이에서만 끊는다 */
-.room-page .room-modeseg button { padding: 0 14px; min-width: 0; white-space: normal; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+.room-page .room-modeseg button { padding: 0 14px; min-height: 44px; min-width: 0; white-space: normal; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
 .room-page .room-modeseg button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
 .room-page .room-modeseg .room-all[aria-pressed='true'] { background: var(--surface-strong); color: var(--ink); box-shadow: inset 0 0 0 2px var(--primary); }
 .room-page .room-modeseg button + button { border-left: 1px solid var(--hairline-strong); }

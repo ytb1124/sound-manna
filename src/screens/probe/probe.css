@@ -14,7 +14,7 @@
 .probe-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .probe-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .probe-why { color: var(--body); }
-.probe-q { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+.probe-q { margin: 0; font-size: 22px; font-weight: 600; color: var(--ink); }
 .probe-exit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 
 /* 시작 전 안내: 낱말 중간에서 끊지 않고, 줄 길이를 고르게 */
@@ -29,3 +29,12 @@
 .probe-about p + p {
   margin-top: 8px;
 }
+
+/* 큰 제목 + 상자 대신 굵은 선 */
+.probe-page h1 { margin: 0; font-size: clamp(32px, 7vw, 48px); line-height: 1.25; }
+.probe-page .probe-about { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 20px 0 0; }
+
+/* 다음·넘어가기는 화면 아래에 붙여 둔다(긴 화면에서도 바로 누를 수 있게) */
+.probe-foot { position: sticky; bottom: 0; z-index: 5; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--hairline-strong); }
+.probe-foot.probe-actions .btn-primary, .probe-foot .probe-actions .btn-primary { flex: 1 1 160px; }
+html:has(.probe-foot) { scroll-padding-bottom: 140px; }

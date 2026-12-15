@@ -24,3 +24,5 @@
 .rep-profile dt { color: var(--muted); font-weight: 600; }
 .rep-profile dd { margin: 0; color: var(--body-strong); overflow-wrap: anywhere; }
 @media (max-width: 420px) { .rep-profile { grid-template-columns: minmax(0, 1fr); gap: 0; } .rep-profile dd { margin-bottom: 8px; } }
+.rep-actions { display: grid; gap: 8px; }
+@media (min-width: 640px) { .rep-actions { display: flex; flex-wrap: wrap; } }
